@@ -1,121 +1,111 @@
 set dotenv-load
+set shell := ["sh", "-c"]
+set windows-shell := ["powershell.exe", "-c"]
 
-set windows-shell := ["cmd", "/c"]
-
-clear := if os() == "windows" { "cls" } else { "clear" }
-
-# List all available recipes.
-default:
-    @just --list
-
-# Install all dependencies.
-setup:
-    {{clear}}
-    bun install
-    cd server && go mod download
-
-# Start the Vue development server.
-ui:
-    {{clear}}
-    bun run dev
-
-# Start the Go server locally.
-server:
-    {{clear}}
-    cd server && go run .
-
-# Build the Vue frontend.
+[doc('Build the Vue frontend')]
 build:
-    {{clear}}
     bun run build
 
-# Lint the frontend.
-lint:
-    {{clear}}
-    docker compose exec app bun run lint
-
-# Lint and auto-fix the frontend.
-lint-fix:
-    {{clear}}
-    docker compose exec app bun run lint:fix
-
-# Run type checking.
-type-check:
-    {{clear}}
-    docker compose exec app bun run type-check
-
-# Run type checking and linting.
+[doc('Type-check the frontend and vet the Go server')]
 check:
-    {{clear}}
     docker compose exec app bun run type-check
+    go -C server vet ./...
+
+[doc('Run the continuous integration pipeline')]
+ci:
+    docker compose exec app bun x oxfmt --check src/
     docker compose exec app bun run lint
+    docker compose exec app bun run type-check
+    go -C server vet ./...
 
-# Format all source files.
-format:
-    {{clear}}
-    docker compose exec app bun run format
-
-# --- Docker ---
-
-# Start all services for local development.
-up:
-    {{clear}}
-    docker compose up --build
-
-# Stop all Docker services.
-down:
-    {{clear}}
-    docker compose down
-
-# Tail logs for all Docker services.
-logs:
-    {{clear}}
-    docker compose logs -f
-
-# Tail logs for a specific Docker service.
-logs-service service:
-    {{clear}}
-    docker compose logs -f {{service}}
-
-# Remove all Docker containers and rebuild from scratch.
+[doc('Remove all Docker containers and rebuild from scratch')]
+[group('docker')]
 docker-reset:
-    {{clear}}
     docker compose down -v
     docker compose up --build
 
-# --- Fly.io ---
+[doc('Stop all Docker services')]
+[group('docker')]
+down:
+    docker compose down
 
-# Full first-time setup: app + secrets + deploy.
-fly-setup:
-    {{clear}}
-    bash deploy.sh setup
+[doc('Lint and auto-fix the frontend')]
+fix:
+    docker compose exec app bun run lint:fix
 
-# Deploy to Fly.io.
-fly-deploy:
-    {{clear}}
-    bash deploy.sh deploy
-
-# Generate deploy token for GitHub Actions auto-deploy.
+[doc('Generate deploy token for GitHub Actions auto-deploy')]
+[group('fly')]
 fly-ci:
-    {{clear}}
     bash deploy.sh ci
 
-# Set Fly.io secrets from .env.
-fly-secrets:
-    {{clear}}
-    bash deploy.sh secrets
+[doc('Deploy to Fly.io')]
+[group('fly')]
+fly-deploy:
+    bash deploy.sh deploy
 
-# Allocate IPs, set Cloudflare DNS, and add Fly certs.
+[doc('Destroy the Fly.io app')]
+[group('fly')]
+fly-destroy:
+    bash deploy.sh destroy
+
+[doc('Allocate IPs, set Cloudflare DNS, and add Fly certs')]
+[group('fly')]
 fly-domain:
-    {{clear}}
     bash deploy.sh domain
 
-# Show Fly.io app status.
+[doc('Set Fly.io secrets from .env')]
+[group('fly')]
+fly-secrets:
+    bash deploy.sh secrets
+
+[doc('Full first-time setup: app + secrets + deploy')]
+[group('fly')]
+fly-setup:
+    bash deploy.sh setup
+
+[doc('Show Fly.io app status')]
+[group('fly')]
 fly-status:
-    {{clear}}
     bash deploy.sh status
 
-# Destroy the Fly.io app.
-fly-destroy:
-    {{clear}}
-    bash deploy.sh destroy
+[doc('Format the frontend source files')]
+fmt:
+    docker compose exec app bun run format
+
+[doc('Lint the frontend and the Go server with tigerstyle-lsp, and the frontend with eslint')]
+lint:
+    tigerstyle-lsp check server src --format concise
+    docker compose exec app bun run lint
+
+[default]
+[doc('List every recipe')]
+list:
+    @just --list
+
+[doc('Tail logs for all Docker services')]
+[group('docker')]
+logs:
+    docker compose logs -f
+
+[doc('Tail logs for a specific Docker service: just logs-service <service>')]
+[group('docker')]
+logs-service service:
+    docker compose logs -f {{ service }}
+
+[doc('Start the Go server locally')]
+run:
+    go -C server run .
+
+[doc('Install all dependencies')]
+setup:
+    bun install
+    go -C server mod download
+
+[doc('Start the Vue development server')]
+ui-run:
+    bun run dev
+
+[doc('Start all services for local development')]
+[group('docker')]
+up:
+    docker compose up --build

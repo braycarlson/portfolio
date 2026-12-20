@@ -27,6 +27,7 @@ coverage
 *.tsbuildinfo
 
 .eslintcache
+.tigerstyle_cache/
 
 # Cypress
 /cypress/videos/
