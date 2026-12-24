@@ -7,9 +7,9 @@
 </template>
 
 <script setup lang="ts">
-import { useAppReady } from '@/composables/useAppReady';
+import { use_app_ready } from '@/composables/use_app_ready';
 
-const { ready } = useAppReady();
+const { ready } = use_app_ready();
 </script>
 
 <style scoped>

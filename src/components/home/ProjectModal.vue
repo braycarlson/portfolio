@@ -2,7 +2,7 @@
     <BaseModal :open="!!repo" transition="modal" @close="$emit('close')">
         <button
             class="modal-nav modal-nav-prev"
-            :disabled="!hasPrev"
+            :disabled="!has_prev"
             @click="$emit('prev')"
         >
             <IconArrowLeft />
@@ -13,8 +13,8 @@
 
             <div class="modal-header">
                 <div class="modal-tags">
-                    <div class="modal-lang" :style="{ color: langColor(repo.language) }">
-                        <span class="modal-lang-dot" :style="{ background: langColor(repo.language) }" />
+                    <div class="modal-lang" :style="{ color: lang_color(repo.language) }">
+                        <span class="modal-lang-dot" :style="{ background: lang_color(repo.language) }" />
                         {{ repo.language || 'Unknown' }}
                     </div>
                     <span v-if="repo.archived" class="modal-archived">
@@ -39,7 +39,7 @@
                     <span class="modal-stat-label">Issues</span>
                 </div>
                 <div class="modal-stat-block">
-                    <span class="modal-stat-num">{{ formatSize(repo.size) }}</span>
+                    <span class="modal-stat-num">{{ format_size(repo.size) }}</span>
                     <span class="modal-stat-label">Size</span>
                 </div>
             </div>
@@ -55,11 +55,11 @@
                 </div>
                 <div class="modal-footer-cell modal-footer-cell-border">
                     <span class="modal-footer-label">Created</span>
-                    <span class="modal-footer-value">{{ formatDate(repo.created_at) }}</span>
+                    <span class="modal-footer-value">{{ format_date(repo.created_at) }}</span>
                 </div>
                 <div class="modal-footer-cell modal-footer-cell-border">
                     <span class="modal-footer-label">Updated</span>
-                    <span class="modal-footer-value">{{ formatDate(repo.updated_at) }}</span>
+                    <span class="modal-footer-value">{{ format_date(repo.updated_at) }}</span>
                 </div>
             </div>
 
@@ -76,7 +76,7 @@
 
         <button
             class="modal-nav modal-nav-next"
-            :disabled="!hasNext"
+            :disabled="!has_next"
             @click="$emit('next')"
         >
             <IconArrowRight />
@@ -92,13 +92,13 @@ import BaseModal from '@/components/shared/BaseModal.vue';
 import IconArrowLeft from '@/components/shared/icons/IconArrowLeft.vue';
 import IconArrowRight from '@/components/shared/icons/IconArrowRight.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
-import { langColor } from '@/data/languages';
+import { lang_color } from '@/data/languages';
 import { PROJECT_META } from '@/data/project';
-import { formatDate, formatSize } from '@/utils/format';
+import { format_date, format_size } from '@/utils/format';
 
 const props = defineProps<{
-    hasPrev: boolean;
-    hasNext: boolean;
+    has_prev: boolean;
+    has_next: boolean;
     repo: Repo | null;
 }>();
 
@@ -116,10 +116,12 @@ const story = computed(() => {
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     if (!props.repo) return;
 
-    if (event.key === 'ArrowLeft' && props.hasPrev) {
-        emit('prev');
-    } else if (event.key === 'ArrowRight' && props.hasNext) {
-        emit('next');
+    if (event.key === 'ArrowLeft') {
+        if (props.has_prev) emit('prev');
+    }
+
+    if (event.key === 'ArrowRight') {
+        if (props.has_next) emit('next');
     }
 });
 </script>

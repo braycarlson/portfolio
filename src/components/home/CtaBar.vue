@@ -28,7 +28,7 @@
                         </p>
                     </div>
                     <div class="cta-btns">
-                        <a :href="mailto" class="btn btn-primary" @click.prevent="openMail">
+                        <a :href="mailto" class="btn btn-primary" @click.prevent="open_mail">
                             Get in Touch
                             <span class="cta-arrow">&rarr;</span>
                         </a>
@@ -78,7 +78,7 @@
                         <a
                             :href="mailto"
                             class="cta-link"
-                            @click.prevent="openMail"
+                            @click.prevent="open_mail"
                         >
                             <div class="cta-link-label">Email</div>
                             <div class="cta-link-content">
@@ -98,17 +98,17 @@ import { computed } from 'vue';
 import IconEmail from '@/components/shared/icons/IconEmail.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
 import IconLinkedIn from '@/components/shared/icons/IconLinkedIn.vue';
-import { useScrollReveal } from '@/composables/useScrollReveal';
+import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
 import { assert } from '@/utils/assert';
 
-const { element, visible } = useScrollReveal();
+const { element, visible } = use_scroll_reveal();
 
 const parts = ['braycarlson', 'hotmail', 'com'];
 const email = computed(() => `${parts[0]}@${parts[1]}.${parts[2]}`);
 const mailto = computed(() => `mailto:${email.value}`);
 
-function openMail(): void {
-    assert(mailto.value.startsWith('mailto:'), 'openMail constructed an invalid mailto URL');
+function open_mail(): void {
+    assert(mailto.value.startsWith('mailto:'), 'open_mail constructed an invalid mailto URL');
     window.location.href = mailto.value;
 }
 </script>

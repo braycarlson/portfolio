@@ -17,6 +17,15 @@ export default defineConfig({
             "@": path.resolve(__dirname, "./src"),
         },
     },
+    build: {
+        rolldownOptions: {
+            input: {
+                portfolio: path.resolve(__dirname, "./index.html"),
+                powerOfTen: path.resolve(__dirname, "./power-of-ten/index.html"),
+                tigerStyle: path.resolve(__dirname, "./tigerstyle/index.html"),
+            },
+        },
+    },
     server: {
         host: '0.0.0.0',
         port: 5173,

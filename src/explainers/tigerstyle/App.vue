@@ -1,0 +1,288 @@
+<template>
+    <PlainPage v-if="plain" />
+
+    <template v-else>
+        <canvas
+            :key="tries"
+            ref="canvas"
+            class="stage"
+            role="img"
+            :aria-label="step_now.picture"
+            :data-busy="busy"
+            @click="move(1)"
+            @webglcontextlost="restart"
+        />
+
+        <main :key="plays" class="words" :data-late="page.part === null">
+            <StepNotes :key="page.id" :page="page" :step="place.step" />
+
+            <p v-if="missing === page.id" class="missing" role="alert">
+                The picture didn’t load.
+                <button type="button" @click="reload">Reload the page</button>
+            </p>
+
+            <StepTabs
+                :after="page_after"
+                :step="place.step"
+                :steps="page.steps"
+                @next="go(place.page + 1, 0)"
+                @pick="go(place.page, $event)"
+            />
+        </main>
+
+        <header class="bar">
+            <SetList :page="place.page" @pick="go($event, 0)" />
+
+            <SoundSwitch
+                :failure="failure"
+                :invites="invites"
+                :on="on"
+                :read_glow="() => speaker.read_glow()"
+                @start="speaker.start(true)"
+                @stop="speaker.stop()"
+            />
+        </header>
+    </template>
+</template>
+
+<script setup lang="ts">
+import {
+    computed,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
+import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
+import { at } from '@/explainers/engine/vector';
+import { assert } from '@/utils/assert';
+import PlainPage from './components/PlainPage.vue';
+import SetList from './components/SetList.vue';
+import SoundSwitch from './components/SoundSwitch.vue';
+import StepNotes from './components/StepNotes.vue';
+import StepTabs from './components/StepTabs.vue';
+import { use_sound } from './composables/use_sound';
+import { use_walk } from './composables/use_walk';
+import { Night } from './engine/night';
+
+const TRIES_MAX = 4;
+
+const { go, move, page, page_after, place } = use_walk();
+const busy = ref(false);
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
+const missing = ref('');
+const motion = usePreferredReducedMotion();
+const plain = ref(false);
+const plays = ref(0);
+const step_now = computed(() => at(page.value.steps, place.value.step));
+const tries = ref(1);
+let night: Night | null = null;
+
+const speaker = use_sound({
+    has_picture,
+    is_still,
+    page,
+    page_after,
+    place,
+    replay,
+});
+
+const { failure, on } = speaker;
+const invites = computed(() => page.value.part === null && !on.value);
+
+async function begin(): Promise<void> {
+    assert(canvas.value !== null, 'the canvas is missing');
+
+    const opened = await Night.open(canvas.value, motion.value === 'reduce').catch(warn);
+    night = opened;
+    plain.value = opened === null;
+
+    if (!opened) return;
+
+    opened.listen((moment) => { speaker.follow(moment); });
+    await show();
+
+    if (night === opened) await opened.play();
+}
+
+function has_picture(): boolean {
+    return night !== null;
+}
+
+function is_still(): boolean {
+    return night?.still === true;
+}
+
+function reload(): void {
+    location.reload();
+}
+
+function replay(): void {
+    if (page.value.part !== null) return;
+    if (night === null) return;
+    if (night.still) return;
+
+    plays.value += 1;
+    void night.replay();
+}
+
+async function restart(): Promise<void> {
+    night?.dispose();
+    night = null;
+    tries.value += 1;
+    plain.value = tries.value > TRIES_MAX;
+
+    if (plain.value) return;
+
+    await nextTick();
+    await begin();
+}
+
+async function show(): Promise<void> {
+    if (!night) return;
+
+    const { id } = page.value;
+    const asked = place.value;
+    busy.value = night.still;
+
+    try {
+        await night.show({ id, step: asked.step });
+    } catch {
+        missing.value = id;
+
+        return;
+    } finally {
+        if (place.value === asked) busy.value = false;
+    }
+
+    if (missing.value === id) missing.value = '';
+    if (page_after.value) night?.prepare(page_after.value.id).catch(warn);
+}
+
+function warn(error: unknown): null {
+    assert(error !== undefined, 'something went wrong without a reason');
+    console.warn('The picture is unavailable:', error);
+
+    return null;
+}
+
+onMounted(begin);
+onUnmounted(() => { night?.dispose(); });
+useEventListener('resize', () => { night?.fit(); });
+
+useEventListener('pointermove', (event: PointerEvent) => {
+    night?.point([event.clientX / innerWidth - 0.5, 0.5 - event.clientY / innerHeight]);
+});
+
+watch(place, () => { void show(); });
+watch(motion, () => { void restart(); });
+watch(plain, (now) => { if (now) speaker.close(); });
+</script>
+
+<style scoped>
+.stage {
+    cursor: pointer;
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: fixed;
+    transition: opacity 0.3s;
+    width: 100%;
+}
+
+.stage[data-busy='true'] {
+    opacity: 0;
+    transition: opacity 0.2s 0.1s;
+}
+
+.bar {
+    align-items: baseline;
+    display: flex;
+    gap: 0 clamp(1.4rem, 2vw, 2.1rem);
+    left: clamp(1.5rem, 4.6vw, 6rem);
+    position: fixed;
+    top: clamp(1.25rem, 4vh, 2.75rem);
+}
+
+.missing {
+    font-size: clamp(1rem, 1.32vw, 1.5rem);
+    line-height: 1.46;
+    margin-top: 0.85em;
+}
+
+.missing button {
+    border-bottom: 2px solid var(--brass);
+    padding: 0;
+    pointer-events: auto;
+}
+
+.words {
+    bottom: clamp(1.75rem, 6.2vh, 4.5rem);
+    left: clamp(1.5rem, 4.6vw, 6rem);
+    max-width: min(30vw, 31rem);
+    pointer-events: none;
+    position: fixed;
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@media (min-aspect-ratio: 12/5) {
+    .stage {
+        left: calc(50vw - 120vh);
+        mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+        width: 240vh;
+    }
+}
+
+.words[data-late='true'] {
+    animation: arrive 1.4s ease 5.4s backwards;
+}
+
+.words:has(~ .bar dialog[open]) {
+    opacity: 0;
+}
+
+.words::before {
+    background: radial-gradient(closest-side, rgb(4 5 11 / 80%) 24%, transparent);
+    content: '';
+    inset: -7rem -9rem -8rem -10rem;
+    position: absolute;
+    z-index: -1;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .words {
+        max-width: none;
+        right: clamp(1.5rem, 4.6vw, 6rem);
+    }
+
+    .words::before {
+        background: linear-gradient(to top, rgb(4 5 11 / 90%) 58%, transparent);
+        inset: -6rem -6rem -8rem;
+    }
+}
+
+@media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
+    .bar {
+        top: 0.35rem;
+    }
+
+    .words {
+        bottom: 1.1rem;
+        max-width: 38vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .words[data-late='true'] {
+        animation: none;
+    }
+}
+</style>

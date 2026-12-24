@@ -1,0 +1,46 @@
+@font-face {
+    font-display: swap;
+    font-family: 'Libre Franklin';
+    font-style: normal;
+    font-weight: 400 700;
+    src: url('./libre-franklin.woff2') format('woff2');
+}
+
+:root {
+    --brass: #f6cf86;
+    --cream: #f7ead2;
+    --lilac: #aeb6e8;
+    --night: #04050b;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+html {
+    overscroll-behavior: none;
+}
+
+body {
+    background: var(--night);
+    color: var(--cream);
+    font-family: 'Libre Franklin', 'Franklin Gothic Medium', 'Helvetica Neue', sans-serif;
+    min-height: 100vh;
+    text-shadow: 0 0 0.9em rgb(4 5 11 / 62%);
+}
+
+button {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--cream);
+    outline-offset: 6px;
+}

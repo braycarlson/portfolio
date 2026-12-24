@@ -37,9 +37,8 @@ function unlock(): void {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-    if (props.open && event.key === 'Escape') {
-        emit('close');
-    }
+    if (!props.open) return;
+    if (event.key === 'Escape') emit('close');
 });
 
 watch(() => props.open, (value) => {

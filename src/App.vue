@@ -9,7 +9,7 @@
         <transition
             name="page-fade"
             mode="out-in"
-            @before-enter="scrollToTop"
+            @before-enter="scroll_to_top"
         >
             <component :is="Component" />
         </transition>
@@ -23,12 +23,12 @@ import LoadingOverlay from '@/components/layout/LoadingOverlay.vue';
 import NavBar from '@/components/layout/NavBar.vue';
 import PageFooter from '@/components/layout/PageFooter.vue';
 import ScrollProgress from '@/components/layout/ScrollProgress.vue';
-import { useAmbientCanvas } from '@/composables/useAmbientCanvas';
+import { use_ambient_canvas } from '@/composables/use_ambient_canvas';
 
 const ambient = ref<HTMLCanvasElement | null>(null);
-useAmbientCanvas(ambient);
+use_ambient_canvas(ambient);
 
-function scrollToTop(): void {
+function scroll_to_top(): void {
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
 </script>

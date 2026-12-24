@@ -21,14 +21,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { useScrollState } from '@/composables/useScrollState';
+import { use_scroll_state } from '@/composables/use_scroll_state';
 
 const route = useRoute();
-const { scrolled: isScrolled } = useScrollState();
+const { scrolled: is_scrolled } = use_scroll_state();
 const scrolled = ref(false);
 let timeout: ReturnType<typeof setTimeout> | null = null;
 
-watch(isScrolled, (value) => {
+watch(is_scrolled, (value) => {
     if (timeout) clearTimeout(timeout);
 
     if (value) {

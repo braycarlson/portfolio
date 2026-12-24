@@ -1,1 +1,8 @@
-extend_select = ["TS022", "TS026"]
+extend_select = ["TS022", "TS026", "TS032"]
+
+[extend-per-file-ignores]
+"server/assert.go" = ["TS022"]
+"src/explainers/sound/__tests__/audio.ts" = ["TS032"]
+"src/explainers/tigerstyle/__tests__/club.ts" = ["TS032"]
+"src/explainers/tigerstyle/__tests__/desk.ts" = ["TS032"]
+"src/utils/assert.ts" = ["TS022"]

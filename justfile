@@ -16,6 +16,7 @@ ci:
     docker compose exec app bun x oxfmt --check src/
     docker compose exec app bun run lint
     docker compose exec app bun run type-check
+    docker compose exec app bun run test
     go -C server vet ./...
 
 [doc('Remove all Docker containers and rebuild from scratch')]
@@ -100,6 +101,10 @@ run:
 setup:
     bun install
     go -C server mod download
+
+[doc('Run the frontend tests')]
+test:
+    docker compose exec app bun run test
 
 [doc('Start the Vue development server')]
 ui-run:

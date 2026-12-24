@@ -3,18 +3,19 @@ package main
 import (
 	"errors"
 	"os"
+	"strings"
 )
 
 type config struct {
-	clientID     string
-	clientSecret string
-	refreshToken string
-	origin       string
-	port         string
-	staticDir    string
+	client_id     string
+	client_secret string
+	refresh_token string
+	origin        string
+	port          string
+	static_dir    string
 }
 
-func loadConfig() config {
+func load_config() config {
 	port := os.Getenv("PORT")
 
 	if port == "" {
@@ -28,25 +29,25 @@ func loadConfig() config {
 	}
 
 	return config{
-		clientID:     os.Getenv("SPOTIFY_CLIENT_ID"),
-		clientSecret: os.Getenv("SPOTIFY_CLIENT_SECRET"),
-		refreshToken: os.Getenv("SPOTIFY_REFRESH_TOKEN"),
-		origin:       os.Getenv("CORS_ORIGIN"),
-		port:         port,
-		staticDir:    static,
+		client_id:     os.Getenv("SPOTIFY_CLIENT_ID"),
+		client_secret: os.Getenv("SPOTIFY_CLIENT_SECRET"),
+		refresh_token: os.Getenv("SPOTIFY_REFRESH_TOKEN"),
+		origin:        strings.TrimSpace(os.Getenv("CORS_ORIGIN")),
+		port:          port,
+		static_dir:    static,
 	}
 }
 
 func (c config) validate() error {
-	if c.clientID == "" {
+	if c.client_id == "" {
 		return errors.New("SPOTIFY_CLIENT_ID is required")
 	}
 
-	if c.clientSecret == "" {
+	if c.client_secret == "" {
 		return errors.New("SPOTIFY_CLIENT_SECRET is required")
 	}
 
-	if c.refreshToken == "" {
+	if c.refresh_token == "" {
 		return errors.New("SPOTIFY_REFRESH_TOKEN is required")
 	}
 

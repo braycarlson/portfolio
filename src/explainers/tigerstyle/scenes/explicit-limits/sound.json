@@ -1,0 +1,12 @@
+{
+    "glass-1": {"from": 68.38, "lead": 0.008, "long": 2.728, "marks": [0.86, 2.07]},
+    "glass-2": {"from": 71.172, "lead": 0.008, "long": 2.728, "marks": [0.86, 2.07]},
+    "glass-3": {"from": 73.964, "lead": 0.008, "long": 2.6427, "marks": [0.86, 2.07]},
+    "line": {"from": 78.7411, "lead": 0.008, "long": 2.216, "marks": [1.2]},
+    "lounge-1": {"from": 0.072, "lead": 0.008, "long": 24.816},
+    "lounge-2": {"from": 24.952, "lead": 0.008, "long": 24.816},
+    "pour-line": {"from": 65.19, "lead": 0.008, "long": 3.126, "marks": [2.62]},
+    "serve": {"from": 77.5707, "lead": 0.008, "long": 1.1065},
+    "spill": {"from": 49.832, "lead": 0.008, "long": 15.294, "marks": [4.48, 10.66]},
+    "tip": {"from": 76.6707, "lead": 0.008, "long": 0.836}
+}

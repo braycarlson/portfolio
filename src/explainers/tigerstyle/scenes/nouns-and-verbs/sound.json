@@ -1,0 +1,20 @@
+{
+    "beam-1": {"from": 23.182, "lead": 0.288, "long": 0.9547},
+    "beam-2": {"from": 24.2006, "lead": 0.288, "long": 1.1005},
+    "beam-3": {"from": 25.3651, "lead": 0.288, "long": 0.8522},
+    "case-1": {"from": 28.8784, "lead": 0.028, "long": 0.976, "marks": [0.34]},
+    "case-2": {"from": 29.9184, "lead": 0.028, "long": 0.9569, "marks": [0.34]},
+    "case-3": {"from": 30.9393, "lead": 0.028, "long": 0.9962, "marks": [0.34]},
+    "case-4": {"from": 31.9995, "lead": 0.028, "long": 0.9389, "marks": [0.34]},
+    "case-5": {"from": 33.0024, "lead": 0.028, "long": 1.0176, "marks": [0.34]},
+    "case-6": {"from": 34.084, "lead": 0.028, "long": 0.9219, "marks": [0.34]},
+    "cat": {"from": 26.2813, "lead": 0.038, "long": 0.524},
+    "lamp": {"from": 26.8693, "lead": 0.008, "long": 1.9451},
+    "rope-1": {"from": 35.0698, "lead": 0.058, "long": 0.716},
+    "rope-2": {"from": 35.8498, "lead": 0.058, "long": 0.666},
+    "rope-3": {"from": 36.5798, "lead": 0.058, "long": 0.4427},
+    "sneak-1": {"from": 0.072, "lead": 0.008, "long": 11.336},
+    "sneak-2": {"from": 11.472, "lead": 0.008, "long": 11.336},
+    "stack": {"from": 37.0865, "lead": 0.008, "long": 2.896, "marks": [2.35]},
+    "torch": {"from": 22.872, "lead": 0.028, "long": 0.246}
+}

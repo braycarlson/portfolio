@@ -1,0 +1,14 @@
+{
+    "away-1": {"from": 38.936, "lead": 0.008, "long": 1.636},
+    "away-2": {"from": 40.636, "lead": 0.008, "long": 2.836},
+    "cracked": {"from": 43.536, "lead": 0.008, "long": 1.016, "marks": [0.0, 0.4, 0.8]},
+    "load-1": {"from": 24.512, "lead": 0.008, "long": 2.426, "marks": [1.86]},
+    "load-2": {"from": 27.002, "lead": 0.008, "long": 6.146, "marks": [5.58]},
+    "load-3": {"from": 33.212, "lead": 0.008, "long": 2.984, "marks": [2.418]},
+    "load-4": {"from": 36.26, "lead": 0.008, "long": 2.612, "marks": [2.046]},
+    "press-1": {"from": 22.772, "lead": 0.048, "long": 0.516},
+    "press-2": {"from": 23.352, "lead": 0.048, "long": 0.516},
+    "press-3": {"from": 23.932, "lead": 0.048, "long": 0.516},
+    "tune-1": {"from": 0.072, "lead": 0.008, "long": 11.286},
+    "tune-2": {"from": 11.422, "lead": 0.008, "long": 11.286}
+}

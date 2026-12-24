@@ -81,8 +81,8 @@
                         <div class="about-sidebar-row">
                             <span class="about-sidebar-key">Building</span>
                             <span class="about-sidebar-val">
-                                <button class="about-sidebar-link about-sidebar-btn" @click="$emit('navigateProject', 'tigerstyle-lsp')">tigerstyle-lsp</button>,
-                                <button class="about-sidebar-link about-sidebar-btn" @click="$emit('navigateProject', 'scylla')">scylla</button>
+                                <button class="about-sidebar-link about-sidebar-btn" @click="$emit('navigate_project', 'tigerstyle-lsp')">tigerstyle-lsp</button>,
+                                <button class="about-sidebar-link about-sidebar-btn" @click="$emit('navigate_project', 'scylla')">scylla</button>
                             </span>
                         </div>
                         <div class="about-sidebar-row">
@@ -163,15 +163,15 @@
 import CatName from '@/components/shared/CatName.vue';
 import mamas from '@/assets/images/mamas.jpg';
 import ellie from '@/assets/images/ellie.jpg';
-import { useScrollReveal } from '@/composables/useScrollReveal';
-import { useSpotify } from '@/composables/useSpotify';
+import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
+import { use_spotify } from '@/composables/use_spotify';
 
 defineEmits<{
-    navigateProject: [name: string];
+    navigate_project: [name: string];
 }>();
 
-const { element, visible } = useScrollReveal();
-const { track } = useSpotify();
+const { element, visible } = use_scroll_reveal();
+const { track } = use_spotify();
 </script>
 
 <style scoped>

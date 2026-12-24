@@ -35,6 +35,8 @@ services:
       - ./src:/app/src
       - ./public:/app/public
       - ./index.html:/app/index.html
+      - ./power-of-ten:/app/power-of-ten
+      - ./tigerstyle:/app/tigerstyle
       - ./vite.config.ts:/app/vite.config.ts
     depends_on:
       api:

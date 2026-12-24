@@ -1,0 +1,84 @@
+import { useEventListener } from '@vueuse/core';
+import type { Pair } from '@/explainers/engine/vector';
+import { assert } from '@/utils/assert';
+
+const KEYS_BACK = Object.freeze(['ArrowLeft', 'ArrowUp', 'PageUp']);
+const KEYS_ON = Object.freeze(['ArrowDown', 'ArrowRight', 'PageDown']);
+const SWIPE_MIN = 48;
+const WHEEL_MIN = 8;
+const WHEEL_QUIET_MS = 160;
+const WHEEL_WAIT_LONG_MS = 1600;
+const WHEEL_WAIT_MS = 500;
+
+type Move = (stride: number) => void;
+
+function is_zoomed(): boolean {
+    return (window.visualViewport?.scale ?? 1) > 1.01;
+}
+
+function read_larger(across: number, along: number): number {
+    assert(Number.isFinite(across), 'a gesture has a width');
+    assert(Number.isFinite(along), 'a gesture has a height');
+
+    return Math.abs(across) > Math.abs(along) ? across : along;
+}
+
+export function use_keys(move: Move): void {
+    assert(typeof move === 'function', 'a key needs something to do');
+
+    useEventListener('keydown', (event: KeyboardEvent) => {
+        const back = KEYS_BACK.includes(event.key);
+
+        if (!back) {
+            if (!KEYS_ON.includes(event.key)) return;
+        }
+
+        event.preventDefault();
+        move(back ? -1 : 1);
+    });
+}
+
+export function use_swipe(move: Move): void {
+    assert(typeof move === 'function', 'a swipe needs something to do');
+
+    let touched: Pair | null = null;
+
+    useEventListener('touchstart', ({ touches }: TouchEvent) => {
+        const finger = touches.length === 1 ? touches[0] : undefined;
+        touched = finger ? [finger.clientX, finger.clientY] : null;
+    }, { passive: true });
+
+    useEventListener('touchend', (event: TouchEvent) => {
+        const finger = event.changedTouches[0];
+
+        if (!finger) return;
+        if (!touched) return;
+        if (is_zoomed()) return;
+
+        const [across, along] = touched;
+        const moved = read_larger(finger.clientX - across, finger.clientY - along);
+
+        if (Math.abs(moved) > SWIPE_MIN) move(-Math.sign(moved));
+    }, { passive: true });
+}
+
+export function use_wheel(move: Move): void {
+    assert(typeof move === 'function', 'a wheel needs something to do');
+
+    let scrolled = 0;
+    let wheeled = 0;
+
+    useEventListener('wheel', (event: WheelEvent) => {
+        const moved = read_larger(event.deltaX, event.deltaY);
+        const quiet = event.timeStamp - wheeled > WHEEL_QUIET_MS;
+        wheeled = event.timeStamp;
+
+        if (event.ctrlKey) return;
+        if (is_zoomed()) return;
+        if (Math.abs(moved) < WHEEL_MIN) return;
+        if (event.timeStamp - scrolled < (quiet ? WHEEL_WAIT_MS : WHEEL_WAIT_LONG_MS)) return;
+
+        scrolled = event.timeStamp;
+        move(Math.sign(moved));
+    }, { passive: true });
+}

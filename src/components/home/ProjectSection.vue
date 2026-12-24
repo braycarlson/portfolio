@@ -48,28 +48,28 @@
                     />
                 </div>
 
-                <div v-if="totalPages > 1" class="projects-pagination">
+                <div v-if="pages_total > 1" class="projects-pagination">
                     <button
                         class="page-btn"
-                        :disabled="currentPage === 1"
-                        @pointerdown.prevent="currentPage > 1 && currentPage--"
+                        :disabled="page_current === 1"
+                        @pointerdown.prevent="page_current > 1 && page_current--"
                     >
                         &larr;
                     </button>
                     <button
-                        v-for="pageNumber in pageNumbers"
-                        :key="pageNumber"
+                        v-for="page_number in page_numbers"
+                        :key="page_number"
                         class="page-btn"
-                        :class="{ 'page-btn-active': pageNumber === currentPage, 'page-btn-ellipsis': pageNumber < 0 }"
-                        :disabled="pageNumber < 0"
-                        @pointerdown.prevent="pageNumber > 0 && (currentPage = pageNumber)"
+                        :class="{ 'page-btn-active': page_number === page_current, 'page-btn-ellipsis': page_number < 0 }"
+                        :disabled="page_number < 0"
+                        @pointerdown.prevent="page_number > 0 && (page_current = page_number)"
                     >
-                        {{ pageNumber > 0 ? pageNumber : '...' }}
+                        {{ page_number > 0 ? page_number : '...' }}
                     </button>
                     <button
                         class="page-btn"
-                        :disabled="currentPage === totalPages"
-                        @pointerdown.prevent="currentPage < totalPages && currentPage++"
+                        :disabled="page_current === pages_total"
+                        @pointerdown.prevent="page_current < pages_total && page_current++"
                     >
                         &rarr;
                     </button>
@@ -91,8 +91,8 @@
 
         <ProjectModal
             :repo="active"
-            :has-prev="activeIndex > 0"
-            :has-next="activeIndex < all.length - 1"
+            :has_prev="active_index > 0"
+            :has_next="active_index < all.length - 1"
             @close="active = null"
             @prev="navigate(-1)"
             @next="navigate(1)"
@@ -104,26 +104,26 @@
 import ProjectCard from '@/components/home/ProjectCard.vue';
 import ProjectModal from '@/components/home/ProjectModal.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
-import { useProjectHighlight } from '@/composables/useProjectHighlight';
-import { useProjectList } from '@/composables/useProjectList';
-import { useScrollReveal } from '@/composables/useScrollReveal';
+import { use_project_highlight } from '@/composables/use_project_highlight';
+import { use_project_list } from '@/composables/use_project_list';
+import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
 
-const { element, visible } = useScrollReveal('-150px', 800);
-const { highlighted } = useProjectHighlight();
+const { element, visible } = use_scroll_reveal('-150px', 800);
+const { highlighted } = use_project_highlight();
 
 const {
     active,
-    activeIndex,
+    active_index,
     all,
-    currentPage,
     error,
     featured,
     loading,
     navigate,
     page,
-    pageNumbers,
-    totalPages,
-} = useProjectList();
+    page_current,
+    page_numbers,
+    pages_total,
+} = use_project_list();
 </script>
 
 <style scoped>
@@ -155,10 +155,10 @@ const {
     height: 6px;
     border-radius: 50%;
     background: rgba(245, 245, 247, 0.28);
-    animation: loadPulse 1.2s ease-in-out infinite;
+    animation: load_pulse 1.2s ease-in-out infinite;
 }
 
-@keyframes loadPulse {
+@keyframes load_pulse {
     0%, 100% { opacity: 0.3; transform: scale(1); }
     50% { opacity: 1; transform: scale(1.4); }
 }

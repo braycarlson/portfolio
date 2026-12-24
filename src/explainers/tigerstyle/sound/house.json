@@ -1,0 +1,13 @@
+{
+    "air": {"from": 16.76, "lead": 0.0, "long": 6.0},
+    "lift": {"from": 30.0319, "lead": 0.008, "long": 0.346},
+    "murmur": {"from": 0.28, "lead": 0.0, "long": 16.0},
+    "needle": {"from": 27.7519, "lead": 0.058, "long": 2.216},
+    "room": {"from": 30.4419, "lead": 0.008, "long": 1.716},
+    "sweep-1": {"from": 25.1119, "lead": 0.108, "long": 1.256},
+    "sweep-2": {"from": 26.4319, "lead": 0.108, "long": 1.256},
+    "tap-1": {"from": 23.032, "lead": 0.008, "long": 0.436},
+    "tap-2": {"from": 23.532, "lead": 0.008, "long": 0.516},
+    "tap-3": {"from": 24.112, "lead": 0.008, "long": 0.396},
+    "tap-4": {"from": 24.5719, "lead": 0.008, "long": 0.476}
+}

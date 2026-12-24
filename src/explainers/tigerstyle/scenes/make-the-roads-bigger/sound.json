@@ -1,0 +1,18 @@
+{
+    "beep-1": {"from": 15.062, "lead": 0.028, "long": 0.856, "marks": [0.0]},
+    "beep-2": {"from": 15.982, "lead": 0.028, "long": 1.216, "marks": [0.0]},
+    "bus": {"from": 69.455, "lead": 0.008, "long": 7.016, "marks": [5.0]},
+    "crawl-1": {"from": 17.262, "lead": 0.008, "long": 3.416},
+    "crawl-2": {"from": 20.742, "lead": 0.008, "long": 3.416},
+    "groove-1": {"from": 40.055, "lead": 0.008, "long": 9.736},
+    "groove-2": {"from": 49.855, "lead": 0.008, "long": 9.736},
+    "honk-1": {"from": 11.052, "lead": 0.028, "long": 2.166, "marks": [0.0]},
+    "honk-2": {"from": 13.282, "lead": 0.028, "long": 1.716, "marks": [0.0]},
+    "idle": {"from": 76.743, "lead": 0.0, "long": 4.0},
+    "inside": {"from": 59.655, "lead": 0.008, "long": 9.736},
+    "pass-1": {"from": 24.222, "lead": 1.908, "long": 3.916},
+    "pass-2": {"from": 28.202, "lead": 1.908, "long": 3.916},
+    "pass-3": {"from": 32.182, "lead": 1.908, "long": 3.829},
+    "pass-4": {"from": 36.075, "lead": 1.908, "long": 3.916},
+    "street": {"from": 0.28, "lead": 0.0, "long": 10.5}
+}

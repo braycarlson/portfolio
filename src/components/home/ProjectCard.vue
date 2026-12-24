@@ -9,8 +9,8 @@
     >
         <div class="project-card-inner">
             <div class="project-card-top">
-                <div class="project-lang" :style="{ color: langColor(repo.language) }">
-                    <span class="project-lang-dot" :style="{ background: langColor(repo.language) }" />
+                <div class="project-lang" :style="{ color: lang_color(repo.language) }">
+                    <span class="project-lang-dot" :style="{ background: lang_color(repo.language) }" />
                     {{ repo.language || (featured ? 'Unknown' : '—') }}
                 </div>
                 <a
@@ -55,7 +55,7 @@ import type { Repo } from '@/types/github';
 import IconFork from '@/components/shared/icons/IconFork.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
 import IconStar from '@/components/shared/icons/IconStar.vue';
-import { langColor } from '@/data/languages';
+import { lang_color } from '@/data/languages';
 
 defineProps<{
     featured?: boolean;

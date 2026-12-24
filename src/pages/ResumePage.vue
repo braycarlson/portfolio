@@ -39,10 +39,10 @@ import ExperienceTimeline from '@/components/resume/ExperienceTimeline.vue';
 import PublicationList from '@/components/resume/PublicationList.vue';
 import SkillGrid from '@/components/resume/SkillGrid.vue';
 import IconDownload from '@/components/shared/icons/IconDownload.vue';
-import { useScrollReveal } from '@/composables/useScrollReveal';
+import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
 import { assert } from '@/utils/assert';
 
-const { element, visible } = useScrollReveal();
+const { element, visible } = use_scroll_reveal();
 
 async function download(href: string, filename: string): Promise<void> {
     assert(href.length > 0, 'download received an empty href');

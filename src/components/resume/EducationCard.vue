@@ -62,9 +62,9 @@
 </template>
 
 <script setup lang="ts">
-import { useScrollReveal } from '@/composables/useScrollReveal';
+import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
 
-const { element, visible } = useScrollReveal();
+const { element, visible } = use_scroll_reveal();
 </script>
 
 <style scoped>

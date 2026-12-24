@@ -15,14 +15,15 @@ function update(): void {
     const element = bar.value;
     if (!element) return;
 
-    const scrollable = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    const progress = scrollable > 0 ? document.documentElement.scrollTop / scrollable : 0;
+    const root = document.documentElement;
+    const scrollable = root.scrollHeight - root.clientHeight;
+    const progress = scrollable > 0 ? root.scrollTop / scrollable : 0;
 
     element.style.transform = `scaleX(${progress})`;
     ticking = false;
 }
 
-function onScroll(): void {
+function on_scroll(): void {
     if (!ticking) {
         ticking = true;
         requestAnimationFrame(update);
@@ -30,12 +31,12 @@ function onScroll(): void {
 }
 
 onMounted(() => {
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', on_scroll, { passive: true });
     update();
 });
 
 onUnmounted(() => {
-    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('scroll', on_scroll);
 });
 </script>
 

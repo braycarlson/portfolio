@@ -11,23 +11,23 @@ import (
 )
 
 func main() {
-	cfg := loadConfig()
+	cfg := load_config()
 
 	if err := cfg.validate(); err != nil {
 		slog.Error("invalid config", "error", err)
 		os.Exit(1)
 	}
 
-	spotify := newSpotifyClient(cfg)
+	spotify := new_spotify_client(cfg)
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/spotify/now-playing", spotify.handleNowPlaying)
+	mux.HandleFunc("GET /api/spotify/now-playing", spotify.handle_now_playing)
 
-	fs := http.FileServer(http.Dir(cfg.staticDir))
+	fs := http.FileServer(http.Dir(cfg.static_dir))
 
 	mux.HandleFunc("GET /", func(writer http.ResponseWriter, request *http.Request) {
-		path := cfg.staticDir + request.URL.Path
+		path := cfg.static_dir + request.URL.Path
 
 		if _, err := os.Stat(path); err == nil {
 			fs.ServeHTTP(writer, request)
@@ -42,7 +42,7 @@ func main() {
 		Addr:         ":" + cfg.port,
 		Handler:      cors(cfg.origin, mux),
 		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		WriteTimeout: 2 * time.Minute,
 		IdleTimeout:  120 * time.Second,
 	}
 
@@ -57,7 +57,7 @@ func main() {
 	go func() {
 		slog.Info("listening", "port", cfg.port)
 
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := server.ListenAndServe(); err != http.ErrServerClosed {
 			slog.Error("server error", "error", err)
 			os.Exit(1)
 		}

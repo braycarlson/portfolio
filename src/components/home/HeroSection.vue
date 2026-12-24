@@ -6,13 +6,13 @@
         <div class="hero-shell">
             <div class="hero-reveal">
                 <div class="hero-card">
-                    <div class="hero-avatar" @click="avatarOpen = !avatarOpen">
-                        <img :src="portraitSmall" alt="" />
+                    <div class="hero-avatar" @click="avatar_open = !avatar_open">
+                        <img :src="portrait_small" alt="" />
                     </div>
 
-                    <BaseModal :open="avatarOpen" transition="avatar-modal" @close="avatarOpen = false">
+                    <BaseModal :open="avatar_open" transition="avatar-modal" @close="avatar_open = false">
                         <div class="avatar-expanded">
-                            <img :src="portraitLarge" alt="" />
+                            <img :src="portrait_large" alt="" />
                         </div>
                     </BaseModal>
 
@@ -60,12 +60,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import portraitSmall from '@/assets/images/brayden_avatar.jpg';
-import portraitLarge from '@/assets/images/brayden_portrait.jpg';
+import portrait_small from '@/assets/images/brayden_avatar.jpg';
+import portrait_large from '@/assets/images/brayden_portrait.jpg';
 import BaseModal from '@/components/shared/BaseModal.vue';
-import { useAppReady } from '@/composables/useAppReady';
-import { useCountUp } from '@/composables/useCountUp';
-import { useGithubRepo } from '@/composables/useGithubRepo';
+import { use_app_ready } from '@/composables/use_app_ready';
+import { use_count_up } from '@/composables/use_count_up';
+import { use_github_repo } from '@/composables/use_github_repo';
 
 defineEmits<{
     navigate: [hash: string];
@@ -73,15 +73,15 @@ defineEmits<{
 
 const REVEAL_SETTLE_MS = 1200;
 
-const { loading, stats } = useGithubRepo();
-const { ready } = useAppReady();
-const avatarOpen = ref(false);
+const { loading, stats } = use_github_repo();
+const { ready } = use_app_ready();
+const avatar_open = ref(false);
 const visible = ref(false);
 const settled = ref(false);
 
-const repos = useCountUp(computed(() => stats.value.repos), REVEAL_SETTLE_MS, visible);
-const stars = useCountUp(computed(() => stats.value.stars), REVEAL_SETTLE_MS, visible);
-const forks = useCountUp(computed(() => stats.value.forks), REVEAL_SETTLE_MS, visible);
+const repos = use_count_up(computed(() => stats.value.repos), REVEAL_SETTLE_MS, visible);
+const stars = use_count_up(computed(() => stats.value.stars), REVEAL_SETTLE_MS, visible);
+const forks = use_count_up(computed(() => stats.value.forks), REVEAL_SETTLE_MS, visible);
 
 function reveal(): void {
     requestAnimationFrame(() => {

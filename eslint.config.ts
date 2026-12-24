@@ -1,6 +1,6 @@
-import pluginVue from "eslint-plugin-vue"
-import pluginTypeScript from "typescript-eslint"
-import parserVue from "vue-eslint-parser"
+import plugin_vue from "eslint-plugin-vue"
+import plugin_typescript from "typescript-eslint"
+import parser_vue from "vue-eslint-parser"
 
 export default [
     {
@@ -11,16 +11,16 @@ export default [
         ],
     },
 
-    ...pluginTypeScript.configs.recommended,
+    ...plugin_typescript.configs.recommended,
 
-    ...pluginVue.configs["flat/recommended"],
+    ...plugin_vue.configs["flat/recommended"],
 
     {
         files: ["src/**/*.vue"],
         languageOptions: {
-            parser: parserVue,
+            parser: parser_vue,
             parserOptions: {
-                parser: pluginTypeScript.parser,
+                parser: plugin_typescript.parser,
                 sourceType: "module",
             },
         },
@@ -70,6 +70,7 @@ export default [
             "vue/no-useless-v-bind": "warn",
             "vue/prefer-true-attribute-shorthand": "warn",
             "vue/prefer-separate-static-class": "warn",
+            "vue/prop-name-casing": ["error", "snake_case"],
             "vue/no-static-inline-styles": "warn",
             "vue/eqeqeq": "error",
             "vue/no-constant-condition": "warn",

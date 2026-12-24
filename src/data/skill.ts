@@ -8,7 +8,7 @@ export interface SkillGroup {
     items: Skill[];
 }
 
-export const skills: SkillGroup[] = [
+export const skills: readonly SkillGroup[] = Object.freeze([
     {
         category: 'Languages',
         items: [
@@ -73,4 +73,4 @@ export const skills: SkillGroup[] = [
             { name: 'Confluence', url: 'https://www.atlassian.com/software/confluence' },
         ],
     },
-];
+]);
