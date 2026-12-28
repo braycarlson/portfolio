@@ -23,6 +23,12 @@ uniform vec4 u_lens;
 in vec2 v_spot;
 out vec4 o_light;
 
+const uint ENDLESS = 0x7f800000u;
+
+bool is_lost(vec3 light) {
+    return any(equal(floatBitsToUint(light) & ENDLESS, uvec3(ENDLESS)));
+}
+
 vec3 tint(float amount) {
     float light = amount * u_power;
     float share = 1.0 - exp(-light * 2.6);
@@ -78,5 +84,5 @@ void main() {
         if (u_glow_spots[index].z > 0.0) light += read_glow(u_glow_spots[index], u_glow_tints[index]);
     }
 
-    o_light = vec4(light, 1.0);
+    o_light = vec4(is_lost(light) ? u_night : light, 1.0);
 }

@@ -129,6 +129,7 @@ export class Ink {
         stroke: InkStroke,
         path: (share: number) => Vector,
         swell?: (share: number) => number,
+        grade?: (share: number) => number,
     ): void {
         assert(stroke.group >= 0, 'the groups are counted from zero');
         assert(Number.isFinite(stroke.seed), 'a stroke has a seed');
@@ -154,6 +155,7 @@ export class Ink {
             const way = read_way(before, after, facing);
             const share = index / last;
             const fat = swell ? swell(share) : 1;
+            const kind = group + (grade ? grade(share) : 0);
             const first = start + index * INK_FIELDS;
             along += distance(before, place);
             lines[first] = place[0];
@@ -168,7 +170,7 @@ export class Ink {
             lines[first + 10] = way[2];
             lines[first + 11] = width * fat * (taper[0] + (taper[1] - taper[0]) * share);
             lines[first + 12] = RADIUS_FLAT;
-            lines[first + 13] = tone + group * TONES;
+            lines[first + 13] = tone + kind * TONES;
             lines[first + 14] = seed;
             lines[first + 15] = order;
             before = place;

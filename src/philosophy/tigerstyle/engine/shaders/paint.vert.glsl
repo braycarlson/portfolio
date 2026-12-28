@@ -10,7 +10,7 @@ out float v_along;
 out float v_blur;
 out float v_fade;
 out float v_wide;
-out vec3 v_light;
+centroid out vec3 v_light;
 flat out float v_cover;
 flat out float v_drawn;
 flat out float v_gone;

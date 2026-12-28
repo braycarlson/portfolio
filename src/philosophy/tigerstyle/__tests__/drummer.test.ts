@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, mock, test } from 'bun:test';
 import { assert } from '@/assert';
 import {
+    add,
     at,
     cross,
     distance,
@@ -8,12 +9,14 @@ import {
     normalize,
     scale,
     subtract,
+    VECTOR_ZERO,
     type Vector,
 } from '@/philosophy/engine/vector';
 import { Drummer } from '../band/drummer';
 import { TUNES, type Hit, type Tune } from '../band/groove';
 import { KIT } from '../band/kit';
 import { read_stroke } from '../band/strikes';
+import { rotate, spin, turn } from '../engine/basis';
 import { load_scene } from '../scenes';
 import { find_rod_gap, find_rod_near, list_strains, mix_rod, read_bends, type Rod } from './arms';
 import { create_library } from './fakes';
@@ -21,7 +24,7 @@ import { attend, list_struck, type Heard } from './heard';
 import { find_within, read_fixed, read_joint, read_tip } from './joints';
 import { load_skin } from './skin';
 import { find_room, pick_solid, read_places } from './solid';
-import { play_run } from './stage';
+import { play_run, skip } from './stage';
 import type { Cast } from '../engine/cast';
 import type { Side } from '../engine/figure';
 import type { Picture } from '../engine/scene';
@@ -32,6 +35,8 @@ import colors from './heard/primary-colors.json';
 import count from './heard/static-memory-allocation.json';
 
 const APART = 0.3;
+const BOARD_DOWN = 0.54;
+const BOARD_UP = 0.93;
 const CLICKS = at(TUNES, 0);
 const DRUMS = Object.freeze({ floor: 4, snare: 1.35, tom: 2.2 });
 const FINGERS = Object.freeze([0, 1, 2, 3, 4]);
@@ -41,9 +46,11 @@ const LANDED = 0.2;
 const LONG = 60_000;
 const PADS = Object.freeze(['crash', 'floor', 'ride', 'snare', 'tom'] as const);
 const PEDAL_DEEP = 0.56;
-const PEDALS: Readonly<Record<string, Side>> = Object.freeze({ hat: 'Left', kick: 'Right' });
+const PEDALS = Object.freeze(['hat', 'kick'] as const);
 const PLATES = Object.freeze(['crash', 'hats', 'ride'] as const);
 const SIDES = Object.freeze(['Left', 'Right'] as const);
+const SHOE = Object.freeze(['LeftFoot', 'LeftToeBase']);
+const SHOE_LEG = Object.freeze([...SHOE, 'LeftLeg', 'LeftUpLeg']);
 const SONGS = Object.freeze([
     ['count', 0],
     ['fetch', 1],
@@ -55,6 +62,14 @@ const STICK = 4;
 const STICK_THICK = 0.144;
 const STROKE_PACE = 3;
 const TOUCHES = 0.1;
+
+const HINGE: Vector = Object.freeze([
+    at(layout.pedal.hinge, 0),
+    at(layout.pedal.hinge, 1),
+    at(layout.pedal.hinge, 2),
+] as const);
+
+const RISE = turn(spin([0, 1, 0], layout.pedal.turn), spin([1, 0, 0], -layout.pedal.slope));
 
 const library = create_library();
 const player = await Drummer.load(library);
@@ -76,12 +91,20 @@ function list_beats({ beats }: Tune, steps: number): readonly number[] {
     return Array.from({ length: beats * steps }, (_, index) => index / steps);
 }
 
-function play(tune: Tune, beat: number): void {
+function play(tune: Tune, beat: number, tread = 1): void {
     assert(tune.beats > 0, 'the music lasts');
     assert(beat >= 0, 'the music starts at zero');
+    assert(tread >= 0, 'a foot stands on the floor or on the pedal');
 
     const music = { beat, energy: 1, grown: 1, light: 1, time: beat / 2 };
-    player.play(music, { hands: 1, look: 0, raised: 0, tune });
+    player.play(music, { hands: 1, look: 0, raised: 0, tread, tune });
+}
+
+function read_board(cast: Cast, place: Vector): Vector {
+    assert(cast.layout.bones.length > 0, 'the cast has no bones');
+    assert(place.length === 3, 'a place is somewhere');
+
+    return find_within(cast, read_fixed(cast, 'pedal_hats', add(HINGE, rotate(RISE, place))));
 }
 
 function read_drum(name: keyof typeof KIT, place: Vector): Seen {
@@ -112,6 +135,19 @@ function find_drummer({ casts }: Picture): Cast {
     return cast;
 }
 
+function find_stand_room(picture: Picture): number {
+    assert(picture.casts.length > 0, 'nobody is on stage');
+
+    const cast = find_drummer(picture);
+    const places = read_places(cast, skin);
+    const leg = pick_solid(skin, places, (lead) => SHOE_LEG.includes(lead));
+    const stand = pick_solid(skin, places, (lead) => lead === 'stem_hats');
+    const room = find_room(leg, stand, 0.5);
+    assert(room >= 0, 'two things are never closer than touching');
+
+    return room;
+}
+
 function read_gap(cast: Cast, side: Side, name: Pad): number {
     assert(cast.layout.bones.length > 0, 'the cast has no bones');
     assert(side.length > 0, 'a hand is left or right');
@@ -134,9 +170,14 @@ function read_near(cast: Cast, name: string): number {
     assert(cast.layout.bones.length > 0, 'the cast has no bones');
     assert(name.length > 0, 'a drum has a name');
 
-    const foot = PEDALS[name];
+    if (name === 'hat') {
+        const high = read_board(cast, [0, 0, layout.pedal.long])[1];
+        assert(high > 0, 'a pedal stays above the floor');
 
-    if (foot) return read_sole(cast, foot);
+        return high - BOARD_DOWN;
+    }
+
+    if (name === 'kick') return read_sole(cast, 'Right');
 
     return Math.min(...SIDES.map((side) => read_gap(cast, side, name as Pad)));
 }
@@ -344,7 +385,7 @@ describe.each([
             const time = picture.clock.toFixed(2);
             last = picture.clock;
 
-            for (const name of [...PADS, ...Object.keys(PEDALS)]) {
+            for (const name of [...PADS, ...PEDALS]) {
                 const hits = heard.filter((hit) => read_pad(hit) === name);
                 const gap = read_near(cast, name);
                 const gaps = [...(before.get(name) ?? []), gap].slice(-9);
@@ -381,6 +422,7 @@ describe('the kit', () => {
         'crash',
         'floor',
         'kick',
+        'pedal_hats',
         'ride',
         'snare',
         'stem_crash',
@@ -406,6 +448,7 @@ describe('the kit', () => {
             for (const [other, two] of solids) {
                 if (name >= other) continue;
                 if (other === `stem_${name}`) continue;
+                if (other === name.replace('pedal', 'stem')) continue;
 
                 expect([name, other, find_room(one, two, 0.3) > TOUCHES]).toEqual([
                     name,
@@ -416,6 +459,216 @@ describe('the kit', () => {
         }
     }, LONG);
 });
+
+describe('the pedal of the hi-hat', () => {
+    const { long, wide } = layout.pedal;
+    const tune = at(TUNES, 2);
+
+    test('carries his shoe and never lets it through', () => {
+        for (const beat of list_beats(tune, 8)) {
+            play(tune, beat);
+
+            const hinge = read_board(player.cast, VECTOR_ZERO);
+            const axes = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).map((way) => (
+                subtract(read_board(player.cast, way), hinge)
+            ));
+            const shoe = read_places(player.cast, skin)
+                .filter((_, index) => SHOE.includes(at(skin.leads, index)))
+                .map((place) => axes.map((axis) => dot(subtract(place, hinge), axis)));
+            const heights = shoe.map((place) => at(place, 1));
+            const touching = shoe.filter((place) => at(place, 1) < TOUCHES);
+
+            expect(Math.min(...heights)).toBeWithin(-0.03, 0.05);
+            expect(touching.every(([across]) => Math.abs(across ?? wide) < wide / 2)).toBe(true);
+            expect(touching.every(([, , ahead]) => (ahead ?? 0) > 0)).toBe(true);
+            expect(touching.every(([, , ahead]) => (ahead ?? long) < long)).toBe(true);
+        }
+    });
+
+    test('is stepped on from above and never through its edge', () => {
+        const lifts: number[] = [];
+        let crossed = 0;
+
+        for (let tread = 0; tread <= 1; tread += 0.02) {
+            let lift = Infinity;
+            play(tune, 0.5, tread);
+
+            const hinge = read_board(player.cast, VECTOR_ZERO);
+            const axes = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).map((way) => (
+                subtract(read_board(player.cast, way), hinge)
+            ));
+
+            for (const [index, place] of read_places(player.cast, skin).entries()) {
+                if (!SHOE.includes(at(skin.leads, index))) continue;
+
+                lift = Math.min(lift, place[1]);
+
+                const spot = axes.map((axis) => dot(subtract(place, hinge), axis));
+                const [across, high, ahead] = [at(spot, 0), at(spot, 1), at(spot, 2)];
+
+                if (Math.abs(across) > wide / 2) continue;
+                if (Math.abs(ahead - long / 2) > long / 2) continue;
+
+                crossed += 1;
+                lift = Math.min(lift, high);
+
+                expect(high).toBeGreaterThan(-0.05);
+            }
+
+            lifts.push(lift);
+        }
+
+        expect(crossed).toBeGreaterThan(1000);
+        expect(Math.max(...lifts)).toBeWithin(0.3, 0.9);
+    });
+
+    test('is stepped on with the knee around the snare', () => {
+        for (let tread = 0; tread <= 1; tread += 0.025) {
+            play(tune, 0.5, tread);
+            const places = read_places(player.cast, skin);
+            const leg = pick_solid(skin, places, (lead) => SHOE_LEG.includes(lead));
+            const snare = pick_solid(skin, places, (lead) => lead === 'snare');
+
+            expect([tread, find_room(leg, snare, 0.5) > TOUCHES]).toEqual([tread, true]);
+        }
+    });
+
+    test('is up and the cymbals are apart while his foot is on the floor', () => {
+        const [x, y, z] = [0, 1, 2].map((axis) => at(KIT.hats.top, axis));
+
+        for (const beat of list_beats(tune, 4)) {
+            play(tune, beat, 0);
+
+            const [upper, lower] = ['hats', 'hats_low'].map((name) => (
+                read_fixed(player.cast, name, [x ?? 0, y ?? 0, z ?? 0])[1]
+            ));
+
+            expect((upper ?? 0) - (lower ?? 0)).toBeCloseTo(0.3, 6);
+            expect(read_board(player.cast, [0, 0, long])[1]).toBeCloseTo(BOARD_UP, 1);
+        }
+    });
+
+    test('is down while the two cymbals touch and up while they are apart', () => {
+        const [x, y, z] = [0, 1, 2].map((axis) => at(KIT.hats.top, axis));
+        const seen = list_beats(tune, 16).map((beat) => {
+            play(tune, beat);
+            const [upper, lower] = ['hats', 'hats_low'].map((name) => (
+                read_fixed(player.cast, name, [x ?? 0, y ?? 0, z ?? 0])[1]
+            ));
+
+            return {
+                board: read_board(player.cast, [0, 0, long])[1],
+                parted: (upper ?? 0) - (lower ?? 0),
+            };
+        });
+        const boards = seen.map(({ board }) => board);
+
+        expect(Math.min(...boards)).toBeCloseTo(BOARD_DOWN, 1);
+        expect(Math.max(...boards)).toBeCloseTo(BOARD_UP, 1);
+
+        for (const { board, parted } of seen) {
+            const risen = (board - BOARD_DOWN) / (BOARD_UP - BOARD_DOWN);
+            expect(parted / 0.3).toBeWithin(risen - 0.05, risen + 0.05);
+        }
+    });
+
+    test('leaves his leg clear of the stand and of the snare', () => {
+        for (const beat of [0.5, 1]) {
+            play(tune, beat);
+            const places = read_places(player.cast, skin);
+            const leg = pick_solid(skin, places, (lead) => [...SHOE, 'LeftLeg'].includes(lead));
+
+            const stand = pick_solid(skin, places, (lead, place) => (
+                lead === 'stem_hats' && place[1] > APART
+            ));
+            const snare = pick_solid(skin, places, (lead) => lead === 'snare');
+
+            expect(find_room(leg, stand, 0.5)).toBeGreaterThan(TOUCHES);
+            expect(find_room(leg, snare, 0.5)).toBeGreaterThan(TOUCHES);
+        }
+    });
+
+    test('is stepped on after the stand has arrived', async () => {
+        const scene = await load_scene('static-memory-allocation', library);
+        const soles: number[] = [];
+        const steps: number[] = [];
+        let last: Vector | null = null;
+
+        play_run(scene, { frame: FRAME, seconds: 6.8, started: 0, step: 0 }, (picture) => {
+            const cast = find_drummer(picture);
+            const ankle = read_joint(cast, '', 'LeftFoot');
+            const arrived = distance(read_board(cast, VECTOR_ZERO), HINGE) < APART;
+
+            if (last !== null) steps.push(distance(ankle, last));
+            if (!arrived) soles.push(ankle[1]);
+
+            last = ankle;
+        });
+
+        expect(Math.max(...soles)).toBeWithin(0.92, 0.94);
+        expect(Math.max(...steps) / FRAME).toBeWithin(4, 12);
+    }, LONG);
+});
+
+test('the stand of the hi-hat rides in and out without running into his leg', async () => {
+    const scene = await load_scene('static-memory-allocation', library);
+    const rooms: number[] = [];
+    let started = 0;
+
+    for (const { frame, seconds, step } of [
+        { frame: FRAME, seconds: 4.5, step: 0 },
+        { frame: 4 * FRAME, seconds: 2, step: 0 },
+        { frame: FRAME, seconds: 3, step: 1 },
+        { frame: 4 * FRAME, seconds: 1, step: 0 },
+    ]) {
+        started = play_run(scene, { frame, seconds, started, step }, (picture) => {
+            if (frame > FRAME) rooms.push(find_stand_room(picture));
+        });
+    }
+
+    expect(rooms.length).toBeGreaterThan(80);
+    expect(Math.max(...rooms)).toBe(0.5);
+    expect(Math.min(...rooms)).toBeWithin(TOUCHES, 0.3);
+}, LONG);
+
+test('his foot is back on the floor before the stand of the hi-hat is gone', async () => {
+    const scene = await load_scene('static-memory-allocation', library);
+    const soles: number[] = [];
+    let started = 0;
+
+    for (const { seconds, step } of [{ seconds: 9, step: 0 }, { seconds: 3, step: 1 }]) {
+        started = play_run(scene, { frame: FRAME, seconds, started, step }, skip);
+    }
+
+    play_run(scene, { frame: FRAME, seconds: 2, started, step: 0 }, (picture) => {
+        const cast = find_drummer(picture);
+        const gone = distance(read_board(cast, VECTOR_ZERO), HINGE);
+        if (gone > layout.pedal.long) soles.push(read_joint(cast, '', 'LeftFoot')[1]);
+    });
+
+    expect(soles.length).toBeGreaterThan(100);
+    expect(Math.min(...soles)).toBeWithin(0.92, 0.94);
+    expect(Math.max(...soles)).toBeWithin(0.92, 0.94);
+}, LONG);
+
+test('the drum with the title stays where it is when the page goes back', async () => {
+    const scene = await load_scene('static-memory-allocation', library);
+    const home: Vector = [0, 3, 3];
+    const moved: number[] = [];
+    let started = 0;
+
+    for (const { seconds, step } of [{ seconds: 9, step: 0 }, { seconds: 5, step: 1 }]) {
+        started = play_run(scene, { frame: FRAME, seconds, started, step }, skip);
+    }
+
+    play_run(scene, { frame: FRAME, seconds: 4, started, step: 0 }, (picture) => {
+        const cast = find_drummer(picture);
+        moved.push(distance(find_within(cast, read_fixed(cast, 'kick', home)), home));
+    });
+
+    expect(moved.length).toBeGreaterThan(100);
+    expect(Math.max(...moved)).toBeLessThan(APART);
+}, LONG);
 
 describe('a stroke', () => {
     const hit = { beat: 0, hard: 1, place: 'snare' } as const;

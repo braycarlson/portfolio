@@ -18,7 +18,6 @@ export const PROGRAM: Program = Object.freeze({
         effect('lamp', { from: LAMP }),
         effect('paint-1', { from: 4.9 }),
         effect('paint-2', { from: 5.4 }),
-        effect('breath', { clips: ['breath-1', 'breath-2'], every: LOOP, from: LAMP }),
         effect('inhale', {
             clips: ['draw-1', 'draw-2'],
             every: LOOP,

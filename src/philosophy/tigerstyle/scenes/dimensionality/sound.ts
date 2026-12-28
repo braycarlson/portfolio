@@ -7,7 +7,9 @@ export const ROWS = 8;
 export const VALVES = 3;
 
 const HEADS_HIGH = 14.1;
+const HEADS_BEHIND = -3.6;
 const STRAND_GAP = 0.165;
+const WEAVE_DEEP = 0.5;
 
 const SPLITS = Object.freeze([
     Object.freeze({ from: 0.4, high: 3.1, long: 3.4 } as const),
@@ -73,7 +75,7 @@ export function read_strand(sound: Sound, row: number, far: number): Vector {
     const own = 0.10 * Math.sin(far * 1.7 - time * 4.3 + row * 1.9) * at(sound.known, 2);
     const spread = read_row(sound, row, far) * (1 - 0.78 * tangle);
     const fanned = read_middle(sound, far) + spread + beside + wave + own;
-    const pace = 1.15 + 0.16 * Math.sin(row * 2.4);
+    const pace = 0.85 + 0.12 * Math.sin(row * 2.4);
     const angle = far * 0.62 - time * pace + row * Math.PI * 2 / ROWS;
     const wide = 2.35 + 0.5 * Math.sin(far * 0.8 + row * 2.3);
 
@@ -82,7 +84,7 @@ export function read_strand(sound: Sound, row: number, far: number): Vector {
         mix(fanned, HEADS_HIGH + Math.sin(angle) * wide, passed),
         mix(
             mix(bell[2], -0.7, smooth(0, 7, far)),
-            0.4 + Math.cos(angle) * wide * 0.95,
+            HEADS_BEHIND + Math.cos(angle) * wide * WEAVE_DEEP,
             passed,
         ),
     ];

@@ -1,5 +1,5 @@
 import { assert } from '@/assert';
-import { clamp } from '@/philosophy/engine/easing';
+import { clamp, smooth } from '@/philosophy/engine/easing';
 import { Pace } from '@/philosophy/engine/pace';
 import {
     add,
@@ -29,9 +29,10 @@ const CHECK_SECONDS = 2;
 const CHECK_SHARE = 0.7;
 const DRAW_BUDGET_MS = 13.2;
 const EXCESS_MAX = 1.1;
-const FADE_SECONDS = 0.45;
+const FADE_CURVE = 2.2;
+const FADE_FRAMES_MAX = 600;
+const FADE_SECONDS = 0.6;
 const FRAME_SECONDS = 1 / 60;
-const FADE_FRAMES_MAX = FADE_SECONDS / FRAME_SECONDS * 4;
 const FRAME_SECONDS_MAX = 0.05;
 const FRAMES_MAX = 2 ** 40;
 const MEASURES = 8;
@@ -79,6 +80,7 @@ export class Night {
     private shown = '';
     private since = 0;
     private started = 0;
+    private step = 0;
     private trip_ms = Infinity;
 
     constructor(canvas: HTMLCanvasElement, library: Library, stage: Stage, still: boolean) {
@@ -118,6 +120,13 @@ export class Night {
         return height * width;
     }
 
+    private get shine(): number {
+        assert(this.fade >= 0, 'the picture is darker than black');
+        assert(this.fade <= 1, 'the picture is brighter than its lamp');
+
+        return smooth(0, 1, this.fade) ** FADE_CURVE;
+    }
+
     public static async open(
         canvas: HTMLCanvasElement,
         still: boolean,
@@ -147,6 +156,7 @@ export class Night {
 
     public dispose(): void {
         this.library.dispose();
+        this.place = PLACE_NONE;
         this.playing = false;
     }
 
@@ -201,20 +211,18 @@ export class Night {
         if (this.shown !== place.id) return;
 
         this.shown = '';
-        await this.darken();
-
-        if (this.place.id === place.id) this.enter(scene);
+        await this.change(scene, place.id);
     }
 
     public async show(place: NightPlace): Promise<void> {
         assert(place.id.length > 0, 'a scene has a name');
         assert(place.step >= 0, 'the steps are counted from zero');
 
-        const moved = place.id !== this.place.id;
         this.place = place;
 
-        if (!moved) {
+        if (place.id === this.shown) {
             this.since = 0;
+            this.step = place.step;
 
             if (this.still) await this.settle();
 
@@ -223,15 +231,7 @@ export class Night {
 
         const scene = await this.load(place.id);
 
-        if (this.place.id !== place.id) return;
-
-        if (!this.still) await this.darken();
-
-        if (this.place.id !== place.id) return;
-
-        this.enter(scene);
-
-        if (this.still) await this.settle();
+        if (this.place.id === place.id) await this.change(scene, place.id);
     }
 
     private advance(spent: number): Picture {
@@ -244,6 +244,20 @@ export class Night {
         this.stage.advance(picture, this.read_stir(picture.shot, spent));
 
         return picture;
+    }
+
+    private async change(scene: Scene, id: string): Promise<void> {
+        assert(id.length > 0, 'a scene has a name');
+        assert(scene.stills.length > 0, 'a scene has at least one step');
+
+        await this.darken();
+
+        if (this.place.id !== id) return;
+        if (this.shown === id) return;
+
+        this.enter(scene);
+
+        if (this.still) await this.settle();
     }
 
     private check(picture: Picture): void {
@@ -265,6 +279,7 @@ export class Night {
     private async darken(): Promise<void> {
         for (let frames = 0; frames < FADE_FRAMES_MAX; frames += 1) {
             if (this.fade <= 0) break;
+            if (!this.playing) break;
 
             await wait_for_frame();
         }
@@ -280,6 +295,7 @@ export class Night {
         this.shown = this.place.id;
         this.since = 0;
         this.started = 0;
+        this.step = this.place.step;
         this.pace.rest();
         this.stage.clear();
 
@@ -366,6 +382,7 @@ export class Night {
     private read(spent: number): Picture {
         assert(spent >= 0, 'time ran backwards');
         assert(this.scene !== null, 'there is no scene to play');
+        assert(this.step < this.scene.stills.length, 'the scene has no such step');
 
         const now: Now = {
             aspect: this.canvas.width / this.canvas.height,
@@ -373,7 +390,7 @@ export class Night {
             since: this.since,
             spent,
             started: this.started,
-            step: Math.min(this.place.step, this.scene.stills.length - 1),
+            step: this.step,
         };
 
         if (this.since <= spent) for (const cast of this.casts) cast.soften();
@@ -406,7 +423,7 @@ export class Night {
     }
 
     private redraw(): void {
-        if (this.scene) this.stage.draw(this.read(0), this.fade);
+        if (this.scene) this.stage.draw(this.read(0), this.shine);
     }
 
     private resize(share: number): void {
@@ -465,7 +482,7 @@ export class Night {
             leaving,
             since: this.since,
             started: this.started,
-            step: this.place.step,
+            step: this.step,
             still: false,
             world: time,
         });
@@ -485,7 +502,7 @@ export class Night {
 
         const picture = this.advance(spent);
         this.check(picture);
-        this.stage.draw(picture, this.fade);
+        this.stage.draw(picture, this.shine);
         this.tell(picture, leaving);
     }
 
@@ -503,7 +520,7 @@ export class Night {
 
             if (from - began > MEASURE_MS_MAX) break;
 
-            this.stage.draw(picture, this.fade);
+            this.stage.draw(picture, this.shine);
             this.stage.finish();
 
             const until = performance.now();

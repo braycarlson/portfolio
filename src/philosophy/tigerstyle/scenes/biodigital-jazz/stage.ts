@@ -180,6 +180,14 @@ export class Stage {
         }
     }
 
+    public clear(): void {
+        assert(this.parts.length > DRUMMER, 'nobody plays');
+
+        for (let index = DRUMMER + 1; index < this.parts.length; index += 1) {
+            this.parts[index] = PART_DARK;
+        }
+    }
+
     public play(time: number, lit: number): void {
         assert(time >= 0, 'the music starts at zero');
         assert(lit >= 0, 'nothing is darker than dark');

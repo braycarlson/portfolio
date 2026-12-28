@@ -5,7 +5,7 @@ in float v_along;
 in float v_blur;
 in float v_fade;
 in float v_wide;
-in vec3 v_light;
+centroid in vec3 v_light;
 flat in float v_cover;
 flat in float v_drawn;
 flat in float v_gone;

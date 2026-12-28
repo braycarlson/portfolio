@@ -6,6 +6,7 @@ import {
     normalize,
     scale,
     VECTOR_ZERO,
+    type Pair,
     type Vector,
 } from '@/philosophy/engine/vector';
 import { CURLS_LOOSE } from '../../band/music';
@@ -36,6 +37,9 @@ import layout from './cast.json';
 
 const BAR_NEAR = -11.4;
 const EMBER = read_hex('ff7a3c');
+const GLANCE_APART = 2.3;
+const GLANCE_SHARE = 0.68;
+const GLANCE_TRAILS = 0.18;
 const LAMP_BAR: Vector = Object.freeze([28, 16, -26] as const);
 const LAMP_PLAYER: Vector = Object.freeze([4.6, 17, -26] as const);
 const PLAYER_TURNED = 74;
@@ -43,10 +47,19 @@ const REACH_LONG = 34;
 const STILLS = Object.freeze([13, 5, 5]);
 const TONES = Object.freeze([2, 1, 2, 2, 1, 2, 1, 2] as const);
 
+const GLANCES: readonly Pair[] = Object.freeze([
+    [-30, -6],
+    [26, -14],
+    [-12, -18],
+    [32, -4],
+    [-24, 2],
+    [14, -16],
+] as const);
+
 const LISTENERS = Object.freeze([
-    Object.freeze({ name: 'a', pace: 0.61, place: [22.0, 0, 0.2], turned: -34 } as const),
-    Object.freeze({ name: 'b', pace: 0.47, place: [26.5, 0, 0.3], turned: -44 } as const),
-    Object.freeze({ name: 'c', pace: 0.54, place: [30.9, 0, 0.2], turned: -30 } as const),
+    Object.freeze({ name: 'a', pace: 3.1, place: [22.0, 0, 0.2], turned: -34 } as const),
+    Object.freeze({ name: 'b', pace: 2.6, place: [26.5, 0, 0.3], turned: -44 } as const),
+    Object.freeze({ name: 'c', pace: 2.8, place: [30.9, 0, 0.2], turned: -30 } as const),
 ] as const);
 
 const LOOK = create_look({
@@ -99,7 +112,7 @@ interface Splits {
 }
 
 export class Dimensionality implements Scene {
-    public readonly peak = { fixed: 0.49, pixels: 1.14 };
+    public readonly peak = { fixed: 0.18, pixels: 0.71 };
     public readonly start = { fixed: 0.18, pixels: 0.45 };
     public readonly stills = STILLS;
     private readonly camera = new Camera(PLAN);
@@ -114,6 +127,7 @@ export class Dimensionality implements Scene {
     private readonly strands: Ink;
     private readonly trumpeter: Trumpeter;
     private clock = 0;
+    private heed = 0;
     private near = 0;
     private reach = 0;
     private step = 0;
@@ -198,6 +212,7 @@ export class Dimensionality implements Scene {
         splits.second = bob(splits.second, at(known, 1), 8, spent, 0.5);
         splits.third = bob(splits.third, at(known, 2), 8, spent, 0.5);
         this.tangle = ease(this.tangle, step === 1 ? 1 : 0, 2.2, spent);
+        this.heed = ease(this.heed, this.tangle, 2.2, spent);
         this.near = ease(this.near, step === 2 ? 1 : 0, 2.2, spent);
 
         const goal = started < 2.4 ? 0 : step === 0 ? FAN_LONG : REACH_LONG;
@@ -286,13 +301,13 @@ export class Dimensionality implements Scene {
 
         for (const [index, { pace, place, turned }] of LISTENERS.entries()) {
             const listener = at(this.listeners, index);
-            const slot = this.world / pace;
-            const share = smooth(0, 0.45, slot % 1);
-            const [from, to] = [read_glance(index, slot), read_glance(index, slot + 1)];
-            const yaw = mix(from[0], to[0], share) * this.tangle;
-            const pitch = mix(from[1], to[1], share) * this.tangle;
+            const slot = this.world / pace + index * GLANCE_APART;
+            const glance = read_glance(slot);
+            const yaw = glance[0] * this.heed;
+            const pitch = glance[1] * this.heed;
+            const trail = read_glance(slot - GLANCE_TRAILS)[0] * this.heed;
             const nod = (3 + 4.5 * beat) * this.near;
-            const back = this.tangle * 7;
+            const back = this.heed * 7;
             const lean = Math.sin(this.world * 0.9 + index * 2) * 1.2;
             listener.put([place[0] + shift, place[1], place[2]], turned);
             listener.pose({
@@ -301,9 +316,9 @@ export class Dimensionality implements Scene {
                     Right: this.read_elbow(listener, -1, place[0] + shift),
                 },
                 chest: [
-                    tilt(13 - back + lean, yaw * 0.1),
-                    tilt(9 - back + nod * 0.3, yaw * 0.1, lean),
-                    tilt(6, yaw * 0.12),
+                    tilt(13 - back + lean, trail * 0.1),
+                    tilt(9 - back + nod * 0.3, trail * 0.1, lean),
+                    tilt(6, trail * 0.12),
                 ],
                 head: [
                     tilt(-4),
@@ -368,16 +383,15 @@ export class Dimensionality implements Scene {
     }
 }
 
-function read_glance(index: number, slot: number): readonly [number, number] {
-    assert(index >= 0, 'the listeners are counted from zero');
-    assert(slot >= 0, 'time ran backwards');
+function read_glance(slot: number): Pair {
+    assert(Number.isFinite(slot), 'a glance has its time');
+    assert(slot > -GLANCES.length, 'time ran backwards');
 
-    const pick = Math.floor(slot) * 5 + index * 11;
-    const wide = Math.sin(pick * 12.9898) * 43758.5453;
-    const high = Math.sin(pick * 78.233 + 1.7) * 12543.123;
+    const count = GLANCES.length;
+    const turn = Math.floor(slot);
+    const from = at(GLANCES, (turn + count) % count);
+    const to = at(GLANCES, (turn + 1 + count) % count);
+    const share = smooth(0, GLANCE_SHARE, slot - turn);
 
-    return [
-        (wide - Math.floor(wide) - 0.5) * 78,
-        (high - Math.floor(high) - 0.6) * 44,
-    ];
+    return [mix(from[0], to[0], share), mix(from[1], to[1], share)];
 }

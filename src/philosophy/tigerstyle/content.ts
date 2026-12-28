@@ -31,7 +31,7 @@ export const PAGES: readonly Page[] = Object.freeze([
                 name: 'Opening',
                 picture: 'A match flares in the dark and lights a face in profile under a violet '
                     + 'hat. The smoker lights a cigarette, a lamp comes on behind them, and '
-                    + 'the word TigerStyle is painted across their smoke.',
+                    + 'the word TigerStyle is painted beside the thin smoke that rises.',
                 text: 'TigerStyle is how the people behind TigerBeetle, a database that keeps '
                     + 'track of money, write software. Here are its fifteen rules, as one '
                     + 'night in a jazz club.',
@@ -210,8 +210,8 @@ export const PAGES: readonly Page[] = Object.freeze([
             {
                 heading: 'Then everyone has to be ready for all of them.',
                 name: 'Listeners',
-                picture: 'The eight ribbons twist around three people at the bar, who look '
-                    + 'from one to the next and cannot keep up.',
+                picture: 'The eight ribbons weave behind three people at the bar, who look '
+                    + 'from one side to the other and cannot follow them all.',
                 text: 'Whoever asks the question has to plan for every answer. So does whoever '
                     + 'asked them, and the extra work spreads.',
             },
@@ -489,7 +489,7 @@ export const PAGES: readonly Page[] = Object.freeze([
                 heading: 'A rare groove.',
                 name: 'Groove',
                 picture: 'The rest of the band joins in and brings all the colors. The tune winds '
-                    + 'through the sign and lights the bulbs it passes.',
+                    + 'along behind the sign and lights the bulbs it passes.',
                 text: 'Then the others come in, and nobody plays it the same way twice. The other '
                     + 'half is art.',
             },

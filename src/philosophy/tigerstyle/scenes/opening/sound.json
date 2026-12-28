@@ -1,8 +1,6 @@
 {
     "ballad-1": {"from": 0.072, "lead": 0.008, "long": 38.216},
     "ballad-2": {"from": 38.352, "lead": 0.008, "long": 38.216},
-    "breath-1": {"from": 88.7219, "lead": 0.008, "long": 2.946},
-    "breath-2": {"from": 91.7319, "lead": 0.008, "long": 3.1928},
     "draw-1": {"from": 79.492, "lead": 0.068, "long": 0.616},
     "draw-2": {"from": 80.172, "lead": 0.068, "long": 0.666},
     "lamp": {"from": 81.602, "lead": 0.018, "long": 3.246},

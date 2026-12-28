@@ -156,6 +156,25 @@ export function stretch(far: number, long: number, give: number): number {
     return Math.min(eased, most);
 }
 
+export function swivel(from: Basis, to: Basis, share: number): Basis {
+    assert(is_basis(from), 'a swivel starts from a turn');
+    assert(is_basis(to), 'a swivel ends with a turn');
+    assert(share >= 0, 'a share is never negative');
+    assert(share <= 1, 'a share is never more than one');
+
+    const [x, y, z] = turn(to, flip(from));
+    const axis: Vector = [y[2] - z[1], z[0] - x[2], x[1] - y[0]];
+    const [sine, cosine] = [length(axis), x[0] + y[1] + z[2] - 1];
+
+    if (sine < 0.000001) {
+        assert(cosine > 0, 'two opposite turns have no shortest way between them');
+
+        return from;
+    }
+
+    return turn(spin(axis, Math.atan2(sine, cosine) / DEGREE * share), from);
+}
+
 export function tilt(pitch: number, yaw = 0, roll = 0): Basis {
     assert(Number.isFinite(pitch), 'a tilt needs a pitch');
     assert(Number.isFinite(yaw), 'a tilt needs a yaw');

@@ -1,6 +1,6 @@
 import { assert } from '@/assert';
-import { smooth } from '@/philosophy/engine/easing';
-import { add, at, distance, scale, subtract, type Vector } from '@/philosophy/engine/vector';
+import { mix, smooth } from '@/philosophy/engine/easing';
+import { add, at, scale, subtract, type Vector } from '@/philosophy/engine/vector';
 import { survey, walk, type Road } from '../../engine/path';
 import { SAXOPHONE, TRUMPET } from './parts';
 import type { Line } from '../../band/score';
@@ -14,16 +14,22 @@ const NEAR = 2.1;
 const NOTE_LONG = 1.5;
 const POINTS = 240;
 const REACH = 6;
+const SHADES = 12;
+const SHADES_FROM = 4;
+const SHADES_TO = -11;
 const STRANDS = 3;
 
 const CREAM = 0;
 const GOLD = 7;
 const PINK = 4;
 
+const LIGHT_BEHIND = 0.5;
+
 interface Bead {
     readonly apart: number;
     readonly fat: number;
     readonly place: Vector;
+    readonly shade: number;
 }
 
 interface Voice {
@@ -35,35 +41,37 @@ interface Voice {
 }
 
 const LOW: Voice = create_voice(PINK, GOLD, SAXOPHONE, [
-    [22.4, 8.6, 6.4],
-    [25.4, 14.5, 1.5],
-    [28.4, 21.5, -5.6],
-    [24.4, 26.2, -9.5],
-    [20.4, 25.4, -12.4],
-    [15.6, 23.2, -6.2],
-    [10.6, 25.2, -12.4],
-    [5.4, 21.6, -6.2],
-    [0.2, 22.6, -12.4],
-    [-4.2, 20.0, -6.2],
-    [-10.5, 22.2, -9.5],
-    [-19, 27.6, -14],
-    [-30, 30, -20],
+    [24.8, 11.5, 11.1],
+    [23.9, 12.8, 9.3],
+    [23.9, 14.3, 5.5],
+    [24.2, 15.7, 0.5],
+    [24.2, 16.4, -5],
+    [23.9, 17.2, -10.4],
+    [22.2, 19.8, -12],
+    [19, 23.1, -12.2],
+    [14.5, 24.7, -12.2],
+    [9.5, 22.7, -12.2],
+    [3.7, 23.9, -12.2],
+    [-2.6, 22.2, -12.2],
+    [-9, 22.2, -13.2],
+    [-17, 25.5, -15.6],
+    [-28.2, 29.1, -20],
 ]);
 
 const HIGH: Voice = create_voice(GOLD, CREAM, TRUMPET, [
-    [27.6, 14.6, 4.6],
-    [30.8, 18.6, -2],
-    [31.8, 25.4, -7.4],
-    [28.2, 28.8, -12.4],
-    [22.4, 28.4, -6.2],
-    [16.8, 28.8, -12.4],
-    [12.6, 21.4, -6.2],
-    [6.8, 20.0, -12.4],
-    [2.0, 25.2, -6.2],
-    [-3.0, 25.6, -12.4],
-    [-9.6, 26.4, -12.4],
-    [-20, 24.8, -14],
-    [-31, 27, -20],
+    [29, 15.1, 4.5],
+    [31.4, 18.4, -1.4],
+    [33, 23, -6.8],
+    [31.6, 26.6, -11.2],
+    [25.6, 25.6, -12.4],
+    [19.4, 22.6, -12.4],
+    [13, 24.6, -12.4],
+    [6.6, 26.6, -12.4],
+    [0.2, 23.8, -12.4],
+    [-6.2, 25, -12.4],
+    [-13, 25.6, -13.6],
+    [-21, 23.6, -16],
+    [-31, 25.6, -20],
 ]);
 
 const VOICES = Object.freeze([LOW, HIGH] as const);
@@ -107,10 +115,12 @@ export class Tune {
     constructor(library: Library) {
         assert(library !== null, 'a tune is drawn with live ink');
 
+        const shades = Array.from({ length: SHADES }, (_, shade) => `tune_${shade}`);
+
         this.ink = library.ink('tune', {
             points: POINTS,
             strokes: VOICES.length * STRANDS,
-        }, ['tune']);
+        }, shades);
     }
 
     public flow(time: number, light: number, soundings: readonly Sounding[]): void {
@@ -119,7 +129,11 @@ export class Tune {
         assert(soundings.length === VOICES.length, 'every horn is heard');
 
         this.ink.clear();
-        this.ink.level('tune', { light });
+
+        for (let shade = 0; shade < SHADES; shade += 1) {
+            const share = shade / (SHADES - 1);
+            this.ink.level(`tune_${shade}`, { light: light * mix(LIGHT_BEHIND, 1, share) });
+        }
 
         this.heard = VOICES.flatMap((voice, index) => {
             const sounding = at(soundings, index);
@@ -143,7 +157,8 @@ export class Tune {
         let best: Heard | null = null;
 
         for (const heard of this.heard) {
-            const far = distance(heard.place, place);
+            const [x, y] = subtract(heard.place, place);
+            const far = Math.hypot(x, y);
             const loud = heard.loud * Math.exp(-((Math.max(0, far - 1.6) / NEAR) ** 2));
 
             if (loud > (best?.loud ?? 0.02)) best = { ...heard, loud };
@@ -181,6 +196,15 @@ export class Tune {
             return fat;
         }
 
+        function read_shade(share: number): number {
+            assert(share >= 0, 'a tune starts at the horn');
+
+            const { shade } = find_bead(share);
+            assert(shade < SHADES, 'there is no such shade');
+
+            return shade;
+        }
+
         for (let strand = 0; strand < STRANDS; strand += 1) {
             const side = strand - 1;
             const main = strand === 1;
@@ -195,7 +219,7 @@ export class Tune {
                 const { apart, place: [x, y, z] } = find_bead(share);
 
                 return [x, y + side * apart, main ? z : z + 0.05];
-            }, main ? read_fat : undefined);
+            }, main ? read_fat : undefined, read_shade);
         }
     }
 }
@@ -253,13 +277,15 @@ function string_beads(
         const opened = smooth(0, 5, far);
         const swell = at(swells, point);
         const thin = smooth(0, 3, far) * (1 - smooth(end - 7, end, far));
-        const wave = Math.sin(far * 0.42 - time * 5.2) * 0.55 * smooth(2, LOOSE, far);
+        const sway = mix(0.2, 0.55, smooth(14, 28, far)) * smooth(2, LOOSE, far);
+        const wave = Math.sin(far * 0.42 - time * 5.2) * sway;
         const [x, y, z] = add(walk(road, far), scale(moved, 1 - smooth(0, LOOSE, far)));
 
         return {
             apart: (0.42 + 0.34 * swell) * opened,
             fat: (0.20 + 0.82 * swell) * (0.12 + 0.88 * thin),
             place: [x, y + wave * opened, z],
+            shade: Math.round(smooth(SHADES_TO, SHADES_FROM, z) * (SHADES - 1)),
         };
     });
 }

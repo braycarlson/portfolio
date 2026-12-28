@@ -1,18 +1,30 @@
 import { assert } from '@/assert';
-import { ease, mix, mix_vector, smooth } from '@/philosophy/engine/easing';
+import { clamp, ease, mix, mix_vector, smooth } from '@/philosophy/engine/easing';
 import {
     add,
     at,
     normalize,
     scale,
+    subtract,
     VECTOR_ZERO,
+    type Pair,
     type Vector,
 } from '@/philosophy/engine/vector';
-import { aim, BASIS_STILL, rotate, spin, tilt, turn } from '../../engine/basis';
+import {
+    aim,
+    BASIS_STILL,
+    rotate,
+    spin,
+    swivel,
+    tilt,
+    turn,
+    type Basis,
+} from '../../engine/basis';
 import { Camera, type CameraPlan } from '../../engine/camera';
-import { Figure, mix_arms, type Arm, type Curl, type Pointed } from '../../engine/figure';
+import { Figure, type Arm, type Curl } from '../../engine/figure';
 import { create_look, read_hex, read_tones } from '../../engine/look';
-import { MARKS, read_tab, type Tab } from './tab';
+import { read_chalk, read_mark } from './chalk';
+import { MARKS, read_tab, TAB_FIRST, type Tab } from './tab';
 import type { Cast } from '../../engine/cast';
 import type { Ink } from '../../engine/ink';
 import type { Library } from '../../engine/library';
@@ -33,14 +45,13 @@ const GLASS: Vector = Object.freeze([8.2, 10.4, 0.9] as const);
 const HOST: Vector = Object.freeze([4.3, 0, -3.1] as const);
 const HOST_TURNED = -24;
 const STILLS = Object.freeze([12, 9.5, 3.9]);
+const WRIST_TURNS = 16;
 
-const CHALKED: readonly Curl[] = Object.freeze([
-    [18, 22, 14, 0],
-    [24, 32, 18, 0],
-    [46, 56, 34, 0],
-    [56, 64, 38, 0],
-    [60, 68, 40, 0],
-]);
+const CHALKED: readonly Curl[] = Object.freeze(layout.pen.curls.map((curl): Curl => (
+    [at(curl, 0), at(curl, 1), at(curl, 2), at(curl, 3)]
+)));
+const CHALK_TIP = read_vector(layout.pen.nib);
+const EDGE: Vector = Object.freeze([-0.15, 0.44, -0.49] as const);
 const FLAT: readonly Curl[] = Object.freeze([
     [4, 8, 6, 0],
     [2, 8, 6, 0],
@@ -55,6 +66,37 @@ const LOOSE: readonly Curl[] = Object.freeze([
     [24, 32, 18, 0],
     [28, 36, 20, 0],
 ]);
+const THUMB: Pair = Object.freeze([at(layout.pen.thumb, 0), at(layout.pen.thumb, 1)] as const);
+
+const RESTS: Hold = Object.freeze({
+    hand: aim([0.30, -0.12, 0.95], [0.85, -0.45, -0.28]),
+    pole: [-0.7, -0.35, -0.8],
+    spot: EDGE,
+} as const);
+
+const SHRUGS: Hold = Object.freeze({
+    hand: aim([-0.82, 0.09, 0.57], [0.17, 0.89, 0.42]),
+    pole: [0.11, -0.9, -0.5],
+    spot: VECTOR_ZERO,
+} as const);
+
+const SWEEPS: Hold = Object.freeze({
+    hand: aim([0.08, -0.5, 0.86], [0.7, -0.71, -0.06]),
+    pole: [-0.9, 0.2, -0.4],
+    spot: [0.283, 0.715, -0.405],
+} as const);
+
+const WIPES: Hold = Object.freeze({
+    hand: aim([-0.75, 0.66, 0.15], [-0.66, -0.78, 0.13]),
+    pole: [0.1, -1, -0.35],
+    spot: EDGE,
+} as const);
+
+const WRITES: Hold = Object.freeze({
+    hand: aim([-0.784, 0.62, -0.012], [-0.592, -0.754, -0.283]),
+    pole: [0.1, -1, -0.35],
+    spot: CHALK_TIP,
+} as const);
 
 const CALM = create_look({
     haze_deep: read_hex('141d33'),
@@ -106,8 +148,14 @@ const PLAN: CameraPlan = Object.freeze({
     sway: 0.9,
 } as const);
 
+interface Hold {
+    readonly hand: Basis;
+    readonly pole: Vector;
+    readonly spot: Vector;
+}
+
 export class ZeroTechnicalDebt implements Scene {
-    public readonly peak = { fixed: 0.51, pixels: 1.37 };
+    public readonly peak = { fixed: 0.39, pixels: 1.05 };
     public readonly start = { fixed: 0.19, pixels: 0.5 };
     public readonly stills = STILLS;
     private readonly camera = new Camera(PLAN);
@@ -115,11 +163,13 @@ export class ZeroTechnicalDebt implements Scene {
     private readonly chalk: Ink;
     private readonly customer: Figure;
     private readonly host: Figure;
+    private before = TAB_FIRST;
     private clock = 0;
     private debt = 0;
     private seen = 0;
     private slump = 0;
     private step = 0;
+    private tab = TAB_FIRST;
     private world = 0;
 
     private constructor(cast: Cast, chalk: Ink) {
@@ -149,6 +199,7 @@ export class ZeroTechnicalDebt implements Scene {
         assert(now.step < STILLS.length, 'the scene has no such step');
 
         if (now.step !== this.step) {
+            this.before = this.tab;
             this.step = now.step;
             this.clock = 0;
         }
@@ -156,8 +207,9 @@ export class ZeroTechnicalDebt implements Scene {
         this.world += now.spent;
         this.clock += now.started > 3.4 ? now.spent : 0;
 
-        const tab = read_tab(this.step, this.clock);
+        const tab = read_tab(this.step, this.clock, this.before);
         const owed = this.step === 1;
+        this.tab = tab;
         this.debt = owed ? Math.max(tab.debt, this.debt) : ease(this.debt, 0, 3.6, now.spent);
         this.seen = ease(this.seen, owed && this.clock > 1.2 ? 1 : 0, 3, now.spent);
         this.slump = ease(this.slump, owed && this.clock > 6.2 ? 1 : 0, 1.6, now.spent);
@@ -179,7 +231,7 @@ export class ZeroTechnicalDebt implements Scene {
                     halo: 0.25,
                     place: this.cast.read_drawn('coin'),
                     size: 0.9,
-                    tint: scale(GLINT, tab.coin > 0 ? 0.10 : 0),
+                    tint: scale(GLINT, tab.coin > 0 ? 0.10 * tab.gleam : 0),
                 },
             ],
             haze: smooth(0.8, 4.2, now.started),
@@ -189,6 +241,25 @@ export class ZeroTechnicalDebt implements Scene {
             shot: this.camera.advance(now),
             smokes: [{ breath: 1, from: ember, push: VECTOR_ZERO }],
             time: this.world,
+        };
+    }
+
+    private hold({ hand, pole, spot }: Hold, goal: Vector): Arm {
+        assert(hand.length === 3, 'a hand is turned some way');
+        assert(pole.length === 3, 'an elbow points somewhere');
+        assert(spot.length === 3, 'a hand touches with some part of it');
+        assert(goal.length === 3, 'a hand reaches somewhere');
+
+        const { host } = this;
+
+        return {
+            curls: CHALKED,
+            palm: host.toward(hand[1]),
+            place: host.near(subtract(goal, rotate(hand, spot))),
+            pole: host.toward(pole),
+            spread: 0,
+            thumb: THUMB,
+            way: host.toward(hand[0]),
         };
     }
 
@@ -211,13 +282,14 @@ export class ZeroTechnicalDebt implements Scene {
         }
     }
 
-    private pose_coin({ coin, sweep }: Tab): void {
+    private pose_coin({ coin, gleam, pull }: Tab): void {
         assert(Number.isFinite(coin), 'the coin is somewhere in time');
-        assert(sweep >= 0, 'a hand sweeps forwards');
+        assert(gleam >= 0, 'a coin shines or it does not');
+        assert(pull >= 0, 'a coin is pulled one way');
 
         const landed = Math.max(0, coin - 1) * 0.95;
         const gone = coin < 0;
-        this.cast.level('coin', { even: 1, light: gone ? 0 : 1.5 });
+        this.cast.level('coin', { even: 1, light: gone ? 0 : 1.5 * gleam });
 
         if (gone) {
             this.cast.move('coin', BASIS_STILL, AWAY);
@@ -228,7 +300,7 @@ export class ZeroTechnicalDebt implements Scene {
         if (landed > 0) {
             const spun = 900 * (1 - Math.exp(-1.4 * landed));
             const fallen = smooth(1.25, 1.7, landed);
-            const pulled = scale([1.4, 0, -2.7], read_pull(landed));
+            const pulled = scale([1.4, 0, -2.7], pull);
             const low = mix(0, -0.46, fallen) - 8 * smooth(4.02, 4.3, landed);
             const place = add(add(COIN_TO, pulled), [0, low, 0]);
             const upright = turn(spin([0, 1, 0], spun), spin([1, 0, 0], 90 * (1 - fallen)));
@@ -309,11 +381,10 @@ export class ZeroTechnicalDebt implements Scene {
         const watched = mix(1, 0.2, looks) * (1 - tab.shrug * 0.6);
         host.pose({
             arms: {
-                Left: host.swing('Left', this.read_rest(1), this.read_shrug(1), tab.shrug),
-                Right: host.swing(
-                    'Right',
-                    host.swing('Right', this.read_sweep(tab), this.read_writing(tab), looks),
-                    this.read_shrug(-1),
+                Left: host.swing('Left', this.read_rest(looks), this.read_shrug(), tab.shrug),
+                Right: this.swing(
+                    this.swing(this.read_sweep(tab), this.read_writing(tab), looks, 0.9),
+                    this.hold(SHRUGS, [0.5, 12.8, -0.6]),
                     tab.shrug,
                 ),
             },
@@ -332,16 +403,12 @@ export class ZeroTechnicalDebt implements Scene {
                 Left: { ankle: [1, 0.92, 0], pole: [0, 0, 1], toes: 0, yaw: 10 },
                 Right: { ankle: [-1, 0.92, 0], pole: [0, 0, 1], toes: 0, yaw: -10 },
             },
-            place: [0, 8.9, 0],
+            place: [1.5 * looks * smooth(11, MARKS, tab.mark + tab.stroke), 8.9, 0],
             shoulders: {
                 Left: tilt(0, 0, 10 * tab.shrug),
                 Right: tilt(0, 0, -10 * tab.shrug),
             },
         });
-
-        const tip = read_mark(tab.mark, tab.stroke);
-        const held = aim(normalize([0.62, -0.30, 0.72]), [0, 1, 0]);
-        this.cast.pin('chalk', held, VECTOR_ZERO, looks > 0.6 ? tip : AWAY);
     }
 
     private read_look(): Look {
@@ -356,20 +423,20 @@ export class ZeroTechnicalDebt implements Scene {
         };
     }
 
-    private read_rest(hand: number): Arm {
-        assert(Math.abs(hand) === 1, 'a hand is left or right');
+    private read_rest(looks: number): Arm {
+        assert(looks >= 0, 'he looks at the board or away from it');
 
         const { host } = this;
-        const place: Vector = hand > 0 ? [6.3, 10.62, -0.6] : [2.3, 10.62, -0.8];
+        const [, , ahead] = spin([0, 1, 0], 20 * looks);
 
         return {
             curls: FLAT,
             palm: host.toward([0, -1, 0]),
-            place: host.near(place),
-            pole: [hand * 0.7, -0.35, -0.8],
+            place: host.near([7.1, 10.62, 0.2]),
+            pole: [0.1, 0.2, -1],
             spread: 7,
             thumb: [10, -14],
-            way: host.toward(normalize([hand * 0.35, 0, 0.94])),
+            way: host.toward(ahead),
         };
     }
 
@@ -401,61 +468,45 @@ export class ZeroTechnicalDebt implements Scene {
         };
     }
 
-    private read_shrug(hand: number): Arm {
-        assert(Math.abs(hand) === 1, 'a hand is left or right');
-
+    private read_shrug(): Arm {
         const { host } = this;
-        const place: Vector = hand > 0 ? [7.3, 12.9, 0.1] : [0.5, 12.8, -0.8];
 
         return {
             curls: LOOSE,
-            palm: host.toward(normalize([-hand * 0.1, 0.95, 0.3])),
-            place: host.near(place),
-            pole: [hand * 0.1, -0.9, -0.5],
+            palm: host.toward(normalize([-0.21, 0.83, 0.52])),
+            place: host.near([7.7, 12.75, 0.3]),
+            pole: [0.1, -0.9, -0.5],
             spread: 9,
             thumb: [-10, -26],
-            way: host.toward(normalize([hand * 0.85, 0.05, 0.5])),
+            way: host.toward(normalize([0.74, 0.09, 0.67])),
         };
     }
 
-    private read_sweep({ coin, sweep }: Tab): Arm {
-        assert(Number.isFinite(coin), 'the coin is somewhere in time');
+    private read_sweep({ pull, sweep }: Tab): Arm {
+        assert(pull >= 0, 'a coin is pulled one way');
         assert(sweep >= 0, 'a hand sweeps forwards');
 
-        const rest = this.read_rest(-1);
+        const rest = this.hold(RESTS, [2.4, 10.42, -0.7]);
 
         if (sweep < 0.001) return rest;
 
-        const pull = read_pull(Math.max(0, coin - 1) * 0.95);
-        const place = add(COIN_TO, [0.55 + 1.4 * pull, -0.2, -0.9 - 2.7 * pull]);
-        const over: Arm = {
-            ...rest,
-            place: this.host.near(place),
-            way: this.host.toward(normalize([-0.55, -0.1, 0.83])),
-        };
+        const over = add(COIN_TO, [1.4 * pull, -0.5, -2.7 * pull]);
 
-        return mix_arms(rest, over, sweep);
+        return this.swing(rest, this.hold(SWEEPS, over), sweep, 0.8);
     }
 
-    private read_writing({ mark, stroke }: Tab): Arm {
-        assert(mark < MARKS, 'the board has room for fifteen marks by hand');
-        assert(stroke >= 0, 'a mark is never shorter than nothing');
+    private read_writing(tab: Tab): Arm {
+        assert(tab.reach >= 0, 'an arm reaches the board or it does not');
 
-        const { host } = this;
-        const pointed: Pointed = {
-            curls: CHALKED,
-            palm: host.toward(normalize([-0.25, -0.62, -0.74])),
-            spread: 2,
-            way: host.toward(normalize([-0.62, 0.62, -0.48])),
-        };
-        const tip = add(read_mark(mark, stroke), [0.16, -0.08, 0.2]);
+        const tip = read_chalk(tab);
 
-        return {
-            ...pointed,
-            place: host.point('Right', pointed, 1, host.near(tip)),
-            pole: host.toward([0.1, -1, -0.35]),
-            thumb: [52, -10],
-        };
+        if (tab.wipes) return this.hold(WIPES, tip);
+
+        const { high, low } = layout.board;
+        const raised = clamp((tip[1] * 2 - high - low) / (high - low), -1, 1);
+        const hand = turn(spin([0, 0, 1], -WRIST_TURNS * raised), WRITES.hand);
+
+        return this.hold({ ...WRITES, hand }, tip);
     }
 
     private show({ started }: Now): void {
@@ -478,27 +529,19 @@ export class ZeroTechnicalDebt implements Scene {
 
         for (const name of ['ashtray', 'glass']) this.cast.level(name, { grown });
     }
-}
 
-function read_mark(index: number, share: number): Vector {
-    assert(index < MARKS, 'the board has room for fifteen marks by hand');
-    assert(Number.isFinite(share), 'a mark is followed by a share');
+    private swing(from: Arm, to: Arm, share: number, lift = 0): Arm {
+        assert(from.curls.length === to.curls.length, 'both are the same hand');
+        assert(share >= 0, 'a share is never negative');
+        assert(share <= 1, 'a share is never more than one');
+        assert(lift >= 0, 'a hand is lifted on its way and never lowered');
 
-    const [x = 0, kind = 0] = at(layout.marks, index);
-    const { high, low, z } = layout.board;
+        const [way, palm] = swivel(aim(from.way, from.palm), aim(to.way, to.palm), share);
+        const swung = this.host.swing('Right', from, to, share);
+        const place = add(swung.place, [0, lift * Math.sin(Math.PI * share), 0]);
 
-    if (kind < 4) return [x + 0.05 * Math.sin(index * 5) * (1 - share), mix(high, low, share), z];
-
-    return [x - 0.18 + 1.16 * share, mix(low + 0.28, high - 0.22, share), z + 0.02];
-}
-
-function read_pull(landed: number): number {
-    assert(Number.isFinite(landed), 'the coin landed at some time');
-
-    const pull = smooth(3.55, 4.05, landed);
-    assert(pull >= 0, 'a coin is pulled one way');
-
-    return pull;
+        return { ...swung, palm, place, way };
+    }
 }
 
 function read_toss(coin: number): number {
@@ -508,4 +551,10 @@ function read_toss(coin: number): number {
     assert(raised >= 0, 'a hand is raised or it rests');
 
     return raised;
+}
+
+function read_vector(values: readonly number[]): Vector {
+    assert(values.length === 3, 'a place takes three numbers');
+
+    return [at(values, 0), at(values, 1), at(values, 2)];
 }

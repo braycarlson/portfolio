@@ -5,7 +5,6 @@ import { Drummer } from '../../band/drummer';
 import {
     BEAT,
     read_late,
-    read_open,
     read_rock,
     read_struck,
     TUNES,
@@ -13,6 +12,7 @@ import {
     type Tune,
 } from '../../band/groove';
 import { KIT, ROCKS } from '../../band/kit';
+import { hold_place, type Stand } from '../../band/stand';
 import { spin, tilt, turn } from '../../engine/basis';
 import { Camera, type CameraPlan } from '../../engine/camera';
 import { create_look, read_hex, read_tones } from '../../engine/look';
@@ -27,8 +27,12 @@ export const BREATH = 0.3;
 export const START_AT = 6.8;
 export const WAIT = at(TUNES, 1).rests * BEAT;
 
+const COME_SECONDS = 0.9;
 const EMBER = read_hex('ff8f6e');
+const LEAVE_SECONDS = 0.7;
 const SEAT_ASIDE = 0.7;
+const STEP_OFF_SECONDS = 0.3;
+const STEP_ON_SECONDS = 0.7;
 const STILLS = Object.freeze([7.4, 5.4, 4.05]);
 
 const LOOK = create_look({
@@ -107,8 +111,11 @@ const PROPS: readonly Prop[] = Object.freeze([
     },
 ]);
 
+const HATS = PROPS.findIndex(({ name }) => name === 'hats');
+const KICK = PROPS.findIndex(({ name }) => name === 'kick');
+
 export class StaticMemoryAllocation implements Scene {
-    public readonly peak = { fixed: 0.39, pixels: 0.91 };
+    public readonly peak = { fixed: 0.35, pixels: 0.9 };
     public readonly start = { fixed: 0.17, pixels: 0.49 };
     public readonly stills = STILLS;
     private readonly camera = new Camera(PLAN);
@@ -122,6 +129,7 @@ export class StaticMemoryAllocation implements Scene {
     private lit = 1;
     private looked = 0;
     private step = 0;
+    private trod = 0;
     private waited = 0;
     private world = 0;
 
@@ -183,12 +191,17 @@ export class StaticMemoryAllocation implements Scene {
         }
 
         for (const [index, { from }] of PROPS.entries()) {
-            const comes = step > 0 || this.clock > from;
-            const goal = at(this.placed, index) + (comes ? spent / 0.9 : -spent / 0.4);
-            this.placed[index] = clamp(goal, 0, 1);
+            const share = at(this.placed, index);
+            const stays = index === KICK && share > 0;
+            const comes = step > 0 || this.clock > from || stays;
+            const moved = comes ? spent / COME_SECONDS : -spent / LEAVE_SECONDS;
+            this.placed[index] = clamp(share + moved, 0, 1);
             this.settled[index] = this.placed[index] < 1 ? 0 : at(this.settled, index) + spent;
         }
 
+        const stands = at(this.placed, HATS) === 1;
+        const stepped = stands ? spent / STEP_ON_SECONDS : -spent / STEP_OFF_SECONDS;
+        this.trod = clamp(this.trod + stepped, 0, 1);
         this.looked = ease(this.looked, step === 0 ? this.read_look() : 0, 7, spent);
 
         const whole = this.placed.every((share) => share === 1);
@@ -250,13 +263,14 @@ export class StaticMemoryAllocation implements Scene {
             hands: step === 0 ? this.read_hands() : smooth(0.7, 1, Math.min(...this.placed)),
             look: search + this.looked,
             raised: missed + wound,
+            tread: this.trod,
             tune: at(TUNES, step),
         });
     }
 
-    private pose_crash(shift: Vector, rock: number): void {
+    private pose_crash(stand: Stand, rock: number): void {
         assert(Number.isFinite(rock), 'the cymbal rocks by an angle');
-        assert(shift.length === 3, 'the cymbal stands somewhere');
+        assert(stand.shift.length === 3, 'the cymbal stands somewhere');
 
         const { axis, top } = KIT.crash;
         const [x = 0, y = 0, z = 0] = top;
@@ -269,7 +283,7 @@ export class StaticMemoryAllocation implements Scene {
         const wobble = landed > 0 ? 13 * Math.exp(-3.2 * landed) * Math.sin(landed * 17) : 0;
         const whirl = spin([a, b, c], away * 1300);
         const lean = tilt(rock + wobble + 24 * lifted * (1 - flown), 0, wobble * 0.7 - 16 * flown);
-        const place = add([x, y, z], add(shift, path));
+        const place = add(hold_place([x, y, z], stand), path);
         this.drummer.cast.pin('crash', turn(lean, whirl), [x, y, z], place);
     }
 
@@ -279,35 +293,31 @@ export class StaticMemoryAllocation implements Scene {
 
         for (const [index, { away, bones, foot, name }] of PROPS.entries()) {
             const share = at(this.placed, index);
-            const shift = scale(away, (1 - share) ** 3);
             const late = at(this.settled, index);
             const stopped = share < 1 ? 0 : 3.2 * Math.exp(-5 * late) * Math.sin(late * 17);
             const lean = tilt(0, 0, away[0] > 0 ? stopped : -stopped);
+            const stand = { foot, lean, shift: scale(away, (1 - share) ** 3) };
+            const place = hold_place(foot, stand);
 
-            for (const bone of bones) cast.pin(bone, lean, foot, add(foot, shift));
+            for (const bone of bones) cast.pin(bone, lean, foot, place);
 
-            if (name === 'kick') this.sign.pin('kick', lean, foot, add(foot, shift));
+            if (name === 'crash') this.pose_crash(stand, this.read_rock(tune, 'crash') + stopped);
 
-            if (name === 'crash') {
-                this.pose_crash(shift, this.read_rock(tune, 'crash') + stopped);
-            }
+            if (name === 'hats') this.drummer.place_hats(stand);
 
-            if (name === 'hats') this.pose_hats(shift, tune);
+            if (name === 'kick') this.sign.pin('kick', lean, foot, place);
 
-            if (name === 'ride') {
-                const [x = 0, y = 0, z = 0] = KIT.ride.top;
-                const rock = this.read_rock(tune, 'ride') + stopped;
-                cast.pin('ride', tilt(rock, 0, rock * 0.4), [x, y, z], add([x, y, z], shift));
-            }
+            if (name === 'ride') this.pose_ride(stand, this.read_rock(tune, 'ride') + stopped);
         }
     }
 
-    private pose_hats(shift: Vector, tune: Tune): void {
-        assert(shift.length === 3, 'the cymbals stand somewhere');
-        assert(tune.beats > 0, 'the music lasts');
+    private pose_ride(stand: Stand, rock: number): void {
+        assert(Number.isFinite(rock), 'the cymbal rocks by an angle');
+        assert(stand.shift.length === 3, 'the cymbal stands somewhere');
 
-        const open = 0.30 * read_open(tune, this.read_beat()) * this.lit;
-        this.drummer.cast.move('hats', tilt(open * 9), add(shift, [0, open, 0]));
+        const [x = 0, y = 0, z = 0] = KIT.ride.top;
+        const place = hold_place([x, y, z], stand);
+        this.drummer.cast.pin('ride', tilt(rock, 0, rock * 0.4), [x, y, z], place);
     }
 
     private read_beat(): number {

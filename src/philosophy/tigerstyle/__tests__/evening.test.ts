@@ -18,6 +18,7 @@ const LATENCY = 0.048;
 const LATENCY_SLOW = 0.25;
 const LOOP_WALK = 16 * 60 / 84;
 const NEAR = 0.03;
+const OPENS_MOST = 6;
 const PAGE_IDS = Object.freeze(PAGES.map(({ id }) => id));
 const QUIET = 0.01;
 const RESTARTS_MOST = 2;
@@ -91,6 +92,19 @@ function expect_ends(listening: Listening): void {
     }
 }
 
+function find_long(cues: readonly Cue[]): number {
+    assert(cues.length > 0, 'every step has some sound');
+
+    const ends = cues
+        .filter(({ every }) => every > 0)
+        .filter(({ rounds }) => Number.isFinite(rounds))
+        .map(({ every, from, rounds }) => from + every * (rounds + 1) + OPENS_MOST);
+    const long = Math.max(SECONDS, ...ends);
+    assert(long < 120, 'a cue ends while somebody still listens');
+
+    return long;
+}
+
 function expect_levels(listening: Listening): void {
     assert(listening.played.length > 0, 'nothing was played');
 
@@ -111,7 +125,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         const { sheet, table } = await open_book(id);
 
         for (const [step, cues] of sheet.entries()) {
-            const seen = await evening.visit({ id, seconds: SECONDS, step });
+            const seen = await evening.visit({ id, seconds: find_long(cues), step });
             const played = evening.list_played();
             const listening = { cues, latency: LATENCY, played, seen, table };
             expect_heard(listening, DELAY_MOST);

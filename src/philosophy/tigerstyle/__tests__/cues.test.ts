@@ -414,6 +414,26 @@ describe('small things are heard when they are seen', () => {
         expect(count_drawn((full ?? 0) - 0.25)).toBeLessThan(MARKS);
     });
 
+    test('every stroke of the interest is heard as the chalk comes down', async () => {
+        const page = 'zero-technical-debt';
+        const [, , ...heard] = await list_marks({ name: 'swarm', page, seconds: 10, step: 1 });
+
+        const written = list_frames(10).filter((time) => {
+            const [now, soon] = [read_tab(1, time), read_tab(1, time + FRAME)];
+
+            const starts = now.stroke === 0 || now.mark < soon.mark;
+
+            return starts && soon.reach > 0.9 && soon.stroke > 0;
+        });
+
+        expect(heard.length).toBe(10);
+        expect(written.length).toBe(heard.length);
+
+        for (const [index, mark] of heard.entries()) {
+            expect(Math.abs(at(written, index) - mark)).toBeLessThan(FRAME * 1.5);
+        }
+    });
+
     test('the debt is paid with a coin that is tossed, lands, and is swept up', async () => {
         const page = 'zero-technical-debt';
         const marks = await list_marks({ name: 'paid', page, seconds: 8.6, step: 2 });
@@ -426,6 +446,8 @@ describe('small things are heard when they are seen', () => {
         expect(read_tab(2, wipes ?? 0).stroke).toBeLessThan(0.05);
         expect(read_tab(2, (wipes ?? 0) + 0.5).stroke).toBeGreaterThan(0.95);
         expect(read_tab(2, sweeps ?? 0).sweep).toBeGreaterThan(0.9);
+        expect(read_tab(2, sweeps ?? 0).pull).toBeLessThan(0.05);
+        expect(read_tab(2, (sweeps ?? 0) + 0.5).pull).toBeGreaterThan(0.95);
     });
 
     test('the flashlight jumps from case to case and wakes the cat', async () => {

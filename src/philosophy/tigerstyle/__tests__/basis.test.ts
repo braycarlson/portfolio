@@ -25,6 +25,7 @@ import {
     rotate,
     spin,
     stretch,
+    swivel,
     tilt,
     turn,
     type Basis,
@@ -62,6 +63,17 @@ function is_turn(basis: Basis): boolean {
     const sides = [length(x) - 1, length(y) - 1, dot(x, y), distance(cross(x, y), z)];
 
     return sides.every((off) => Math.abs(off) < TINY);
+}
+
+function read_angle(from: Basis, to: Basis): number {
+    assert(is_turn(from), 'an angle lies between two turns');
+    assert(is_turn(to), 'an angle lies between two turns');
+
+    const alike = from.reduce((sum, side, axis) => sum + dot(side, at(to, axis)), 0);
+    const angle = Math.acos(Math.min(1, Math.max(-1, (alike - 1) / 2))) / DEGREE;
+    assert(angle >= 0, 'an angle has no direction');
+
+    return angle;
 }
 
 function read_turn(index: number): Quaternion {
@@ -158,6 +170,39 @@ describe('aiming', () => {
             expect(distance(blend(from, to, 1)[2], to[2])).toBeLessThan(TINY);
             expect(dot(middle[0], from[0])).toBeGreaterThan(dot(to[0], from[0]) - TINY);
         }
+    });
+});
+
+describe('a swivel', () => {
+    test('turns by the same angle in every part of the way', () => {
+        const worst = find_worst(CASES - 1, (index) => {
+            const [from, to] = [read_spin(index), read_spin(index + 1)];
+            const whole = read_angle(from, to);
+
+            return Math.max(...[0, 0.2, 0.5, 0.9, 1].map((share) => {
+                const between = swivel(from, to, share);
+                expect(is_turn(between)).toBe(true);
+
+                return Math.max(
+                    Math.abs(read_angle(from, between) - whole * share),
+                    Math.abs(read_angle(between, to) - whole * (1 - share)),
+                );
+            }));
+        });
+
+        expect(worst).toBeLessThan(1e-5);
+    });
+
+    test('goes nowhere between two equal turns', () => {
+        const from = read_spin(3);
+
+        expect(swivel(from, from, 0.4)).toEqual(from);
+    });
+
+    test('has no way between two opposite turns', () => {
+        const from = read_spin(3);
+
+        expect(() => swivel(from, turn(spin([0, 1, 0], 180), from), 0.4)).toThrow('opposite');
     });
 });
 

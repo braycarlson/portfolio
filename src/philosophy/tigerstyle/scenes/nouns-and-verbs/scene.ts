@@ -29,7 +29,9 @@ export const LAMP_ON = 0.6;
 
 const CAT_JUMP = 2.1;
 const CAT_SEAT: Vector = Object.freeze([5.7, 1.32, 0.05] as const);
+const DARK = 0.005;
 const EMBER = read_hex('ff6a2a');
+const HELD = 0.995;
 const LAMP_WARM = 1.1;
 const MARK_GAP = 3;
 const TITLE_NARROW: Vector = Object.freeze([9.0, 8.9, -4] as const);
@@ -232,7 +234,9 @@ export class NounsAndVerbs implements Scene {
 
         if (step > 0) return 0;
 
-        if (this.lamp > 0.02) return 0;
+        if (this.lamp > DARK) return 0;
+
+        if (this.lit < HELD) return 0;
 
         if (started < CLICK) return 0;
 
@@ -303,8 +307,8 @@ export class NounsAndVerbs implements Scene {
 
         if (step === 0) {
             this.cold = true;
-            this.lamp = ease(this.lamp, 0, 14, spent);
-            this.lit = ease(this.lit, 1, 9, spent);
+            this.lamp = ease(this.lamp, 0, 18, spent);
+            this.lit = this.lamp > DARK ? this.lit : ease(this.lit, 1, 20, spent);
             this.title = Math.min(1, this.title + (started > 4.6 ? spent / 1.8 : 0));
             const eyes = this.cast.read_spot('cat_eyes');
             this.beam = read_beam(Math.max(0, since - 0.6), this.rack, eyes);

@@ -35,19 +35,17 @@ void march(inout Smoke smoke, vec3 eye, vec3 way, float share, float first, floa
     vec4 seen_by = read_seen(vec4(way, 0.0));
     vec3 fog_from = eye * FINE + u_time * DRIFT;
     vec3 fog_by = way * FINE;
-    float along_from = dot(path, way);
-    float along_by = dot(way, way);
-    float apart = dot(path, path);
-    float once = inversesqrt(along_by);
+    float along_by = length(way);
+    float along_from = dot(path, way) / along_by;
+    float aside = max(dot(path, path) - along_from * along_from, 0.0);
 
     for (float step = first; step < last; step += 1.0) {
         float far = NEAR + step * STRIDE;
         float along = along_from + along_by * far;
-        float square = apart + (along_from + along) * far;
         vec3 fog = fog_from + fog_by * far;
         float thick = u_least + textureLod(u_fog, vec3(fog.xy, fract(fog.z) * u_layers - 0.5), u_level).r;
         float light = read_direct(aimed_from + aimed_by * far, seen_from + seen_by * far);
-        light = (light + u_fill) * read_phase(along * once, square) * thick;
+        light = (light + u_fill) * read_phase(along, aside + along * along) * thick;
         smoke.left *= 1.0 - thick * STRIDE * 0.0055;
         light *= smoke.left * STRIDE * share;
 

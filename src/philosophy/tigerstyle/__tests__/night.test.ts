@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { assert } from '@/assert';
+import { at } from '@/philosophy/engine/vector';
 import { PAGES } from '../content';
 import { Night } from '../engine/night';
 import { load_scene } from '../scenes';
@@ -13,7 +14,12 @@ const BUDGET_MS = 13.2;
 const BURST_MS = 8;
 const BURST_FIRST_MAX = 66;
 const BURST_FIRST_MIN = -8;
+const DARK_FRAMES_LEAST = 25;
+const FILM_SECONDS = 2.5;
 const FRAMES_MAX = 100_000;
+const LIGHT_CURVE = 2.2;
+const LIGHT_STEP_FIRST = 0.01;
+const LIGHT_STEP_MOST = 0.05;
 const PREPARE_MS = 25;
 const REFRESH_MS = 1000 / 60;
 const SCENES = Object.freeze(PAGES.map(({ id }) => id));
@@ -23,7 +29,18 @@ const VISIT_SECONDS_MAX = 100;
 const WIDE = 1440;
 
 const FULL: number = TALL * WIDE;
-const OPENING = await load_scene('opening', create_library());
+
+const LOADED: ReadonlyMap<string, Scene> = new Map(await Promise.all(
+    SCENES.map(async (id) => [id, await load_scene(id, create_library())] as const),
+));
+
+const OPENING = find_scene('opening');
+
+interface Drawn {
+    readonly light: number;
+    readonly moment: readonly number[];
+    told: number;
+}
 
 interface Speed {
     readonly base?: number;
@@ -39,6 +56,22 @@ interface Speed {
 }
 
 type Frame = (now: number) => void;
+
+function find_scene(id: string): Scene {
+    assert(id.length > 0, 'a scene has a name');
+
+    const found = LOADED.get(id);
+    assert(found !== undefined, `there is no scene called ${id}`);
+
+    return found;
+}
+
+function read_moments(pictures: readonly Drawn[]): readonly (readonly number[])[] {
+    assert(pictures.length > 0, 'nothing was drawn');
+    assert(pictures.every(({ moment }) => moment.length > 2), 'a picture shows a moment');
+
+    return pictures.map(({ moment }) => moment);
+}
 
 function weigh({ fixed, pixels }: Load, count: number): number {
     assert(fixed >= 0, 'work of a fixed size takes some time or none');
@@ -61,6 +94,8 @@ class FakeComputer {
     private waiting = 1;
 
     public blanks = 0;
+    public clears = 0;
+    public pictures: Drawn[] = [];
     public readonly sizes = new Set<string>();
     public speed: Speed;
     public timings = 0;
@@ -149,10 +184,22 @@ class FakeComputer {
         return Math.sqrt(width * height / FULL);
     }
 
+    public async ask(id: string, step: number): Promise<void> {
+        assert(id.length > 0, 'a scene has a name');
+        assert(step >= 0, 'the steps are counted from zero');
+        assert(this.night !== null, 'there is nothing to ask for yet');
+
+        this.waiting += 1;
+        await this.night.prepare(id);
+        void this.night.show({ id, step });
+        await Bun.sleep(0);
+    }
+
     public clear(): void {
         assert(this.next !== null, 'there is no scene to open');
         assert(this.queued >= 0, 'time ran backwards');
 
+        this.clears += 1;
         this.queued += PREPARE_MS;
         this.scene = this.next;
     }
@@ -161,9 +208,16 @@ class FakeComputer {
         assert(picture.casts.length > 0, 'there is nobody to draw');
         assert(fade >= 0, 'the picture can not be darker than dark');
 
+        const { clock, shot, time } = picture;
         this.drawn = this.canvas.width + 'x' + this.canvas.height;
         this.fade = fade;
         this.queued += this.frame_ms;
+
+        this.pictures.push({
+            light: fade ** (1 / LIGHT_CURVE),
+            moment: [time, clock, ...shot.eye, ...shot.goal],
+            told: -1,
+        });
     }
 
     public finish(): void {
@@ -214,26 +268,40 @@ class FakeComputer {
     public async start(id = 'opening'): Promise<void> {
         assert(id.length > 0, 'a scene has a name');
 
-        this.next = id === 'opening' ? OPENING : await load_scene(id, create_library());
+        this.next = find_scene(id);
 
         const canvas = this.canvas as unknown as HTMLCanvasElement;
         const night = new Night(canvas, create_library(), this as unknown as Stage, false);
         this.night = night;
+        night.listen(({ step }) => { at(this.pictures, this.pictures.length - 1).told = step; });
         await night.show({ id, step: 0 });
         void night.play();
         assert(this.frames.length === 1, 'the picture does not move');
     }
 
-    public async visit(id: string): Promise<void> {
+    public async stop(): Promise<void> {
+        assert(this.night !== null, 'there is nothing to stop yet');
+        assert(this.frames.length > 0, 'the picture does not move');
+
+        this.night.dispose();
+
+        for (const frame of this.frames.splice(0)) frame(this.now);
+
+        await Bun.sleep(0);
+        assert(this.frames.length === 0, 'the picture still moves');
+    }
+
+    public async visit(id: string, step = 0): Promise<void> {
         assert(id.length > 0, 'a scene has a name');
+        assert(step >= 0, 'the steps are counted from zero');
         assert(this.night !== null, 'the visit has not begun');
 
         const { night } = this;
         let arrived = false;
         this.waiting = 2;
-        this.next = await load_scene(id, create_library());
+        this.next = find_scene(id);
         await night.prepare(id);
-        void night.show({ id, step: 0 }).then(() => { arrived = true; });
+        void night.show({ id, step }).then(() => { arrived = true; });
 
         for (let seconds = 0; seconds < VISIT_SECONDS_MAX; seconds += 1) {
             if (arrived) break;
@@ -247,7 +315,124 @@ class FakeComputer {
     }
 }
 
+async function film(
+    id: string,
+    step: number,
+    run: (computer: FakeComputer) => Promise<unknown>,
+): Promise<readonly Drawn[]> {
+    assert(id.length > 0, 'a scene has a name');
+    assert(step >= 0, 'the steps are counted from zero');
+    assert(typeof run === 'function', 'nothing happens');
+
+    const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 9 });
+    await computer.start(id);
+    await computer.ask(id, step);
+    await computer.run(FILM_SECONDS);
+    computer.pictures = [];
+    await run(computer);
+    assert(computer.pictures.length > 1, 'nothing was drawn');
+
+    return computer.pictures;
+}
+
 afterEach(() => { mock.restore(); });
+
+describe('a change of scene', () => {
+    const leaves = PAGES.flatMap(({ id, steps }, page) => {
+        const after = PAGES[page + 1];
+        const before = PAGES[page - 1];
+
+        return [
+            ...(after ? [[id, steps.length - 1, after.id, 0] as const] : []),
+            ...(before ? [[id, 0, before.id, before.steps.length - 1] as const] : []),
+        ];
+    });
+
+    test.each(leaves)('lets %s go on with step %i until it is dark', async (...leave) => {
+        const [id, step, next, step_next] = leave;
+        const stays = await film(id, step, (computer) => computer.run(1));
+        const goes = await film(id, step, (computer) => computer.visit(next, step_next));
+        const dark = goes.findIndex(({ light }) => light === 0);
+
+        expect(dark).toBeGreaterThan(DARK_FRAMES_LEAST);
+        expect(read_moments(goes).slice(0, dark)).toEqual(read_moments(stays).slice(0, dark));
+        expect(new Set(goes.slice(0, dark).map(({ told }) => told))).toEqual(new Set([step]));
+    });
+
+    test('never changes what the eye sees by more than a twentieth in a frame', async () => {
+        const pictures = await film('assertions', 0, async (computer) => {
+            await computer.visit('logical-interfaces');
+            await computer.run(1);
+        });
+
+        const lights = pictures.map(({ light }) => light);
+
+        const jumps = lights.slice(1)
+            .map((light, index) => Math.abs(light - at(lights, index)))
+            .filter((jump) => jump > 0);
+
+        expect(at(lights, 0)).toBeGreaterThan(1 - LIGHT_STEP_FIRST);
+        expect(Math.min(...lights)).toBe(0);
+        expect(at(lights, lights.length - 1)).toBe(1);
+        expect(Math.max(...jumps)).toBeLessThan(LIGHT_STEP_MOST);
+        expect(at(jumps, 0)).toBeLessThan(LIGHT_STEP_FIRST);
+        expect(at(jumps, jumps.length - 1)).toBeLessThan(LIGHT_STEP_FIRST);
+    });
+
+    test('lights a scene again that is asked for before it is dark', async () => {
+        const stays = await film('dimensionality', 0, (computer) => computer.run(2));
+        let clears = 0;
+
+        const returns = await film('dimensionality', 0, async (computer) => {
+            clears = -computer.clears;
+            await computer.ask('zero-dependencies', 0);
+            await computer.run(0.3);
+            await computer.ask('dimensionality', 1);
+            await computer.run(2);
+            clears += computer.clears;
+        });
+
+        const [came, stayed] = [returns, stays].map((pictures) => (
+            read_moments(pictures).map((moment) => at(moment, 0))
+        ));
+
+        expect(Math.min(...returns.map(({ light }) => light))).toBeWithin(0.1, 0.9);
+        expect(at(returns, returns.length - 1)).toMatchObject({ light: 1, told: 1 });
+        expect(came?.slice(0, stays.length)).toEqual(stayed);
+        expect(clears).toBe(0);
+    });
+
+    test('opens a scene once when somebody goes back and forth', async () => {
+        let clears = 0;
+
+        const pictures = await film('dimensionality', 0, async (computer) => {
+            clears = -computer.clears;
+            await computer.ask('zero-dependencies', 0);
+            await computer.run(0.1);
+            await computer.ask('dimensionality', 0);
+            await computer.ask('zero-dependencies', 1);
+            await computer.run(2);
+            clears += computer.clears;
+        });
+
+        expect(clears).toBe(1);
+        expect(at(pictures, pictures.length - 1)).toMatchObject({ light: 1, told: 1 });
+    });
+
+    test('opens nothing once it is thrown away', async () => {
+        let clears = 0;
+
+        await film('dimensionality', 0, async (computer) => {
+            clears = -computer.clears;
+            await computer.ask('zero-dependencies', 0);
+            await computer.run(0.1);
+            await computer.stop();
+            clears += computer.clears;
+        });
+
+        expect(clears).toBe(0);
+    });
+});
 
 describe('the picture', () => {
     test('stays sharp on a computer that keeps up', async () => {

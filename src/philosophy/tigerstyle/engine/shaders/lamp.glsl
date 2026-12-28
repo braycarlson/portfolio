@@ -8,6 +8,7 @@ uniform vec3 u_lamp;
 uniform vec4 u_cone;
 
 const float BIAS = 0.0006;
+const float NEAREST = 0.0001;
 
 vec3 read_aim(vec3 path) {
     vec3 aimed = path * u_lamp_turn;
@@ -27,7 +28,7 @@ float read_direct(vec3 aimed, vec4 seen) {
 
 float read_phase(float along, float square) {
     float g = u_cone.z;
-    float near = inversesqrt(1.0 + g * g + 2.0 * g * along * inversesqrt(square));
+    float near = inversesqrt(1.0 + g * g + 2.0 * g * along * inversesqrt(square + NEAREST));
     float phase = (1.0 - g * g) * near * near * near * 0.25 + 0.10;
 
     return phase / (1.0 + square * u_cone.w);

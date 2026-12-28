@@ -345,6 +345,7 @@ export class PrimaryColors implements Scene {
             hands: read_hands(hands.energy),
             look: 0,
             raised: 0,
+            tread: 1,
             tune: at(TUNES, is_asked ? 3 : 2),
         });
 

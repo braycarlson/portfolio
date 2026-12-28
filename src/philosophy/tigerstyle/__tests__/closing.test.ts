@@ -1,13 +1,15 @@
-import { afterAll, describe, expect, mock, test } from 'bun:test';
+import { afterAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import { assert } from '@/assert';
 import { at, type Pair } from '@/philosophy/engine/vector';
 import { create_view } from '../engine/view';
 import { load_scene } from '../scenes';
+import { read_entry } from '../scenes/biodigital-jazz/stage';
+import { FRAME } from './chance';
 import { create_library } from './fakes';
 import { load_skin } from './skin';
 import { find_box, find_room, pick_solid, read_places, type Solid } from './solid';
 import { play_run, read_cast } from './stage';
-import type { CastLayout } from '../engine/cast';
+import type { Cast, CastLayout } from '../engine/cast';
 import type { Picture } from '../engine/scene';
 import bassist_address from '../band/bassist.bin?url';
 import bassist_layout from '../band/bassist.json';
@@ -119,6 +121,46 @@ function list_seen(group: string, { casts, shot }: Picture): readonly Pair[] {
 }
 
 describe('the band on the closing page', () => {
+    test('comes back one after the other when the bow is over', async () => {
+        const scene = await load_scene('biodigital-jazz', library);
+        const shown = new Map<Cast, number>();
+        let played = 0;
+        let started = 0;
+
+        started = play_run(scene, { frame: FRAME, seconds: 8, started, step: 1 }, ({ casts }) => {
+            if (played === 0) {
+                for (const cast of casts.slice(1)) {
+                    spyOn(cast, 'level').mockImplementation((_, { grown = 1, light = 1 }) => {
+                        shown.set(cast, Math.max(shown.get(cast) ?? 0, grown * light));
+                    });
+                }
+            }
+
+            played += 1;
+        });
+
+        started = play_run(scene, { frame: FRAME, seconds: 5, started, step: 2 }, () => {
+            shown.clear();
+        });
+
+        play_run(scene, { frame: FRAME, seconds: 5, started, step: 1 }, ({ casts }, since) => {
+            const [, ...players] = casts;
+            const lights = players.map((cast) => shown.get(cast) ?? 0);
+            shown.clear();
+
+            if (players.length > PLAYERS.length) return;
+
+            for (const [index, light] of lights.entries()) {
+                const late = since - read_entry(index);
+
+                if (late < 0) expect([index, since, light]).toEqual([index, since, 0]);
+                if (late > 1) expect(light).toBeGreaterThan(0.5);
+            }
+
+            if (since > 0.45) expect(at(lights, 0)).toBeGreaterThan(0.9);
+        });
+    }, LONG);
+
     test('nobody touches anybody', () => {
         for (const { players, time } of MOMENTS) {
             for (const [index, one] of players.entries()) {

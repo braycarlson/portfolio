@@ -10,7 +10,7 @@ import {
     VECTOR_ZERO,
     type Vector,
 } from '@/philosophy/engine/vector';
-import { aim, BASIS_STILL, tilt } from '../engine/basis';
+import { aim, BASIS_STILL, tilt, turn } from '../engine/basis';
 import {
     Figure,
     mix_curls,
@@ -33,6 +33,8 @@ import {
 } from './groove';
 import { KIT, PINCH, ROCKS } from './kit';
 import { read_hands, read_hit, type Music } from './music';
+import { HINGE, read_board, read_tread, read_weight } from './pedal';
+import { hold_place, STAND_STILL, type Stand } from './stand';
 import { HELD_AT, hold_stick, type Stick, type Turned } from './stick';
 import { read_far, read_strike, read_stroke, type Strike } from './strikes';
 import type { Cast } from '../engine/cast';
@@ -42,6 +44,8 @@ import layout from './drummer.json';
 
 const CLIMB = 1.2;
 const LAST = 1 - 1e-6;
+const OPEN_HIGH = 0.30;
+const OPEN_TILT = 2.7;
 const SEAT: Vector = Object.freeze([0.7, 6.5, -4.8] as const);
 const SETTLE_SHARE = 0.6;
 const SETTLE_TURNS = 12;
@@ -64,6 +68,7 @@ export interface Manner {
     readonly hands: number;
     readonly look: number;
     readonly raised: number;
+    readonly tread: number;
     readonly tune: Tune;
 }
 
@@ -77,6 +82,7 @@ interface Pose {
 export class Drummer {
     public readonly cast: Cast;
     public readonly figure: Figure;
+    private open = 1;
 
     private constructor(cast: Cast) {
         assert(cast.layout.rigs !== undefined, 'nobody plays the drums');
@@ -97,7 +103,7 @@ export class Drummer {
         assert(manner.hands >= 0, 'the sticks rest or they play');
 
         const { energy, time } = music;
-        const { look, tune } = manner;
+        const { look, tread, tune } = manner;
         const round = tune.beats + tune.rests;
         const step = music.beat % round;
         const beat = Math.min(step, tune.beats * LAST);
@@ -122,6 +128,7 @@ export class Drummer {
             place: add(SEAT, [0, 0.05 * kick, 0]),
             shoulders: { Left: BASIS_STILL, Right: BASIS_STILL },
         };
+        this.open = 1 - read_weight(tread) * (1 - read_open(tune, step) * energy);
         this.pose_kit(step, energy, tune);
         this.figure.bow(torso);
 
@@ -132,12 +139,7 @@ export class Drummer {
                 Right: this.hold('Right', beat, manner),
             },
             legs: {
-                Left: {
-                    ankle: [4.0, 1.15, -0.1],
-                    pole: [0.5, 0.4, 1],
-                    toes: 3 - chick * 9,
-                    yaw: 16,
-                },
+                Left: read_tread(tread, this.open, Math.max(0, -chick)),
                 Right: {
                     ankle: [-1.3, 1.15, 0.0],
                     pole: [-0.5, 0.4, 1],
@@ -147,6 +149,19 @@ export class Drummer {
             },
         });
         this.show(music, step, tune);
+    }
+
+    public place_hats(stand: Stand): void {
+        assert(is_vector(stand.foot, stand.shift), 'the hi-hat stands somewhere');
+        assert(this.open >= 0, 'two cymbals only close so far');
+
+        const { cast, open } = this;
+        const [x = 0, y = 0, z = 0] = KIT.hats.top;
+        const lifted = hold_place([x, y + open * OPEN_HIGH, z], stand);
+        const parted = turn(stand.lean, tilt(open * OPEN_TILT));
+        const pressed = turn(stand.lean, read_board(open));
+        cast.pin('hats', parted, [x, y, z], lifted);
+        cast.pin('pedal_hats', pressed, HINGE, hold_place(HINGE, stand));
     }
 
     public read_sound(): Vector {
@@ -272,9 +287,8 @@ export class Drummer {
 
         for (const bone of STILL) this.cast.move(bone, BASIS_STILL, VECTOR_ZERO);
 
-        const open = 0.30 * read_open(tune, beat) * energy;
         const round = tune.beats + tune.rests;
-        this.cast.move('hats', tilt(open * 9), [0, open, 0]);
+        this.place_hats(STAND_STILL);
 
         for (const name of ['crash', 'ride'] as const) {
             const [x = 0, y = 0, z = 0] = KIT[name].top;
@@ -320,5 +334,5 @@ export class Drummer {
 function read_manner({ energy }: Music): Manner {
     assert(energy >= 0, 'nobody plays less than nothing');
 
-    return { hands: read_hands(energy), look: 0, raised: 0, tune: at(TUNES, 2) };
+    return { hands: read_hands(energy), look: 0, raised: 0, tread: 1, tune: at(TUNES, 2) };
 }

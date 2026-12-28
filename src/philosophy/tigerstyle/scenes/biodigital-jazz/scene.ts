@@ -120,7 +120,7 @@ const PLAN: CameraPlan = Object.freeze({
 } as const);
 
 export class BiodigitalJazz implements Scene {
-    public readonly peak = { fixed: 0.75, pixels: 0.82 };
+    public readonly peak = { fixed: 0.33, pixels: 0.82 };
     public readonly start = { fixed: 0.29, pixels: 0.7 };
     public readonly stills = STILLS;
     private readonly camera = new Camera(PLAN);
@@ -228,6 +228,8 @@ export class BiodigitalJazz implements Scene {
             if (this.dark >= 1) {
                 this.bows = goal;
                 this.shown = 0;
+
+                if (!goal) this.stage.clear();
             }
         }
 

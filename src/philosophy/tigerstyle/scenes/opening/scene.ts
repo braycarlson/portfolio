@@ -10,7 +10,6 @@ import type { Cast } from '../../engine/cast';
 import type { Ink } from '../../engine/ink';
 import type { Library } from '../../engine/library';
 import type { Glow, Now, Picture, Scene } from '../../engine/scene';
-import type { Source } from '../../engine/ribbon';
 import type { Shot } from '../../engine/view';
 import address from './cast.bin?url';
 import layout from './cast.json';
@@ -90,7 +89,7 @@ const PLAN: CameraPlan = Object.freeze({
 } as const);
 
 export class Opening implements Scene {
-    public readonly peak = { fixed: 0.31, pixels: 0.85 };
+    public readonly peak = { fixed: 0.29, pixels: 0.81 };
     public readonly start = { fixed: 0.12, pixels: 0.62 };
     public readonly stills = STILLS;
     private readonly camera = new Camera(PLAN);
@@ -133,6 +132,7 @@ export class Opening implements Scene {
         const flame = this.burn(started);
         const drawn = read_drawn(started);
         const ember = cast.read_spot('ember');
+        const lit = smooth(LIT + 0.4, LIT + 0.9, started);
         this.light(started, lamp);
         cast.move('title', BASIS_STILL, is_slim(now.aspect) ? TITLE_NARROW : TITLE);
 
@@ -150,7 +150,7 @@ export class Opening implements Scene {
             look: LOOK,
             passed: spent,
             shot: this.camera.advance(now),
-            smokes: this.read_smokes(started, drawn),
+            smokes: [{ breath: lit * 0.9, from: ember, push: VECTOR_ZERO, size: 2 }],
             time: this.world,
         };
     }
@@ -223,37 +223,6 @@ export class Opening implements Scene {
             },
         ];
     }
-
-    private read_smokes(started: number, drawn: number): readonly Source[] {
-        assert(started >= 0, 'the night has not begun');
-        assert(drawn >= 0, 'nobody breathes less than nothing');
-
-        const { cast } = this;
-        const lit = smooth(LIT + 0.4, LIT + 0.9, started);
-        const late = started - LAMP;
-        const turn = late > 0 ? late % LOOP : LOOP;
-        const breath = smooth(0.05, 0.4, turn) * (1 - smooth(1.5, 2.3, turn));
-
-        return [
-            { breath: lit * 0.9, from: cast.read_spot('ember'), push: VECTOR_ZERO, size: 2 },
-            {
-                breath,
-                from: cast.read_spot('mouth'),
-                push: read_blow(turn),
-                size: 2.8,
-            },
-        ];
-    }
-}
-
-function read_blow(late: number): Vector {
-    assert(late >= 0, 'a breath is let out after it is taken');
-
-    return [
-        -8.4 + late * 1.6 + 1.5 * Math.sin(late * 13),
-        0.5 + 1.9 * Math.sin(late * 9.1 + 0.6) + 0.6 * Math.sin(late * 21),
-        0.6 + 1.5 * Math.sin(late * 7.3 + 2),
-    ];
 }
 
 function read_drawn(started: number): number {

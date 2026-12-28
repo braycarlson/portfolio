@@ -3,6 +3,7 @@ import { assert } from '@/assert';
 import {
     add,
     at,
+    distance,
     dot,
     is_vector,
     normalize,
@@ -15,7 +16,7 @@ import { load_scene } from '../scenes';
 import { Crew, HAUL } from '../scenes/nouns-and-verbs/crew';
 import { find_rod_near, list_strains, read_bends, type Rod } from './arms';
 import { create_library } from './fakes';
-import { read_fixed, read_joint, read_tip } from './joints';
+import { find_within, read_fixed, read_joint, read_tip } from './joints';
 import { list_points, load_skin, read_point } from './skin';
 import { find_room, pick_solid, read_places } from './solid';
 import { play_run, read_cast } from './stage';
@@ -32,9 +33,20 @@ const LONG = 60_000;
 const ROPE: Rod = Object.freeze([add(HAUL, [0, 5, 0]), add(HAUL, [0, 25, 0])] as const);
 const ROPE_THICK = 0.075;
 const SIDES = Object.freeze(['Left', 'Right'] as const);
+const SEEN = 0.05;
 const SLACK = 10;
 const STEADY = 8;
 const TORCH_LONG = 1.2;
+
+const TRIPS = Object.freeze([
+    { seconds: 8, step: 0 },
+    { seconds: 3, step: 1 },
+    { seconds: 3, step: 0 },
+    { seconds: 0.3, step: 1 },
+    { seconds: 3, step: 0 },
+    { seconds: 3, step: 2 },
+    { seconds: 3, step: 0 },
+]);
 
 const VISITS = Object.freeze([
     { back: false, seconds: 14, step: 0 },
@@ -197,6 +209,49 @@ test('her hand closes around the flashlight with the thumb across from the finge
         expect(dot(thumb, middle)).toBeLessThan(0);
     });
 });
+
+test('nobody ever sees the flashlight fly between her hip and her hand', async () => {
+    const scene = await load_scene('nouns-and-verbs', library);
+    const flown: string[] = [];
+    let carried = 0;
+    let held = 0;
+    let started = 0;
+    let stowed: Vector | null = null;
+
+    for (const { seconds, step } of TRIPS) {
+        const run = { frame: FRAME / 2, seconds, started, step };
+
+        started = play_run(scene, run, (picture, since) => {
+            const seen = read_cast(picture, 0);
+            const rod: Rod = [
+                read_fixed(seen, 'torch', [0, -TORCH_LONG, 0]),
+                read_fixed(seen, 'torch', [0, TORCH_LONG, 0]),
+            ];
+            const gaps = FINGERS.map((finger) => (
+                find_rod_near(rod, read_tip(seen, '', 'Right', finger))
+            ));
+            const place = find_within(seen, at(rod, 0), 'Hips');
+            const moved = stowed === null ? 0 : distance(place, stowed);
+            stowed = place;
+
+            if (picture.front < SEEN) return;
+
+            if (Math.max(...gaps) < HELD) {
+                held += 1;
+
+                return;
+            }
+
+            carried += 1;
+
+            if (moved > 0.02) flown.push(`${step} at ${since.toFixed(2)}: ${moved.toFixed(2)}`);
+        });
+    }
+
+    expect(flown).toEqual([]);
+    expect(held).toBeGreaterThan(600);
+    expect(carried).toBeGreaterThan(200);
+}, LONG);
 
 describe('a grip between two known ones', () => {
     const grips = [create_grip(10, 0), create_grip(-10, 40), create_grip(-30, 100)];
