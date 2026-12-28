@@ -24,19 +24,9 @@ func main() {
 
 	mux.HandleFunc("GET /api/spotify/now-playing", spotify.handle_now_playing)
 
-	fs := http.FileServer(http.Dir(cfg.static_dir))
+	site := new_static_site(cfg.static_dir)
 
-	mux.HandleFunc("GET /", func(writer http.ResponseWriter, request *http.Request) {
-		path := cfg.static_dir + request.URL.Path
-
-		if _, err := os.Stat(path); err == nil {
-			fs.ServeHTTP(writer, request)
-			return
-		}
-
-		request.URL.Path = "/"
-		fs.ServeHTTP(writer, request)
-	})
+	mux.HandleFunc("GET /", site.handle)
 
 	server := &http.Server{
 		Addr:         ":" + cfg.port,

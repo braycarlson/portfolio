@@ -1,5 +1,5 @@
 import { onUnmounted } from 'vue';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 const FRAMES_MAX = 10_000;
 

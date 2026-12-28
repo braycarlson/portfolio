@@ -1,6 +1,17 @@
-import { createApp } from 'vue';
+import { createApp, createSSRApp } from 'vue';
+import { createRouter, createWebHistory } from 'vue-router';
+import { assert } from '@/assert';
 import App from './App.vue';
-import router from './router';
+import { routes } from './routes';
 import './assets/styles/main.css';
 
-createApp(App).use(router).mount('#app');
+const root = document.getElementById('app');
+assert(root !== null, 'main requires the #app element');
+
+const prerendered = root.dataset.path === window.location.pathname;
+const router = createRouter({ history: createWebHistory(), routes });
+const app = prerendered ? createSSRApp(App) : createApp(App);
+
+app.use(router);
+
+void router.isReady().finally(() => app.mount(root));

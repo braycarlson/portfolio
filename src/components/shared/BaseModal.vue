@@ -1,6 +1,6 @@
 <template>
-    <Teleport to="body">
-        <Transition :name="transition" @after-leave="unlock">
+    <Teleport v-if="opened" to="body">
+        <Transition :name="transition" appear @after-leave="unlock">
             <div
                 v-if="open"
                 role="dialog"
@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 
 const props = defineProps<{
@@ -28,6 +28,8 @@ const emit = defineEmits<{
     close: [];
 }>();
 
+const opened = ref(false);
+
 function lock(): void {
     document.documentElement.classList.add('scroll-locked');
 }
@@ -36,14 +38,17 @@ function unlock(): void {
     document.documentElement.classList.remove('scroll-locked');
 }
 
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+useEventListener('keydown', (event: KeyboardEvent) => {
     if (!props.open) return;
     if (event.key === 'Escape') emit('close');
 });
 
 watch(() => props.open, (value) => {
-    if (value) lock();
-});
+    if (!value) return;
+
+    opened.value = true;
+    lock();
+}, { immediate: true });
 
 onUnmounted(() => {
     unlock();

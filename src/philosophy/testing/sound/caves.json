@@ -1,0 +1,29 @@
+{
+    "ends": [227876, 257955, 309715, 409227, 445423, 488483, 529096, 569465, 612979, 658308, 697078, 736915, 769720, 808319, 845223, 908911],
+    "table": {
+        "air": {"from": 0.28, "long": 22.0, "reel": 0},
+        "call-1": {"from": 0.252, "long": 3.616, "reel": 1},
+        "call-2": {"from": 3.932, "long": 0.9139, "reel": 1},
+        "flap-1": {"from": 0.2411, "long": 0.436, "reel": 5},
+        "flap-2": {"from": 0.7411, "long": 0.436, "reel": 5},
+        "flap-3": {"from": 1.2411, "long": 0.436, "reel": 5},
+        "jam-1": {"from": 1.7411, "long": 1.931, "reel": 5},
+        "paper-1": {"from": 3.7361, "long": 0.836, "reel": 5},
+        "paper-2": {"from": 4.6361, "long": 0.916, "reel": 5},
+        "paper-3": {"from": 0.0361, "long": 0.866, "reel": 6},
+        "rewind": {"from": 0.2379, "long": 5.15, "reel": 2},
+        "room": {"from": 3.3461, "long": 2.316, "reel": 15},
+        "shimmer": {"from": 0.4479, "long": 8.6584, "reel": 3},
+        "trail-1": {"from": 0.9661, "long": 3.416, "reel": 6},
+        "trail-2": {"from": 0.0461, "long": 3.416, "reel": 7},
+        "trail-3": {"from": 0.0461, "long": 3.416, "reel": 8},
+        "trail-4": {"from": 0.0461, "long": 3.416, "reel": 9},
+        "trail-5": {"from": 0.0461, "long": 3.416, "reel": 10},
+        "trail-6": {"from": 0.0461, "long": 3.416, "reel": 11},
+        "window-1": {"from": 0.0461, "long": 3.246, "reel": 12},
+        "window-2": {"from": 0.0361, "long": 3.246, "reel": 13},
+        "window-3": {"from": 0.0461, "long": 3.246, "reel": 14},
+        "window-4": {"from": 0.0361, "long": 3.246, "reel": 15},
+        "wings": {"from": 0.4463, "long": 4.8629, "reel": 4}
+    }
+}

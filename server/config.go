@@ -39,6 +39,8 @@ func load_config() config {
 }
 
 func (c config) validate() error {
+	assert(c.origin == strings.TrimSpace(c.origin), "validate received an untrimmed origin")
+
 	if c.client_id == "" {
 		return errors.New("SPOTIFY_CLIENT_ID is required")
 	}

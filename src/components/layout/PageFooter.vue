@@ -1,7 +1,7 @@
 <template>
     <footer class="footer">
         <div class="footer-inner">
-            <span class="footer-item">&copy; {{ year }} Brayden Carlson</span>
+            <span class="footer-item" data-allow-mismatch="text">&copy; {{ year }} Brayden Carlson</span>
             <span class="footer-separator">&middot;</span>
             <span class="footer-item">All rights reserved</span>
         </div>

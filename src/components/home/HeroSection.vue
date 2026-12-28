@@ -1,8 +1,5 @@
 <template>
-    <section
-        class="hero"
-        :class="{ visible, settled }"
-    >
+    <section class="hero">
         <div class="hero-shell">
             <div class="hero-reveal">
                 <div class="hero-card">
@@ -59,11 +56,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import portrait_small from '@/assets/images/brayden_avatar.jpg';
-import portrait_large from '@/assets/images/brayden_portrait.jpg';
+import { computed, ref } from 'vue';
+import { useMounted } from '@vueuse/core';
+import portrait_small from '@/assets/images/brayden_avatar.avif';
+import portrait_large from '@/assets/images/brayden_portrait.avif';
 import BaseModal from '@/components/shared/BaseModal.vue';
-import { use_app_ready } from '@/composables/use_app_ready';
 import { use_count_up } from '@/composables/use_count_up';
 import { use_github_repo } from '@/composables/use_github_repo';
 
@@ -71,40 +68,14 @@ defineEmits<{
     navigate: [hash: string];
 }>();
 
-const REVEAL_SETTLE_MS = 1200;
+const COUNT_UP_MS = 1200;
 
 const { loading, stats } = use_github_repo();
-const { ready } = use_app_ready();
 const avatar_open = ref(false);
-const visible = ref(false);
-const settled = ref(false);
-
-const repos = use_count_up(computed(() => stats.value.repos), REVEAL_SETTLE_MS, visible);
-const stars = use_count_up(computed(() => stats.value.stars), REVEAL_SETTLE_MS, visible);
-const forks = use_count_up(computed(() => stats.value.forks), REVEAL_SETTLE_MS, visible);
-
-function reveal(): void {
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            visible.value = true;
-
-            setTimeout(() => {
-                settled.value = true;
-            }, REVEAL_SETTLE_MS);
-        });
-    });
-}
-
-onMounted(() => {
-    if (ready.value) {
-        reveal();
-        return;
-    }
-
-    watch(ready, (value) => {
-        if (value) reveal();
-    }, { once: true });
-});
+const mounted = useMounted();
+const repos = use_count_up(computed(() => stats.value.repos), COUNT_UP_MS, mounted);
+const stars = use_count_up(computed(() => stats.value.stars), COUNT_UP_MS, mounted);
+const forks = use_count_up(computed(() => stats.value.forks), COUNT_UP_MS, mounted);
 </script>
 
 <style scoped>
@@ -127,14 +98,14 @@ onMounted(() => {
 }
 
 .hero-reveal {
-    opacity: 0;
-    transform: translateY(60px);
-    transition: opacity 1.2s ease, transform 1.2s ease;
+    animation: hero-reveal 1.2s ease;
 }
 
-.hero.visible .hero-reveal {
-    opacity: 1;
-    transform: translateY(0);
+@keyframes hero-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(60px);
+    }
 }
 
 .hero-card {
@@ -282,6 +253,12 @@ onMounted(() => {
     border-radius: 12px;
     font-size: 15px;
     letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-reveal {
+        animation: none;
+    }
 }
 
 @media (max-width: 640px) {

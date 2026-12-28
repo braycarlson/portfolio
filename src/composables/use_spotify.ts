@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 export interface NowPlaying {
     album: string;
@@ -35,6 +35,8 @@ function is_now_playing(value: unknown): value is NowPlaying {
 }
 
 async function poll(): Promise<void> {
+    if (document.hidden) return;
+
     try {
         const response = await fetch(ENDPOINT);
 
@@ -58,11 +60,13 @@ watch(subscribers, (count) => {
 
         poll();
         timer.value = setInterval(poll, POLL_INTERVAL_MS);
+        document.addEventListener('visibilitychange', poll);
     } else {
         if (!timer.value) return;
 
         clearInterval(timer.value);
         timer.value = null;
+        document.removeEventListener('visibilitychange', poll);
     }
 });
 

@@ -1,0 +1,104 @@
+@font-face {
+    font-display: swap;
+    font-family: 'KoHo';
+    font-style: normal;
+    font-weight: 500;
+    src: url('./fonts/koho-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'KoHo';
+    font-style: normal;
+    font-weight: 600;
+    src: url('./fonts/koho-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Marcellus';
+    font-style: normal;
+    font-weight: 400;
+    src: url('./fonts/marcellus.woff2') format('woff2');
+}
+
+:root {
+    --cream: #fff4dc;
+    --deep: #092b2b;
+    --face: 'KoHo', 'Trebuchet MS', 'Segoe UI', sans-serif;
+    --face-weight: 500;
+    --gold: #ffc963;
+    --high: 'Marcellus', 'Palatino Linotype', Palatino, Georgia, serif;
+    --high-weight: 400;
+    --mist: rgb(232 242 226 / 80%);
+    --sage: #dbe8d6;
+    --shade: rgb(9 43 43 / 79%);
+    --side: clamp(0.7rem, 1.7vmin, 1.5rem);
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+html {
+    overscroll-behavior: none;
+}
+
+body {
+    background: var(--deep);
+    color: var(--cream);
+    font-family: var(--face);
+    font-synthesis: none;
+    font-weight: var(--face-weight);
+    min-height: 100vh;
+}
+
+noscript p {
+    font-size: 1.4rem;
+    line-height: 1.5;
+    margin: 18vh auto;
+    max-width: 34rem;
+    padding: 0 1.5rem;
+}
+
+button {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.plate {
+    border: solid transparent;
+    border-image: url('./narrator/plate.png') 6 8 fill;
+    border-width: calc(6 * var(--pixel)) calc(8 * var(--pixel));
+    font-size: clamp(1.05rem, 1.15vw, 1.25rem);
+    font-weight: 600;
+    line-height: calc(1.15em - 4 * var(--pixel));
+    padding: 0 calc(3 * var(--pixel)) 1px;
+    white-space: nowrap;
+}
+
+.spoken {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+
+:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--cream);
+    outline-offset: 5px;
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --mist: var(--sage);
+    }
+}

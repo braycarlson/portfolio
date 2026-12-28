@@ -1,8 +1,8 @@
-import plugin_vue from "eslint-plugin-vue"
-import plugin_typescript from "typescript-eslint"
-import parser_vue from "vue-eslint-parser"
+import plugin_vue from "eslint-plugin-vue";
+import plugin_typescript from "typescript-eslint";
+import parser_vue from "vue-eslint-parser";
 
-export default [
+export default Object.freeze([
     {
         ignores: [
             "dist/**",
@@ -17,23 +17,25 @@ export default [
 
     {
         files: ["src/**/*.vue"],
-        languageOptions: {
+        "languageOptions": {
             parser: parser_vue,
-            parserOptions: {
+            "parserOptions": {
                 parser: plugin_typescript.parser,
-                sourceType: "module",
+                "sourceType": "module",
             },
         },
     },
 
     {
-        files: ["src/**/*.{ts,vue}"],
+        files: ["*.ts", "src/**/*.{ts,vue}"],
         rules: {
             "@typescript-eslint/no-explicit-any": "warn",
             "@typescript-eslint/no-unused-vars": ["warn", {
-                argsIgnorePattern: "^_",
-                varsIgnorePattern: "^_",
+                "argsIgnorePattern": "^_",
+                "varsIgnorePattern": "^_",
             }],
+
+            "semi": ["error", "always"],
 
             "vue/component-api-style": ["error", ["script-setup"]],
             "vue/define-macros-order": ["error", {
@@ -44,7 +46,7 @@ export default [
             }],
 
             "vue/html-indent": ["error", 4],
-            "vue/script-indent": ["error", 4, { baseIndent: 0 }],
+            "vue/script-indent": ["error", 4, { "baseIndent": 0 }],
             "vue/max-attributes-per-line": ["error", {
                 singleline: { max: 3 },
                 multiline: { max: 1 },
@@ -79,4 +81,4 @@ export default [
             "vue/attributes-order": "off",
         },
     },
-]
+]);

@@ -2,19 +2,21 @@
     <div>
         <HeroSection @navigate="on_navigate" />
         <AboutSection @navigate_project="on_navigate_project" />
+        <PhilosophySection />
         <ProjectSection />
         <CtaBar />
     </div>
 </template>
 
 <script setup lang="ts">
+import { assert } from '@/assert';
 import CtaBar from '@/components/home/CtaBar.vue';
 import HeroSection from '@/components/home/HeroSection.vue';
+import PhilosophySection from '@/components/home/PhilosophySection.vue';
 import ProjectSection from '@/components/home/ProjectSection.vue';
 import AboutSection from '@/components/home/AboutSection.vue';
 import { use_project_highlight } from '@/composables/use_project_highlight';
 import { use_smooth_scroll } from '@/composables/use_smooth_scroll';
-import { assert } from '@/utils/assert';
 
 const HIGHLIGHT_DELAY_MS = 1300;
 

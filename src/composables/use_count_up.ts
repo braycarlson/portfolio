@@ -1,6 +1,6 @@
 import { isRef, onMounted, onUnmounted, ref, watch, type Ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 const FRAMES_MAX = 10_000;
 

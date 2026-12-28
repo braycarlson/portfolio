@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	art_width_min        = 80
 	token_expiry_buffer  = 60 * time.Second
 	error_body_bytes_max = 4096
 )
@@ -24,6 +25,13 @@ type token struct {
 	access  string
 	expires time.Time
 	mu      sync.Mutex
+	refresh string
+}
+
+type token_response struct {
+	Access_token  string `json:"access_token"`
+	Expires_in    int    `json:"expires_in"`
+	Refresh_token string `json:"refresh_token"`
 }
 
 type spotify_client struct {
@@ -82,14 +90,33 @@ func close_body(body io.Closer) {
 	}
 }
 
-func image_first(track *SpotifyTrack) string {
-	assert(track != nil, "image_first received no track")
+func image_fitting(track *SpotifyTrack) string {
+	assert(track != nil, "image_fitting received no track")
 
-	if len(track.Album.Images) > 0 {
-		return track.Album.Images[0].URL
+	if len(track.Album.Images) == 0 {
+		return ""
 	}
 
-	return ""
+	fitting := track.Album.Images[0]
+
+	for _, image := range track.Album.Images[1:] {
+		if is_better_fit(image, fitting) {
+			fitting = image
+		}
+	}
+
+	return fitting.URL
+}
+
+func is_better_fit(image SpotifyImage, fitting SpotifyImage) bool {
+	assert(image.Width >= 0, "is_better_fit received a negative width")
+	assert(fitting.Width >= 0, "is_better_fit received a negative width to beat")
+
+	if min(image.Width, fitting.Width) < art_width_min {
+		return image.Width > fitting.Width
+	}
+
+	return image.Width < fitting.Width
 }
 
 func new_spotify_client(cfg config) *spotify_client {
@@ -100,6 +127,7 @@ func new_spotify_client(cfg config) *spotify_client {
 		client: &http.Client{
 			Timeout: 10 * time.Second,
 		},
+		token: token{refresh: cfg.refresh_token},
 	}
 }
 
@@ -117,19 +145,30 @@ func status_error(name string, status int, body io.Reader) error {
 	return fmt.Errorf("%s returned %d: %s", name, status, string(raw))
 }
 
-func (s *spotify_client) invalidate_token() {
+func (s *spotify_client) invalidate_token(access string) {
+	assert(s != nil, "invalidate_token received no client")
+	assert(access != "", "invalidate_token received an empty access token")
+
 	s.token.mu.Lock()
+	defer s.token.mu.Unlock()
+
+	if s.token.access != access {
+		return
+	}
+
 	s.token.access = ""
 	s.token.expires = time.Time{}
-	s.token.mu.Unlock()
 }
 
 func (s *spotify_client) handle_now_playing(
 	writer http.ResponseWriter,
 	request *http.Request,
 ) {
+	assert(s != nil, "handle_now_playing received no client")
 	assert(writer != nil, "handle_now_playing received no writer")
 	assert(request != nil, "handle_now_playing received no request")
+
+	defer s.client.CloseIdleConnections()
 
 	ctx := request.Context()
 
@@ -179,6 +218,7 @@ func (s *spotify_client) handle_now_playing(
 func (s *spotify_client) access_token(
 	ctx context.Context,
 ) (string, error) {
+	assert(s != nil, "access_token received no client")
 	assert(ctx != nil, "access_token received no context")
 
 	s.token.mu.Lock()
@@ -190,13 +230,39 @@ func (s *spotify_client) access_token(
 		}
 	}
 
+	result, err := s.request_token(ctx, s.token.refresh)
+
+	if err != nil {
+		return "", err
+	}
+
+	s.token.access = result.Access_token
+	s.token.expires = time.Now().Round(0).Add(
+		time.Duration(result.Expires_in)*time.Second - token_expiry_buffer,
+	)
+
+	if result.Refresh_token != "" {
+		s.token.refresh = result.Refresh_token
+	}
+
+	return s.token.access, nil
+}
+
+func (s *spotify_client) request_token(
+	ctx context.Context,
+	refresh string,
+) (token_response, error) {
+	assert(s != nil, "request_token received no client")
+	assert(ctx != nil, "request_token received no context")
+	assert(refresh != "", "request_token received an empty refresh token")
+
 	credentials := base64.StdEncoding.EncodeToString(
 		[]byte(s.cfg.client_id + ":" + s.cfg.client_secret),
 	)
 
 	body := url.Values{}
 	body.Set("grant_type", "refresh_token")
-	body.Set("refresh_token", s.cfg.refresh_token)
+	body.Set("refresh_token", refresh)
 
 	request, err := http.NewRequestWithContext(
 		ctx,
@@ -206,7 +272,7 @@ func (s *spotify_client) access_token(
 	)
 
 	if err != nil {
-		return "", fmt.Errorf("building token request: %w", err)
+		return token_response{}, fmt.Errorf("building token request: %w", err)
 	}
 
 	request.Header.Set("Authorization", "Basic "+credentials)
@@ -215,34 +281,26 @@ func (s *spotify_client) access_token(
 	response, err := s.client.Do(request)
 
 	if err != nil {
-		return "", fmt.Errorf("executing token request: %w", err)
+		return token_response{}, fmt.Errorf("executing token request: %w", err)
 	}
 
 	defer close_body(response.Body)
 
 	if response.StatusCode != http.StatusOK {
-		return "", status_error("token request", response.StatusCode, response.Body)
+		return token_response{}, status_error("token request", response.StatusCode, response.Body)
 	}
 
-	var result struct {
-		Access_token string `json:"access_token"`
-		Expires_in   int    `json:"expires_in"`
-	}
+	var result token_response
 
 	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
-		return "", fmt.Errorf("decoding token response: %w", err)
+		return token_response{}, fmt.Errorf("decoding token response: %w", err)
 	}
 
 	if result.Access_token == "" {
-		return "", errors.New("token response carries no access token")
+		return token_response{}, errors.New("token response carries no access token")
 	}
 
-	s.token.access = result.Access_token
-	s.token.expires = time.Now().Add(
-		time.Duration(result.Expires_in)*time.Second - token_expiry_buffer,
-	)
-
-	return s.token.access, nil
+	return result, nil
 }
 
 func (s *spotify_client) spotify_get(
@@ -250,9 +308,54 @@ func (s *spotify_client) spotify_get(
 	access string,
 	endpoint string,
 ) (http.Response, error) {
+	assert(s != nil, "spotify_get received no client")
 	assert(ctx != nil, "spotify_get received no context")
 	assert(access != "", "spotify_get received an empty access token")
 	assert(strings.HasPrefix(endpoint, "https://"), "spotify_get received a bad endpoint")
+
+	response, err := s.spotify_get_once(ctx, access, endpoint)
+
+	if err != nil {
+		return http.Response{}, err
+	}
+
+	if response.StatusCode != http.StatusUnauthorized {
+		return response, nil
+	}
+
+	close_body(response.Body)
+	s.invalidate_token(access)
+
+	renewed, err := s.access_token(ctx)
+
+	if err != nil {
+		return http.Response{}, fmt.Errorf("renewing the token for %s: %w", endpoint, err)
+	}
+
+	response, err = s.spotify_get_once(ctx, renewed, endpoint)
+
+	if err != nil {
+		return http.Response{}, err
+	}
+
+	if response.StatusCode == http.StatusUnauthorized {
+		close_body(response.Body)
+		s.invalidate_token(renewed)
+		return http.Response{}, fmt.Errorf("spotify returned 401 for %s", endpoint)
+	}
+
+	return response, nil
+}
+
+func (s *spotify_client) spotify_get_once(
+	ctx context.Context,
+	access string,
+	endpoint string,
+) (http.Response, error) {
+	assert(s != nil, "spotify_get_once received no client")
+	assert(ctx != nil, "spotify_get_once received no context")
+	assert(access != "", "spotify_get_once received an empty access token")
+	assert(strings.HasPrefix(endpoint, "https://"), "spotify_get_once received a bad endpoint")
 
 	request, err := http.NewRequestWithContext(
 		ctx,
@@ -273,12 +376,6 @@ func (s *spotify_client) spotify_get(
 		return http.Response{}, fmt.Errorf("executing request for %s: %w", endpoint, err)
 	}
 
-	if response.StatusCode == http.StatusUnauthorized {
-		close_body(response.Body)
-		s.invalidate_token()
-		return http.Response{}, fmt.Errorf("spotify returned 401 for %s", endpoint)
-	}
-
 	return *response, nil
 }
 
@@ -286,6 +383,7 @@ func (s *spotify_client) currently_playing(
 	ctx context.Context,
 	access string,
 ) (NowPlayingResponse, error) {
+	assert(s != nil, "currently_playing received no client")
 	assert(ctx != nil, "currently_playing received no context")
 	assert(access != "", "currently_playing received an empty access token")
 
@@ -328,7 +426,7 @@ func (s *spotify_client) currently_playing(
 
 	return NowPlayingResponse{
 		Album:   data.Item.Album.Name,
-		Art:     image_first(&data.Item),
+		Art:     image_fitting(&data.Item),
 		Artist:  artist_first(&data.Item),
 		Playing: data.Is_playing,
 		Track:   data.Item.Name,
@@ -340,6 +438,7 @@ func (s *spotify_client) recently_played(
 	ctx context.Context,
 	access string,
 ) (NowPlayingResponse, error) {
+	assert(s != nil, "recently_played received no client")
 	assert(ctx != nil, "recently_played received no context")
 	assert(access != "", "recently_played received an empty access token")
 
@@ -377,7 +476,7 @@ func (s *spotify_client) recently_played(
 
 	return NowPlayingResponse{
 		Album:   track.Album.Name,
-		Art:     image_first(&track),
+		Art:     image_fitting(&track),
 		Artist:  artist_first(&track),
 		Playing: false,
 		Track:   track.Name,

@@ -1,44 +1,46 @@
 services:
-  api:
-    container_name: portfolio-api
-    build:
-      context: ./server
-      dockerfile: Dockerfile.dev
-    environment:
-      PORT: "8080"
-      SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID:-}"
-      SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET:-}"
-      SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN:-}"
-      CORS_ORIGIN: "http://localhost:5173"
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./server:/app
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/spotify/now-playing"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 5s
-    restart: unless-stopped
+    api:
+        container_name: portfolio-api
+        build:
+            context: ./server
+            dockerfile: Dockerfile.dev
+        environment:
+            PORT: "8080"
+            SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID:-}"
+            SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET:-}"
+            SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN:-}"
+            CORS_ORIGIN: "http://localhost:5173"
+        ports:
+            - "8080:8080"
+        volumes:
+            - ./server:/app
+        healthcheck:
+            test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/spotify/now-playing"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+            start_period: 5s
+        restart: unless-stopped
 
-  app:
-    container_name: portfolio-app
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    environment:
-      API_URL: "http://api:8080"
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./src:/app/src
-      - ./public:/app/public
-      - ./index.html:/app/index.html
-      - ./power-of-ten:/app/power-of-ten
-      - ./tigerstyle:/app/tigerstyle
-      - ./vite.config.ts:/app/vite.config.ts
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
+    app:
+        container_name: portfolio-app
+        build:
+            context: .
+            dockerfile: Dockerfile.dev
+        environment:
+            API_URL: "http://api:8080"
+        ports:
+            - "5173:5173"
+        volumes:
+            - ./src:/app/src
+            - ./public:/app/public
+            - ./index.html:/app/index.html
+            - ./power-of-ten:/app/power-of-ten
+            - ./testing:/app/testing
+            - ./tigerstyle:/app/tigerstyle
+            - ./static_site.ts:/app/static_site.ts
+            - ./vite.config.ts:/app/vite.config.ts
+        depends_on:
+            api:
+                condition: service_healthy
+        restart: unless-stopped

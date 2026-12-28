@@ -1,0 +1,23 @@
+{
+    "ends": [173723, 190097, 242799, 342228, 417724, 462905, 488698],
+    "table": {
+        "air": {"from": 0.28, "long": 23.1, "reel": 0},
+        "call-1": {"from": 0.252, "long": 0.516, "reel": 1},
+        "call-2": {"from": 0.832, "long": 0.766, "reel": 1},
+        "call-3": {"from": 1.662, "long": 0.566, "reel": 1},
+        "grind": {"from": 0.24, "long": 6.8779, "reel": 2},
+        "opening-1": {"from": 0.2482, "long": 6.816, "reel": 4},
+        "paw-snow-1": {"from": 3.5082, "long": 0.1841, "reel": 5},
+        "paw-snow-2": {"from": 3.7564, "long": 0.1841, "reel": 5},
+        "paw-snow-3": {"from": 4.0045, "long": 0.1841, "reel": 5},
+        "paw-snow-4": {"from": 4.2527, "long": 0.1841, "reel": 5},
+        "paw-snow-5": {"from": 4.5008, "long": 0.1841, "reel": 5},
+        "paw-snow-6": {"from": 4.749, "long": 0.1842, "reel": 5},
+        "room": {"from": 3.2771, "long": 0.736, "reel": 6},
+        "shimmer": {"from": 0.4579, "long": 8.6584, "reel": 3},
+        "stone-1": {"from": 0.0371, "long": 1.016, "reel": 6},
+        "stone-2": {"from": 1.1171, "long": 1.016, "reel": 6},
+        "stone-3": {"from": 2.1971, "long": 1.016, "reel": 6},
+        "trail-1": {"from": 0.0282, "long": 3.416, "reel": 5}
+    }
+}

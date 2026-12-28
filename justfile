@@ -13,7 +13,6 @@ check:
 
 [doc('Run the continuous integration pipeline')]
 ci:
-    docker compose exec app bun x oxfmt --check src/
     docker compose exec app bun run lint
     docker compose exec app bun run type-check
     docker compose exec app bun run test
@@ -69,13 +68,9 @@ fly-setup:
 fly-status:
     bash deploy.sh status
 
-[doc('Format the frontend source files')]
-fmt:
-    docker compose exec app bun run format
-
 [doc('Lint the frontend and the Go server with tigerstyle-lsp, and the frontend with eslint')]
 lint:
-    tigerstyle-lsp check server src --format concise
+    tigerstyle-lsp check --format concise
     docker compose exec app bun run lint
 
 [default]

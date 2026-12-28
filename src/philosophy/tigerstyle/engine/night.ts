@@ -1,0 +1,543 @@
+import { assert } from '@/assert';
+import { clamp } from '@/philosophy/engine/easing';
+import { Pace } from '@/philosophy/engine/pace';
+import {
+    add,
+    at,
+    length,
+    scale,
+    subtract,
+    VECTOR_ZERO,
+    type Pair,
+    type Vector,
+} from '@/philosophy/engine/vector';
+import { load_scene } from '../scenes';
+import { Gpu } from './gpu';
+import { Library } from './library';
+import { wait_for_frame } from './pace';
+import { link_programs } from './programs';
+import { Stage } from './stage';
+import { create_worker } from './unpacker';
+import { create_view, type Shot } from './view';
+import type { Cast } from './cast';
+import type { Stir } from './ribbon';
+import type { Moment } from '../sound/cue';
+import type { Load, Now, Picture, Scene } from './scene';
+
+const CHECK_LATER = 4;
+const CHECK_SECONDS = 2;
+const CHECK_SHARE = 0.7;
+const DRAW_BUDGET_MS = 13.2;
+const EXCESS_MAX = 1.1;
+const FADE_SECONDS = 0.45;
+const FRAME_SECONDS = 1 / 60;
+const FADE_FRAMES_MAX = FADE_SECONDS / FRAME_SECONDS * 4;
+const FRAME_SECONDS_MAX = 0.05;
+const FRAMES_MAX = 2 ** 40;
+const MEASURES = 8;
+const MEASURES_ROUGH = 3;
+const MEASURES_TURNS = 3;
+const MEASURE_MS_MAX = 100;
+const MEASURE_MS_MIN = 0.1;
+const PIXELS_MAX = 2560 * 1440;
+const PIXELS_SHARE_MIN = 0.4;
+const PIXELS_UNIT = 800 * 450;
+const SETTLE_SLICE_MS = 30;
+const SHARE_MIN = 0.36;
+const SMOKE_DEPTH = 2.6;
+const SPEED_MAX = 16;
+const STIR_STRENGTH = 0.34;
+
+export interface NightPlace {
+    readonly id: string;
+    readonly step: number;
+}
+
+type Listener = (moment: Moment) => void;
+
+const PLACE_NONE: NightPlace = Object.freeze({ id: '', step: 0 });
+
+export class Night {
+    public readonly still: boolean;
+    private readonly canvas: HTMLCanvasElement;
+    private readonly library: Library;
+    private readonly pace = new Pace(1);
+    private readonly stage: Stage;
+    private base_ms = 0;
+    private casts: readonly Cast[] = [];
+    private check_at = CHECK_SECONDS;
+    private fade = 0;
+    private last = 0;
+    private lean: Pair = [0, 0];
+    private listener: Listener | null = null;
+    private load_ms = 0;
+    private place = PLACE_NONE;
+    private playing = false;
+    private pointer: Vector | null = null;
+    private scene: Scene | null = null;
+    private share = 1;
+    private shown = '';
+    private since = 0;
+    private started = 0;
+    private trip_ms = Infinity;
+
+    constructor(canvas: HTMLCanvasElement, library: Library, stage: Stage, still: boolean) {
+        assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(library !== null, 'the night has no props');
+        assert(stage !== null, 'the night has no stage');
+        assert(typeof still === 'boolean', 'the page is still or it moves');
+
+        this.canvas = canvas;
+        this.library = library;
+        this.stage = stage;
+        this.still = still;
+        this.fit();
+    }
+
+    private get full(): Pair {
+        const wide = Math.max(1, this.canvas.clientWidth);
+        const tall = Math.max(1, this.canvas.clientHeight);
+        const density = Math.min(devicePixelRatio, 2, Math.sqrt(PIXELS_MAX / (wide * tall)));
+        assert(density > 0, 'the screen has no pixels');
+
+        return [wide * density, tall * density];
+    }
+
+    private get guess(): number {
+        const { base_ms, load_ms, pixels, scene } = this;
+        assert(Math.min(base_ms, load_ms) >= 0, 'a picture takes some time or none');
+        assert(scene !== null, 'there is no scene to draw');
+
+        return base_ms + load_ms * weigh(scene.start, pixels);
+    }
+
+    private get pixels(): number {
+        const { height, width } = this.canvas;
+        assert(Math.min(height, width) > 0, 'the picture has no size');
+
+        return height * width;
+    }
+
+    public static async open(
+        canvas: HTMLCanvasElement,
+        still: boolean,
+        id: string,
+    ): Promise<Night | null> {
+        assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(typeof still === 'boolean', 'the page is still or it moves');
+        assert(id.length > 0, 'the night begins with a scene');
+
+        const gpu = Gpu.open(canvas);
+
+        if (!gpu) return null;
+
+        const library = new Library(gpu, create_worker());
+        void Promise.allSettled([load_scene(id, library)]);
+
+        try {
+            const stage = new Stage(gpu, await link_programs(gpu));
+
+            return new Night(canvas, library, stage, still || gpu.software);
+        } catch (error) {
+            library.dispose();
+
+            throw error;
+        }
+    }
+
+    public dispose(): void {
+        this.library.dispose();
+        this.playing = false;
+    }
+
+    public fit(): void {
+        this.share = this.scene && this.load_ms > 0 ? this.find_share(this.scene.peak) : 1;
+        this.resize(this.share * this.pace.detail);
+
+        if (this.still) this.redraw();
+    }
+
+    public listen(listener: Listener): void {
+        assert(this.listener === null, 'somebody listens already');
+        assert(typeof listener === 'function', 'nobody listens');
+
+        this.listener = listener;
+    }
+
+    public async play(): Promise<void> {
+        assert(!this.playing, 'the night is already playing');
+
+        if (this.still) return;
+
+        this.playing = true;
+        this.last = await wait_for_frame();
+
+        for (let frame = 0; frame < FRAMES_MAX; frame += 1) {
+            const now = await wait_for_frame();
+
+            if (!this.playing) break;
+
+            this.tick(now);
+        }
+    }
+
+    public point(lean: Pair): void {
+        assert(Math.abs(lean[0]) <= 1, 'the pointer is off the page');
+
+        if (!this.still) this.lean = lean;
+    }
+
+    public async prepare(id: string): Promise<void> {
+        assert(id.length > 0, 'a scene has a name');
+
+        await load_scene(id, this.library);
+    }
+
+    public async replay(): Promise<void> {
+        const { place, scene } = this;
+
+        if (this.still) return;
+        if (scene === null) return;
+        if (this.shown !== place.id) return;
+
+        this.shown = '';
+        await this.darken();
+
+        if (this.place.id === place.id) this.enter(scene);
+    }
+
+    public async show(place: NightPlace): Promise<void> {
+        assert(place.id.length > 0, 'a scene has a name');
+        assert(place.step >= 0, 'the steps are counted from zero');
+
+        const moved = place.id !== this.place.id;
+        this.place = place;
+
+        if (!moved) {
+            this.since = 0;
+
+            if (this.still) await this.settle();
+
+            return;
+        }
+
+        const scene = await this.load(place.id);
+
+        if (this.place.id !== place.id) return;
+
+        if (!this.still) await this.darken();
+
+        if (this.place.id !== place.id) return;
+
+        this.enter(scene);
+
+        if (this.still) await this.settle();
+    }
+
+    private advance(spent: number): Picture {
+        assert(spent >= 0, 'time ran backwards');
+
+        this.since += spent;
+        this.started += spent;
+
+        const picture = this.read(spent);
+        this.stage.advance(picture, this.read_stir(picture.shot, spent));
+
+        return picture;
+    }
+
+    private check(picture: Picture): void {
+        assert(picture.casts.length > 0, 'there is nobody to draw');
+        assert(this.share <= 1, 'the picture is sharper than the screen');
+
+        if (this.started < this.check_at) return;
+
+        this.check_at *= CHECK_LATER;
+
+        if (this.share === 1) return;
+        if (this.pace.detail < 1) return;
+
+        const spent = this.time(picture, 1);
+
+        if (spent < this.guess * CHECK_SHARE) this.estimate(spent);
+    }
+
+    private async darken(): Promise<void> {
+        for (let frames = 0; frames < FADE_FRAMES_MAX; frames += 1) {
+            if (this.fade <= 0) break;
+
+            await wait_for_frame();
+        }
+    }
+
+    private enter(scene: Scene): void {
+        assert(scene.stills.length > 0, 'a scene has at least one step');
+        assert(scene.peak.pixels > 0, 'a scene without pixels is not drawn');
+
+        this.casts = [];
+        this.check_at = CHECK_SECONDS;
+        this.scene = scene;
+        this.shown = this.place.id;
+        this.since = 0;
+        this.started = 0;
+        this.pace.rest();
+        this.stage.clear();
+
+        if (this.still) return;
+
+        if (this.guess > 0) {
+            this.fit();
+        } else {
+            this.measure({ ...this.read(0), haze: 1 }, scene);
+        }
+    }
+
+    private estimate(spent: number): void {
+        assert(spent > 0, 'a picture takes time to draw');
+        assert(this.scene !== null, 'there is no scene to draw');
+
+        this.base_ms = 0;
+        this.load_ms = spent / weigh(this.scene.start, this.pixels);
+        this.fit();
+    }
+
+    private find_share({ fixed, pixels }: Load): number {
+        assert(this.load_ms > 0, 'the computer was never timed');
+        assert(fixed >= 0, 'work of a fixed size takes some time or none');
+        assert(pixels > 0, 'a scene without pixels is not drawn');
+
+        const [wide, tall] = this.full;
+        const left = DRAW_BUDGET_MS - this.base_ms - this.load_ms * fixed;
+        const room = Math.max(DRAW_BUDGET_MS * PIXELS_SHARE_MIN, left);
+        const count = room / (this.load_ms * pixels) * PIXELS_UNIT;
+
+        return clamp(Math.sqrt(count / (wide * tall)), SHARE_MIN, 1);
+    }
+
+    private async load(id: string): Promise<Scene> {
+        assert(id.length > 0, 'a scene has a name');
+
+        try {
+            return await load_scene(id, this.library);
+        } catch (error) {
+            if (this.place.id === id) this.place = PLACE_NONE;
+
+            throw error;
+        }
+    }
+
+    private measure(picture: Picture, { start }: Scene): void {
+        assert(picture.casts.length > 0, 'there is nobody to draw');
+        assert(start.pixels > 0, 'a scene without pixels is not drawn');
+        assert(this.guess === 0, 'the computer was timed before');
+
+        this.estimate(this.time(picture, MEASURES_ROUGH));
+
+        if (this.share === 1) return;
+
+        const slow = this.time(picture, MEASURES);
+        const more = weigh(start, this.pixels);
+        this.resize(SHARE_MIN);
+        const less = weigh(start, this.pixels);
+
+        if (less < more) {
+            const quick = this.time(picture, MEASURES);
+            this.load_ms = Math.max(0, slow - quick) / (more - less);
+            this.base_ms = Math.max(0, quick - this.load_ms * less);
+        }
+
+        this.fit();
+
+        for (let turn = 0; turn < MEASURES_TURNS; turn += 1) {
+            const spent = this.time(picture, MEASURES);
+            const excess = spent / this.guess;
+
+            if (Math.max(excess, 1 / excess) < EXCESS_MAX) {
+                this.load_ms *= excess;
+                this.fit();
+
+                return;
+            }
+
+            this.estimate(spent);
+        }
+    }
+
+    private read(spent: number): Picture {
+        assert(spent >= 0, 'time ran backwards');
+        assert(this.scene !== null, 'there is no scene to play');
+
+        const now: Now = {
+            aspect: this.canvas.width / this.canvas.height,
+            lean: this.lean,
+            since: this.since,
+            spent,
+            started: this.started,
+            step: Math.min(this.place.step, this.scene.stills.length - 1),
+        };
+
+        if (this.since <= spent) for (const cast of this.casts) cast.soften();
+
+        const picture = this.scene.play(now);
+        this.soften(picture, spent);
+
+        return picture;
+    }
+
+    private read_stir(shot: Shot, spent: number): Stir {
+        assert(shot.angle > 0, 'a shot has an angle');
+        assert(spent >= 0, 'time ran backwards');
+
+        const aspect = this.canvas.width / this.canvas.height;
+        const { ahead, eye, lens, right, up } = create_view(shot, aspect);
+        const across = (this.lean[0] * 2 - lens[2]) * lens[0];
+        const above = (this.lean[1] * 2 - lens[3]) * lens[1];
+        const way = add(ahead, add(scale(right, across), scale(up, above)));
+        const place = add(eye, scale(way, (SMOKE_DEPTH - eye[2]) / way[2]));
+        const path = this.pointer ? subtract(place, this.pointer) : VECTOR_ZERO;
+        const moved = scale(path, 1 / Math.max(spent, 0.001));
+        this.pointer = place;
+
+        return {
+            place,
+            strength: STIR_STRENGTH,
+            way: scale(moved, Math.min(1, SPEED_MAX / Math.max(length(moved), 0.001))),
+        };
+    }
+
+    private redraw(): void {
+        if (this.scene) this.stage.draw(this.read(0), this.fade);
+    }
+
+    private resize(share: number): void {
+        assert(share > 0, 'a picture has some size');
+        assert(share <= 1, 'the picture is not larger than the screen');
+
+        const [wide, tall] = this.full;
+        const scale = Math.max(SHARE_MIN, share);
+        this.canvas.width = Math.round(wide * scale);
+        this.canvas.height = Math.round(tall * scale);
+    }
+
+    private async settle(): Promise<void> {
+        const { place, scene } = this;
+
+        if (!scene) return;
+        if (this.shown !== place.id) return;
+
+        const seconds = at(scene.stills, place.step);
+        const steps = Math.ceil(seconds / FRAME_SECONDS_MAX);
+        let rested = performance.now();
+
+        for (let step = 0; step < steps; step += 1) {
+            if (performance.now() - rested > SETTLE_SLICE_MS) rested = await wait_for_frame();
+            if (this.place !== place) return;
+
+            this.advance(seconds / steps);
+        }
+
+        this.fade = 1;
+        this.redraw();
+    }
+
+    private soften({ casts }: Picture, spent: number): void {
+        assert(casts.length > 0, 'there is nobody to draw');
+        assert(spent >= 0, 'time ran backwards');
+
+        const opens = this.started <= spent;
+        this.casts = casts;
+
+        for (const cast of casts) {
+            if (opens) cast.clear();
+
+            cast.settle(spent);
+        }
+    }
+
+    private tell({ clock, time }: Picture, leaving: boolean): void {
+        assert(clock >= 0, 'a step has begun');
+        assert(time >= 0, 'time ran backwards');
+        assert(typeof leaving === 'boolean', 'the scene stays or it goes');
+
+        this.listener?.({
+            clock,
+            id: this.shown,
+            leaving,
+            since: this.since,
+            started: this.started,
+            step: this.place.step,
+            still: false,
+            world: time,
+        });
+    }
+
+    private tick(now: number): void {
+        assert(Number.isFinite(now), 'the time is not a number');
+
+        const stall = Math.max(0, now - this.last);
+        const spent = Math.min(stall / 1000, FRAME_SECONDS_MAX);
+        const leaving = this.shown !== this.place.id;
+        this.last = now;
+        this.fade = clamp(this.fade + (leaving ? -1 : 1) * spent / FADE_SECONDS, 0, 1);
+        this.watch_pace(stall);
+
+        if (!this.scene) return;
+
+        const picture = this.advance(spent);
+        this.check(picture);
+        this.stage.draw(picture, this.fade);
+        this.tell(picture, leaving);
+    }
+
+    private time(picture: Picture, rounds: number): number {
+        assert(picture.casts.length > 0, 'there is nobody to draw');
+        assert(rounds > 0, 'nothing is measured');
+
+        let began = Infinity;
+        let least = Infinity;
+        this.stage.finish();
+        this.time_trip();
+
+        for (let count = 0; count < rounds; count += 1) {
+            const from = performance.now();
+
+            if (from - began > MEASURE_MS_MAX) break;
+
+            this.stage.draw(picture, this.fade);
+            this.stage.finish();
+
+            const until = performance.now();
+            began = Math.min(began, until);
+            least = Math.min(least, until - from);
+            this.time_trip();
+        }
+
+        assert(least < Infinity, 'nothing was measured');
+
+        return Math.max(MEASURE_MS_MIN, least - this.trip_ms);
+    }
+
+    private time_trip(): void {
+        const from = performance.now();
+        this.stage.finish();
+        this.trip_ms = Math.min(this.trip_ms, performance.now() - from);
+    }
+
+    private watch_pace(stall: number): void {
+        assert(stall >= 0, 'time ran backwards');
+        assert(this.playing, 'a still picture has no pace');
+
+        const { detail } = this.pace;
+        this.pace.note(Math.max(stall, 1000 * FRAME_SECONDS));
+
+        if (this.pace.detail !== detail) this.fit();
+    }
+}
+
+function weigh({ fixed, pixels }: Load, count: number): number {
+    assert(fixed >= 0, 'work of a fixed size takes some time or none');
+    assert(pixels > 0, 'a scene without pixels is not drawn');
+    assert(count > 0, 'the picture has no size');
+
+    return fixed + pixels * count / PIXELS_UNIT;
+}

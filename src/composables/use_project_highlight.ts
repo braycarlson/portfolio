@@ -1,5 +1,5 @@
 import { readonly, ref, shallowRef } from 'vue';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 const HIGHLIGHT_DURATION_MS = 2000;
 

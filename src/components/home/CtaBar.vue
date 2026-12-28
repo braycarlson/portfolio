@@ -95,16 +95,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useMounted } from '@vueuse/core';
+import { assert } from '@/assert';
 import IconEmail from '@/components/shared/icons/IconEmail.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
 import IconLinkedIn from '@/components/shared/icons/IconLinkedIn.vue';
 import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
-import { assert } from '@/utils/assert';
 
 const { element, visible } = use_scroll_reveal();
 
+const mounted = useMounted();
 const parts = ['braycarlson', 'hotmail', 'com'];
-const email = computed(() => `${parts[0]}@${parts[1]}.${parts[2]}`);
+const email = computed(() => mounted.value ? `${parts[0]}@${parts[1]}.${parts[2]}` : '');
 const mailto = computed(() => `mailto:${email.value}`);
 
 function open_mail(): void {
@@ -180,6 +182,7 @@ function open_mail(): void {
 }
 
 .cta-link-handle {
+    min-height: 1lh;
     font-size: 14px;
     font-weight: 500;
     color: #f5f5f7;

@@ -1,0 +1,136 @@
+:root {
+    color-scheme: dark;
+    --ink: #05080c;
+    --paper: rgb(238, 243, 248);
+    --quiet: rgba(238, 243, 248, 0.76);
+    --mute: rgba(238, 243, 248, 0.4);
+    --mute-sky: rgba(238, 243, 248, 0.5);
+    --column: clamp(24rem, 40vw, 44rem);
+    --side: clamp(1.5rem, 4vw, 4rem);
+    --foot: clamp(0.75rem, 3vh, 1.75rem);
+    --head: clamp(1.25rem, 5vh, 3.25rem);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: clamp(1rem, 0.6vw + 0.7vh, 1.75rem);
+}
+
+html,
+body,
+#app {
+    height: 100%;
+    margin: 0;
+    background: var(--ink);
+    color: var(--paper);
+}
+
+body {
+    font: 370 1.1875rem/1.4 Newsreader, Georgia, serif;
+    overflow: hidden;
+    touch-action: pinch-zoom;
+}
+
+h1,
+h2,
+p,
+ol {
+    margin: 0;
+    padding: 0;
+}
+
+ol {
+    list-style: none;
+}
+
+h1,
+h2 {
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.022em;
+}
+
+a {
+    color: inherit;
+}
+
+noscript p {
+    font-size: 1.4rem;
+    line-height: 1.5;
+    margin: 18vh auto;
+    max-width: 34rem;
+    padding: 0 1.5rem;
+}
+
+button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
+
+.label {
+    color: var(--paper);
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-shadow: 0 0 0.75em var(--ink);
+}
+
+::selection {
+    background: rgba(238, 243, 248, 0.22);
+}
+
+:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: 3px;
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    :root {
+        --column: 100%;
+    }
+}
+
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
+    :root {
+        --column: clamp(17rem, 44vw, 24rem);
+    }
+}
+
+@media (max-width: 40rem) {
+    body {
+        font-size: 1.0625rem;
+    }
+
+    .label {
+        font-size: 1rem;
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --quiet: var(--paper);
+        --mute: var(--paper);
+        --mute-sky: var(--paper);
+    }
+}

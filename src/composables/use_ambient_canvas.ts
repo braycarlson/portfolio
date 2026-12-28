@@ -1,69 +1,31 @@
-import { isRef, onMounted, onUnmounted, type Ref } from 'vue';
+import { isRef, onMounted, onUnmounted, readonly, ref, type Ref } from 'vue';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
+import ambient_fragment from '@/assets/shaders/ambient.frag.glsl?raw';
+import ambient_vertex from '@/assets/shaders/ambient.vert.glsl?raw';
 
-const VERTEX_SOURCE = `
-    attribute vec2 a_pos;
-    varying vec2 v_uv;
+const CONTEXT_ATTRIBUTES: Readonly<WebGLContextAttributes> = Object.freeze({
+    alpha: false,
+    antialias: false,
+    depth: false,
+    'powerPreference': 'low-power',
+    stencil: false,
+});
 
-    void main() {
-        v_uv = a_pos * 0.5 + 0.5;
-        gl_Position = vec4(a_pos, 0.0, 1.0);
-    }
-`;
-
-const FRAGMENT_SOURCE = `
-    precision highp float;
-    varying vec2 v_uv;
-    uniform float u_time;
-    uniform vec2 u_res;
-
-    float hash(vec2 p) {
-        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-        p3 += dot(p3, p3.yzx + 33.33);
-        return fract((p3.x + p3.y) * p3.z);
-    }
-
-    void main() {
-        vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
-        float aspect = u_res.x / u_res.y;
-        vec3 col = vec3(0.065, 0.065, 0.072);
-
-        float t = u_time * 0.001;
-
-        float t1 = t * 6.283185 / 22.0;
-        vec2 c1 = vec2(0.65 + sin(t1) * 0.05, 0.7 + cos(t1) * 0.04);
-        float d1 = length((uv - c1) * vec2(aspect, 1.0));
-        col += vec3(0.2, 0.14, 0.3) * smoothstep(0.85, 0.0, d1) * 0.14;
-
-        float t2 = t * 6.283185 / 28.0;
-        vec2 c2 = vec2(0.25 + sin(t2) * 0.04, 0.2 + cos(t2) * 0.03);
-        float d2 = length((uv - c2) * vec2(aspect, 1.0));
-        col += vec3(0.14, 0.13, 0.25) * smoothstep(0.6, 0.0, d2) * 0.1;
-
-        float t3 = t * 6.283185 / 18.0;
-        vec2 c3 = vec2(0.5 + sin(t3) * 0.03, 0.45 + cos(t3) * 0.03);
-        float d3 = length((uv - c3) * vec2(aspect, 1.0));
-        col += vec3(0.16, 0.13, 0.2) * smoothstep(0.45, 0.0, d3) * 0.07;
-
-        float n = (
-            hash(gl_FragCoord.xy + fract(u_time))
-            + hash(gl_FragCoord.xy * 1.7 - fract(u_time * 0.5))
-            - 1.0
-        ) / 255.0;
-        col += n;
-
-        gl_FragColor = vec4(col, 1.0);
-    }
-`;
-
+const FRAME_INTERVAL_MS = 200;
+const PIXEL_RATIO_MAX = 1;
 const QUAD_VERTICES: readonly number[] = Object.freeze([-1, -1, 1, -1, -1, 1, 1, 1]);
 const QUAD_VERTEX_COUNT = 4;
 
 interface AmbientRenderer {
     context: WebGLRenderingContext;
-    program: WebGLProgram;
+    resolution_uniform: WebGLUniformLocation;
     time_uniform: WebGLUniformLocation;
+}
+
+interface FrameLoop {
+    start: () => void;
+    stop: () => void;
 }
 
 function compile_shader(
@@ -87,19 +49,44 @@ function compile_shader(
     return shader;
 }
 
+function create_loop(draw: (time: number) => void): FrameLoop {
+    assert(typeof draw === 'function', 'create_loop requires something to draw');
+
+    let animation_id = 0;
+    let timer_id = 0;
+
+    function render(time: number): void {
+        assert(time >= 0, 'render received a negative time');
+
+        draw(time);
+        timer_id = window.setTimeout(start, FRAME_INTERVAL_MS);
+    }
+
+    function start(): void {
+        animation_id = requestAnimationFrame(render);
+    }
+
+    function stop(): void {
+        cancelAnimationFrame(animation_id);
+        clearTimeout(timer_id);
+    }
+
+    return { start, stop };
+}
+
 function create_renderer(element: HTMLCanvasElement): AmbientRenderer | null {
     assert(element.isConnected, 'create_renderer requires a mounted canvas');
 
-    const context = element.getContext('webgl2') as WebGLRenderingContext
-        || element.getContext('webgl') as WebGLRenderingContext;
+    const context = element.getContext('webgl2', CONTEXT_ATTRIBUTES) as WebGLRenderingContext
+        || element.getContext('webgl', CONTEXT_ATTRIBUTES) as WebGLRenderingContext;
 
     if (!context) return null;
 
     const program = context.createProgram();
     if (!program) return null;
 
-    const vertex_shader = compile_shader(context, context.VERTEX_SHADER, VERTEX_SOURCE);
-    const fragment_shader = compile_shader(context, context.FRAGMENT_SHADER, FRAGMENT_SOURCE);
+    const vertex_shader = compile_shader(context, context.VERTEX_SHADER, ambient_vertex);
+    const fragment_shader = compile_shader(context, context.FRAGMENT_SHADER, ambient_fragment);
     if (!vertex_shader) return null;
     if (!fragment_shader) return null;
 
@@ -120,39 +107,42 @@ function create_renderer(element: HTMLCanvasElement): AmbientRenderer | null {
     context.enableVertexAttribArray(position);
     context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
 
+    const resolution_uniform = context.getUniformLocation(program, 'u_res');
     const time_uniform = context.getUniformLocation(program, 'u_time');
+    if (!resolution_uniform) return null;
     if (!time_uniform) return null;
 
-    return { context, program, time_uniform };
+    return { context, resolution_uniform, time_uniform };
 }
 
 function resize_canvas(renderer: AmbientRenderer, element: HTMLCanvasElement): void {
     assert(renderer.context.canvas === element, 'resize_canvas received another canvas');
 
-    const { context, program } = renderer;
-    const device_pixel_ratio = window.devicePixelRatio || 1;
+    const { context, resolution_uniform } = renderer;
+    const pixel_ratio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX);
+    const width = Math.round(element.clientWidth * pixel_ratio);
+    const height = Math.round(element.clientHeight * pixel_ratio);
 
-    element.width = Math.round(window.innerWidth * device_pixel_ratio);
-    element.height = Math.round(window.innerHeight * device_pixel_ratio);
+    if (element.width !== width) element.width = width;
+    if (element.height !== height) element.height = height;
 
-    context.viewport(0, 0, element.width, element.height);
-
-    const resolution_uniform = context.getUniformLocation(program, 'u_res');
-    if (!resolution_uniform) return;
-
-    context.uniform2f(resolution_uniform, element.width, element.height);
+    context.viewport(0, 0, width, height);
+    context.uniform2f(resolution_uniform, width, height);
 }
 
-export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): void {
+export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): {
+    drawn: Readonly<Ref<boolean>>;
+} {
     assert(isRef(canvas), 'use_ambient_canvas requires a ref to a canvas');
 
-    let animation_id = 0;
-    let renderer: AmbientRenderer | null = null;
-
+    const drawn = ref(false);
+    const loop = create_loop(draw);
     const reduced_motion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
-    function render(time: number): void {
-        assert(time >= 0, 'render received a negative time');
+    let renderer: AmbientRenderer | null = null;
+
+    function draw(time: number): void {
+        assert(time >= 0, 'draw received a negative time');
 
         if (!renderer) return;
 
@@ -160,8 +150,6 @@ export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): void 
 
         context.uniform1f(time_uniform, time);
         context.drawArrays(context.TRIANGLE_STRIP, 0, QUAD_VERTEX_COUNT);
-
-        animation_id = requestAnimationFrame(render);
     }
 
     function resize(): void {
@@ -170,6 +158,7 @@ export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): void 
         if (!renderer) return;
 
         resize_canvas(renderer, element);
+        draw(reduced_motion.value ? 0 : performance.now());
     }
 
     function initialize(): void {
@@ -180,23 +169,16 @@ export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): void 
         if (!renderer) return;
 
         resize();
+        drawn.value = true;
 
-        if (reduced_motion.value) {
-            const { context, time_uniform } = renderer;
-
-            context.uniform1f(time_uniform, 0);
-            context.drawArrays(context.TRIANGLE_STRIP, 0, QUAD_VERTEX_COUNT);
-            return;
-        }
-
-        animation_id = requestAnimationFrame(render);
+        if (!reduced_motion.value) loop.start();
     }
 
-    useEventListener(window, 'resize', resize);
+    useEventListener('resize', resize);
 
     useEventListener(canvas, 'webglcontextlost', (event: Event) => {
         event.preventDefault();
-        cancelAnimationFrame(animation_id);
+        loop.stop();
         renderer = null;
     });
 
@@ -209,6 +191,8 @@ export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): void 
     });
 
     onUnmounted(() => {
-        cancelAnimationFrame(animation_id);
+        loop.stop();
     });
+
+    return { drawn: readonly(drawn) };
 }

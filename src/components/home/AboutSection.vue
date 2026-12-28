@@ -145,6 +145,7 @@
                                     :src="track.art"
                                     :alt="track.album"
                                     class="about-sidebar-art"
+                                    loading="lazy"
                                 />
                                 <span class="about-sidebar-track-info">
                                     <span class="about-sidebar-track-name">{{ track.track }}</span>
@@ -161,8 +162,8 @@
 
 <script setup lang="ts">
 import CatName from '@/components/shared/CatName.vue';
-import mamas from '@/assets/images/mamas.jpg';
-import ellie from '@/assets/images/ellie.jpg';
+import mamas from '@/assets/images/mamas.avif';
+import ellie from '@/assets/images/ellie.avif';
 import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
 import { use_spotify } from '@/composables/use_spotify';
 

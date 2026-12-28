@@ -1,0 +1,11 @@
+{
+    "ends": [173901, 215831, 386234, 395793],
+    "table": {
+        "air": {"from": 0.28, "long": 23.1, "reel": 0},
+        "call-1": {"from": 0.252, "long": 1.666, "reel": 1},
+        "call-2": {"from": 1.982, "long": 2.816, "reel": 1},
+        "fire": {"from": 0.25, "long": 13.0, "reel": 2},
+        "room": {"from": 0.242, "long": 0.736, "reel": 3},
+        "sit-1": {"from": 4.862, "long": 0.816, "reel": 1}
+    }
+}

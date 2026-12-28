@@ -4,6 +4,8 @@
 .git
 .github
 .idea
+.plans
+.tigerstyle_cache
 .vscode
 
 node_modules

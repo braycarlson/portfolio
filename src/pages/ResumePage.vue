@@ -34,13 +34,13 @@
 </template>
 
 <script setup lang="ts">
+import { assert } from '@/assert';
 import EducationCard from '@/components/resume/EducationCard.vue';
 import ExperienceTimeline from '@/components/resume/ExperienceTimeline.vue';
 import PublicationList from '@/components/resume/PublicationList.vue';
 import SkillGrid from '@/components/resume/SkillGrid.vue';
 import IconDownload from '@/components/shared/icons/IconDownload.vue';
 import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
-import { assert } from '@/utils/assert';
 
 const { element, visible } = use_scroll_reveal();
 

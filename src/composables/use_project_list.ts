@@ -1,9 +1,9 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import type { Repo } from '@/types/github';
+import { assert } from '@/assert';
 import { use_github_repo } from '@/composables/use_github_repo';
 import { use_pagination } from '@/composables/use_pagination';
 import { HIDDEN, PINNED, SORT_ORDER } from '@/data/project';
-import { assert } from '@/utils/assert';
 
 const PAGE_SIZE = 6;
 const FEATURED_COUNT = 4;

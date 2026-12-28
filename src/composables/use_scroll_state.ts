@@ -13,7 +13,7 @@ function bind(): void {
     if (bound.value) return;
     bound.value = true;
 
-    useEventListener(window, 'scroll', () => {
+    useEventListener('scroll', () => {
         scroll_y.value = document.documentElement.scrollTop;
         document_height.value = document.documentElement.scrollHeight;
         client_height.value = document.documentElement.clientHeight;

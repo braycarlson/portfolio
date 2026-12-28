@@ -88,13 +88,13 @@
 import { computed } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import type { Repo } from '@/types/github';
+import { assert } from '@/assert';
 import BaseModal from '@/components/shared/BaseModal.vue';
 import IconArrowLeft from '@/components/shared/icons/IconArrowLeft.vue';
 import IconArrowRight from '@/components/shared/icons/IconArrowRight.vue';
 import IconGithub from '@/components/shared/icons/IconGithub.vue';
 import { lang_color } from '@/data/languages';
 import { PROJECT_META } from '@/data/project';
-import { format_date, format_size } from '@/utils/format';
 
 const props = defineProps<{
     has_prev: boolean;
@@ -113,7 +113,26 @@ const story = computed(() => {
     return PROJECT_META[props.repo.name]?.story || null;
 });
 
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+function format_date(iso: string): string {
+    assert(iso.length > 0, 'format_date received an empty string');
+
+    const date = new Date(iso);
+    assert(!isNaN(date.getTime()), `format_date received an invalid ISO string: ${iso}`);
+
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+    });
+}
+
+function format_size(kilobytes: number): string {
+    assert(kilobytes >= 0, `format_size received a negative value: ${kilobytes}`);
+
+    if (kilobytes < 1024) return kilobytes + ' KB';
+    return (kilobytes / 1024).toFixed(1) + ' MB';
+}
+
+useEventListener('keydown', (event: KeyboardEvent) => {
     if (!props.repo) return;
 
     if (event.key === 'ArrowLeft') {

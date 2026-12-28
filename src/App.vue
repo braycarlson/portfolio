@@ -1,8 +1,7 @@
 <template>
-    <LoadingOverlay />
     <ScrollProgress />
     <div class="ambient" aria-hidden="true">
-        <canvas ref="ambient" class="ambient-canvas" />
+        <canvas ref="ambient" class="ambient-canvas" :class="{ drawn }" />
     </div>
     <NavBar />
     <router-view v-slot="{ Component }">
@@ -19,14 +18,13 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import LoadingOverlay from '@/components/layout/LoadingOverlay.vue';
 import NavBar from '@/components/layout/NavBar.vue';
 import PageFooter from '@/components/layout/PageFooter.vue';
 import ScrollProgress from '@/components/layout/ScrollProgress.vue';
 import { use_ambient_canvas } from '@/composables/use_ambient_canvas';
 
 const ambient = ref<HTMLCanvasElement | null>(null);
-use_ambient_canvas(ambient);
+const { drawn } = use_ambient_canvas(ambient);
 
 function scroll_to_top(): void {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -46,6 +44,12 @@ function scroll_to_top(): void {
     position: absolute;
     inset: 0;
     width: 100%;
-    height: 100%;
+    height: 100lvh;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.ambient-canvas.drawn {
+    opacity: 1;
 }
 </style>

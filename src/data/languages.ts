@@ -1,4 +1,4 @@
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 const LANG_COLORS: Readonly<Record<string, string>> = Object.freeze({
     'C': '#555555',

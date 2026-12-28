@@ -5,8 +5,10 @@ import vue from "@vitejs/plugin-vue";
 import autoprefixer from "autoprefixer";
 import { defineConfig } from "vite";
 
+import { static_site } from "./static_site";
+
 export default defineConfig({
-    plugins: [vue()],
+    plugins: [vue({ features: { "optionsAPI": false } }), static_site()],
     css: {
         postcss: {
             plugins: [tailwindcss(), autoprefixer()],
@@ -18,11 +20,13 @@ export default defineConfig({
         },
     },
     build: {
-        rolldownOptions: {
+        "modulePreload": { polyfill: false },
+        "rolldownOptions": {
             input: {
                 portfolio: path.resolve(__dirname, "./index.html"),
-                powerOfTen: path.resolve(__dirname, "./power-of-ten/index.html"),
-                tigerStyle: path.resolve(__dirname, "./tigerstyle/index.html"),
+                power_of_ten: path.resolve(__dirname, "./power-of-ten/index.html"),
+                testing: path.resolve(__dirname, "./testing/index.html"),
+                tigerstyle: path.resolve(__dirname, "./tigerstyle/index.html"),
             },
         },
     },
@@ -32,11 +36,11 @@ export default defineConfig({
         proxy: {
             '/api': {
                 target: process.env.API_URL || 'http://localhost:8080',
-                changeOrigin: true,
+                "changeOrigin": true,
             },
         },
         watch: {
-            usePolling: true,
+            "usePolling": true,
         },
     },
 });

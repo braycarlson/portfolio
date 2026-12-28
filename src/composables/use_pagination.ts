@@ -1,5 +1,5 @@
 import { computed, isRef, ref, type ComputedRef, type Ref } from 'vue';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 export function use_pagination<T>(
     source: ComputedRef<T[]> | Ref<T[]>,

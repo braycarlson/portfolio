@@ -1,6 +1,6 @@
 import { ref, onMounted, onUnmounted, type Ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { assert } from '@/utils/assert';
+import { assert } from '@/assert';
 
 const MOBILE_BREAKPOINT = '(max-width: 768px)';
 
