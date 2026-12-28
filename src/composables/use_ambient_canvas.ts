@@ -74,11 +74,14 @@ function create_loop(draw: (time: number) => void): FrameLoop {
     return { start, stop };
 }
 
-function create_renderer(element: HTMLCanvasElement): AmbientRenderer | null {
+function create_renderer(element: HTMLCanvasElement, is_still: boolean): AmbientRenderer | null {
     assert(element.isConnected, 'create_renderer requires a mounted canvas');
+    assert(typeof is_still === 'boolean', 'create_renderer requires a kind of motion');
 
-    const context = element.getContext('webgl2', CONTEXT_ATTRIBUTES) as WebGLRenderingContext
-        || element.getContext('webgl', CONTEXT_ATTRIBUTES) as WebGLRenderingContext;
+    const attributes = { ...CONTEXT_ATTRIBUTES, 'preserveDrawingBuffer': is_still };
+
+    const context = element.getContext('webgl2', attributes) as WebGLRenderingContext
+        || element.getContext('webgl', attributes) as WebGLRenderingContext;
 
     if (!context) return null;
 
@@ -165,7 +168,7 @@ export function use_ambient_canvas(canvas: Ref<HTMLCanvasElement | null>): {
         const element = canvas.value;
         if (!element) return;
 
-        renderer = create_renderer(element);
+        renderer = create_renderer(element, reduced_motion.value);
         if (!renderer) return;
 
         resize();

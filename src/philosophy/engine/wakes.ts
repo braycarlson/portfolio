@@ -171,7 +171,7 @@ export class Wake {
 
         const { profile, reach, spread, swings } = this;
         const shown = 1 - smooth(LIFE_SECONDS - FADE_SECONDS, LIFE_SECONDS, this.clock);
-        const before = at(profile, 0);
+        const before = profile[0] ?? 0;
         this.surge = 0;
 
         for (let column = 0; column < COLUMNS; column += 1) {
@@ -196,7 +196,7 @@ export class Wake {
 
         this.surge *= 1 + LEAD_MAX + this.rough;
 
-        if (elapsed > 0) this.rise((at(profile, 0) - before) / elapsed);
+        if (elapsed > 0) this.rise(((profile[0] ?? 0) - before) / elapsed);
     }
 
     private swing(elapsed: number): void {

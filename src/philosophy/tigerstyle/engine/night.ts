@@ -127,7 +127,7 @@ export class Night {
         assert(typeof still === 'boolean', 'the page is still or it moves');
         assert(id.length > 0, 'the night begins with a scene');
 
-        const gpu = Gpu.open(canvas);
+        const gpu = Gpu.open(canvas, still);
 
         if (!gpu) return null;
 

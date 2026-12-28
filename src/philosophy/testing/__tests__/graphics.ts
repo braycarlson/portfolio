@@ -8,6 +8,7 @@ const FLAT: Size = Object.freeze({ height: 512, width: 1024 });
 const GAP = 64;
 const KIND_FLAT = 'TEXTURE_2D';
 const KIND_STACK = 'TEXTURE_2D_ARRAY';
+const LAYER_BLITTED = 0;
 const PAGE = 1024;
 const RELIEF = '-relief';
 const SHUT = 'u_shut';
@@ -30,12 +31,28 @@ export interface Graphics {
     readonly gl: WebGL2RenderingContext;
 }
 
+export interface FakeRow {
+    readonly level: number;
+    readonly name: string;
+    readonly row: number;
+}
+
 interface FakeArray {
     parts: number;
 }
 
 interface FakeBuffer {
-    readonly formats: Map<number, string>;
+    readonly held: Map<number, FakeHeld>;
+}
+
+interface FakeHeld {
+    readonly layer: number;
+    readonly level: number;
+    readonly texture: FakeTexture;
+}
+
+interface FakeImage extends ImageBitmap {
+    readonly name: string;
 }
 
 interface FakeProgram {
@@ -49,6 +66,9 @@ interface FakeShader {
 
 interface FakeTexture {
     format: string;
+    levels: number;
+    readonly pages: Map<string, FakePage>;
+    tall: number;
 }
 
 interface FakeUniform {
@@ -59,6 +79,9 @@ interface FakeUniform {
 interface FakeUniformPlace {
     readonly name: string;
 }
+
+type FakePage = (FakeRow | null)[];
+type Upload = readonly [number, number, number, number, number, number, FakeImage];
 
 export class FakeDevice {
     public readonly canvas: Size;
@@ -76,6 +99,7 @@ export class FakeDevice {
     private program: FakeProgram | null = null;
     private programs = 0;
     private shut = 0;
+    private source: FakeBuffer | null = null;
     private texture: FakeTexture | null = null;
 
     constructor(canvas: Size) {
@@ -94,8 +118,9 @@ export class FakeDevice {
 
     public bind_framebuffer(kind: number, buffer: FakeBuffer | null): void {
         assert(kind > 0, 'a picture is read or drawn');
-        assert(buffer?.formats.size !== Infinity, 'the picture never ends');
+        assert(buffer?.held.size !== Infinity, 'the picture never ends');
 
+        if (kind !== this.find_number('DRAW_FRAMEBUFFER')) this.source = buffer;
         if (kind !== this.find_number('READ_FRAMEBUFFER')) this.buffer = buffer;
     }
 
@@ -125,12 +150,38 @@ export class FakeDevice {
         this.blend = `${this.find_name(source)} ${this.find_name(target)}`;
     }
 
+    public blit_framebuffer(...box: readonly number[]): void {
+        assert(box.length === 10, 'a blit has two boxes, a mask, and a filter');
+
+        const seen = find_page(find_held(this.source));
+        const made = find_page({ ...find_held(this.buffer), layer: LAYER_BLITTED });
+        const [low, high, top, end] = [at(box, 1), at(box, 3), at(box, 5), at(box, 7)];
+        const by = (high - low) / (end - top);
+        assert(by === 1 || by === 2, 'a picture is copied whole or at half its size');
+
+        for (let row = 0; row < end - top; row += 1) {
+            made[top + row] = by === 1 ? at(seen, low + row) : merge_rows(seen, low + row * 2);
+        }
+    }
+
     public client_wait_sync(): number {
         return this.find_number('ALREADY_SIGNALED');
     }
 
+    public copy_tex_sub_image3d(...box: readonly number[]): void {
+        assert(box.length === 9, 'a copy has a size, a layer, and two corners');
+        assert(this.texture !== null, 'there is no texture to copy into');
+
+        const [level, top, layer] = [at(box, 1), at(box, 3), at(box, 4)];
+        const [low, tall] = [at(box, 6), at(box, 8)];
+        const seen = find_page(find_held(this.source));
+        const made = find_page({ layer, level, texture: this.texture });
+
+        for (let row = 0; row < tall; row += 1) made[top + row] = at(seen, low + row);
+    }
+
     public create_framebuffer(): FakeBuffer {
-        return { formats: new Map() };
+        return { held: new Map() };
     }
 
     public create_program(): FakeProgram {
@@ -144,7 +195,7 @@ export class FakeDevice {
     }
 
     public create_texture(): FakeTexture {
-        return { format: '' };
+        return { format: '', levels: 0, pages: new Map(), tall: 0 };
     }
 
     public create_vertex_array(): FakeArray {
@@ -211,19 +262,48 @@ export class FakeDevice {
         return value;
     }
 
-    public framebuffer_texture2d(kind: number, place: number, by: number, to: FakeTexture): void {
+    public framebuffer_texture2d(
+        kind: number,
+        place: number,
+        by: number,
+        texture: FakeTexture,
+        level: number,
+    ): void {
         assert(Math.min(kind, place) > 0, 'the texture hangs nowhere');
         assert(by > 0, 'a texture has a kind');
-        assert(to.format.length > 0, 'the texture has no format');
+        assert(texture.format.length > 0, 'the texture has no format');
+        assert(level < texture.levels, 'the texture has fewer sizes');
 
-        this.attach(kind, place, to);
+        this.attach(kind, place, { layer: 0, level, texture });
     }
 
-    public framebuffer_texture_layer(kind: number, place: number, to: FakeTexture): void {
+    public framebuffer_texture_layer(
+        kind: number,
+        place: number,
+        texture: FakeTexture,
+        level: number,
+        layer: number,
+    ): void {
         assert(Math.min(kind, place) > 0, 'the texture hangs nowhere');
-        assert(to.format.length > 0, 'the texture has no format');
+        assert(texture.format.length > 0, 'the texture has no format');
+        assert(level < texture.levels, 'the texture has fewer sizes');
+        assert(layer >= 0, 'the layers are counted from zero');
 
-        this.attach(kind, place, to);
+        this.attach(kind, place, { layer, level, texture });
+    }
+
+    public generate_mipmap(kind: number): void {
+        assert(this.find_name(kind) === KIND_FLAT, 'only a flat texture is made smaller');
+        assert(this.texture !== null, 'there is no texture to make smaller');
+
+        const { texture } = this;
+
+        for (let level = 1; level < texture.levels; level += 1) {
+            const seen = find_page({ layer: 0, level: level - 1, texture });
+            const made = find_page({ layer: 0, level, texture });
+
+            for (let row = 0; row < made.length; row += 1) made[row] = merge_rows(seen, row * 2);
+        }
     }
 
     public get_active_uniform(program: FakeProgram, index: number): FakeUniform {
@@ -277,18 +357,30 @@ export class FakeDevice {
         shader.source = source;
     }
 
-    public tex_storage2d(kind: number, levels: number, format: number): void {
-        assert(kind > 0, 'a texture has a kind');
-        assert(Math.min(levels, format) > 0, 'the texture is empty');
+    public tex_storage2d(...shape: readonly number[]): void {
+        assert(shape.length === 5, 'a flat texture has two sides');
+        assert(Math.min(...shape) > 0, 'the texture is empty');
 
-        this.store(kind, KIND_FLAT, format);
+        this.store(KIND_FLAT, shape);
     }
 
-    public tex_storage3d(kind: number, levels: number, format: number): void {
-        assert(kind > 0, 'a texture has a kind');
-        assert(Math.min(levels, format) > 0, 'the texture is empty');
+    public tex_storage3d(...shape: readonly number[]): void {
+        assert(shape.length === 6, 'a stack has two sides and a number of layers');
+        assert(Math.min(...shape) > 0, 'the texture is empty');
 
-        this.store(kind, KIND_STACK, format);
+        this.store(KIND_STACK, shape);
+    }
+
+    public tex_sub_image2d(...[, level, , top, , , { height, name }]: Upload): void {
+        assert(level === 0, 'only the largest version comes from a file');
+        assert(top === 0, 'a picture fills its texture from the first row');
+        assert(height > 0, 'the picture has no height');
+        assert(name.length > 0, 'a picture has a name');
+        assert(this.texture !== null, 'there is no texture to fill');
+
+        const made = find_page({ layer: 0, level, texture: this.texture });
+
+        for (let row = 0; row < height; row += 1) made[row] = { level, name, row };
     }
 
     public uniform1fv({ name }: FakeUniformPlace, values: Float32Array): void {
@@ -304,14 +396,13 @@ export class FakeDevice {
         this.program = program;
     }
 
-    private attach(kind: number, place: number, { format }: FakeTexture): void {
+    private attach(kind: number, place: number, held: FakeHeld): void {
         assert(Math.min(kind, place) > 0, 'the texture hangs nowhere');
-        assert(format.length > 0, 'the texture has no format');
+        assert(held.texture.format.length > 0, 'the texture has no format');
 
-        if (kind === this.find_number('READ_FRAMEBUFFER')) return;
-
-        assert(this.buffer !== null, 'the screen has no texture');
-        this.buffer.formats.set(place, format);
+        const buffer = kind === this.find_number('READ_FRAMEBUFFER') ? this.source : this.buffer;
+        assert(buffer !== null, 'the screen has no texture');
+        buffer.held.set(place, held);
     }
 
     private find_name(value: number): string {
@@ -354,7 +445,8 @@ export class FakeDevice {
         assert(this.program !== null, 'nobody chose a program');
         assert(!this.is_lost, 'the drawing context is lost');
 
-        const formats = this.buffer ? [...this.buffer.formats.values()].sort() : ['the screen'];
+        const held = this.buffer ? [...this.buffer.held.values()] : null;
+        const formats = held?.map(({ texture }) => texture.format).sort() ?? ['the screen'];
         const blend = this.is_on('BLEND') ? `${this.equation} ${this.blend}` : 'covering';
         const depth = this.is_on('DEPTH_TEST') ? this.depth : 'any depth';
         const parts = this.array?.parts ?? 0;
@@ -374,16 +466,17 @@ export class FakeDevice {
         ].join(', '));
     }
 
-    private store(kind: number, wanted: string, format: number): void {
+    private store(wanted: string, shape: readonly number[]): void {
         assert(this.texture !== null, 'there is no texture to store');
-        assert(kind > 0, 'a texture has a kind');
         assert(wanted.length > 0, 'a kind has a name');
-        assert(format > 0, 'a texture has a format');
+        assert(shape.length > 4, 'the texture has no height');
 
-        const name = this.find_name(kind);
+        const name = this.find_name(at(shape, 0));
         assert(name === wanted, `a ${name} is stored in another way`);
 
-        this.texture.format = this.find_name(format);
+        this.texture.format = this.find_name(at(shape, 2));
+        this.texture.levels = at(shape, 1);
+        this.texture.tall = at(shape, 4);
     }
 }
 
@@ -393,7 +486,9 @@ export async function draw_image(name: string): Promise<ImageBitmap> {
     const { height, width } = find_size(name);
     assert(height > 0, 'the picture has no height');
 
-    return { close: ignore, height, width };
+    const image: FakeImage = { close: ignore, height, name, width };
+
+    return image;
 }
 
 export function open_graphics(size: Size): Graphics {
@@ -418,6 +513,43 @@ export function open_graphics(size: Size): Graphics {
     return { canvas: canvas as unknown as HTMLCanvasElement, device, gl };
 }
 
+export function read_page(
+    texture: WebGLTexture,
+    layer: number,
+    level: number,
+): readonly (FakeRow | null)[] {
+    assert(texture !== null, 'there is no texture to read');
+    assert(layer >= 0, 'the layers are counted from zero');
+    assert(level >= 0, 'the sizes are counted from zero');
+
+    return find_page({ layer, level, texture: texture as unknown as FakeTexture });
+}
+
+function find_held(buffer: FakeBuffer | null): FakeHeld {
+    assert(buffer !== null, 'nothing is copied from the screen or to it');
+
+    const held = [...buffer.held.values()];
+    assert(held.length === 1, 'only a picture without a depth is copied');
+
+    return at(held, 0);
+}
+
+function find_page({ layer, level, texture }: FakeHeld): FakePage {
+    assert(layer >= 0, 'the layers are counted from zero');
+    assert(level < texture.levels, 'the texture has fewer sizes');
+    assert(texture.tall > 0, 'the texture has no height');
+
+    const name = `${layer} ${level}`;
+    const known = texture.pages.get(name);
+
+    if (known) return known;
+
+    const page = Array.from({ length: Math.max(1, texture.tall >> level) }, () => null);
+    texture.pages.set(name, page);
+
+    return page;
+}
+
 function find_size(name: string): Size {
     assert(name.length > 0, 'a picture has a name');
 
@@ -438,6 +570,20 @@ function is_capital(letter: string): boolean {
     assert(letter.length > 0, 'there is no letter');
 
     return CAPITALS.includes(letter);
+}
+
+function merge_rows(page: FakePage, row: number): FakeRow | null {
+    assert(page.length > 0, 'the page has no rows');
+    assert(row >= 0, 'the rows are counted from zero');
+    assert(row % 2 === 0, 'a smaller row begins between two others');
+
+    const [upper, lower] = [page[row], page[row + 1]];
+
+    if (!upper) return null;
+    if (upper.name !== lower?.name) return null;
+    if (upper.row % 2 !== 0) return null;
+
+    return { level: upper.level + 1, name: upper.name, row: upper.row / 2 };
 }
 
 function read_name(device: FakeDevice, name: string | symbol): unknown {

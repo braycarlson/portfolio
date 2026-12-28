@@ -94,14 +94,16 @@ export class Gpu {
         gl.getExtension('OES_texture_float_linear');
     }
 
-    public static open(canvas: HTMLCanvasElement): Gpu | null {
+    public static open(canvas: HTMLCanvasElement, still: boolean): Gpu | null {
         assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(typeof still === 'boolean', 'the pictures move or they do not');
 
         const gl = canvas.getContext('webgl2', {
             alpha: false,
             antialias: false,
             depth: false,
             'powerPreference': 'high-performance',
+            'preserveDrawingBuffer': still,
             stencil: false,
         });
 

@@ -305,6 +305,7 @@ export class Gpu {
             antialias: false,
             depth: false,
             'powerPreference': 'high-performance',
+            'preserveDrawingBuffer': true,
             stencil: false,
         });
 

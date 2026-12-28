@@ -66,8 +66,6 @@ export interface TextureLook {
     readonly smooth: boolean;
 }
 
-type Box = readonly [number, number, number, number];
-
 interface Slot {
     readonly name: string;
     readonly place: WebGLUniformLocation;
@@ -95,14 +93,16 @@ export class Gpu {
         this.linked = parallel?.COMPLETION_STATUS_KHR ?? null;
     }
 
-    public static open(canvas: HTMLCanvasElement): Gpu | null {
+    public static open(canvas: HTMLCanvasElement, still: boolean): Gpu | null {
         assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(typeof still === 'boolean', 'the pictures move or they do not');
 
         const gl = canvas.getContext('webgl2', {
             alpha: false,
             antialias: false,
             depth: false,
             'powerPreference': 'high-performance',
+            'preserveDrawingBuffer': still,
             stencil: false,
         });
 
@@ -296,11 +296,9 @@ export class Gpu {
         assert(top >= 0, 'the rows are counted from zero');
         assert(image.width > 0, 'the image is empty');
 
-        const { gl } = this;
-        const flat = { levels: 1, repeats: false, smooth: true };
-        const sheet = this.create_texture(image, texture.format, flat);
-        this.uploads += 1;
-        gl.texSubImage2D(sheet.kind, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        const { format, levels } = texture;
+        const sheet = this.create_texture(image, format, { levels, repeats: false, smooth: true });
+        this.fill_texture(sheet, image);
         this.copy_sheet(sheet, image, texture, { layer, top });
         this.drop_texture(sheet);
     }
@@ -459,16 +457,6 @@ export class Gpu {
         return shader;
     }
 
-    private copy_pixels(from: Box, to: Box): void {
-        assert(from[3] > from[1], 'there is nothing to copy');
-        assert(to[3] > to[1], 'there is no place for the copy');
-
-        const { gl } = this;
-        const is_alike = from[2] === to[2];
-        const filter = is_alike ? gl.NEAREST : gl.LINEAR;
-        gl.blitFramebuffer(...from, ...to, gl.COLOR_BUFFER_BIT, filter);
-    }
-
     private copy_sheet(sheet: Texture, size: Size, layers: Layers, { layer, top }: Spot): void {
         assert(sheet.handle !== null, 'there is no sheet to copy');
         assert(size.height > 0, 'the sheet has no height');
@@ -477,33 +465,25 @@ export class Gpu {
         assert(top >= 0, 'the rows are counted from zero');
 
         const { gl } = this;
-        const { handle, levels } = layers;
-        const [source, target] = [gl.createFramebuffer(), gl.createFramebuffer()];
-        const [low, wide] = [top + size.height, size.width];
-        const [least, place] = [2 ** (levels - 1), gl.COLOR_ATTACHMENT0];
+        const { height, width } = size;
+        const { kind, levels } = layers;
+        const least = 2 ** (levels - 1);
+        const [place, source] = [gl.COLOR_ATTACHMENT0, gl.createFramebuffer()];
         assert(top % least === 0, 'the smaller versions begin between two rows');
-        assert(low % least === 0, 'the smaller versions end between two rows');
+        assert(height % least === 0, 'the smaller versions end between two rows');
 
+        this.bind_spare(layers);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
-        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
-        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, place, sheet.kind, sheet.handle, 0);
-        gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, place, handle, 0, layer);
-        this.copy_pixels([0, 0, wide, size.height], [0, top, wide, low]);
 
-        for (let level = 1; level < levels; level += 1) {
-            const [from, to] = [2 ** (level - 1), 2 ** level];
-            gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, place, handle, level - 1, layer);
-            gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, place, handle, level, layer);
-
-            this.copy_pixels(
-                [0, top / from, wide / from, low / from],
-                [0, top / to, wide / to, low / to],
-            );
+        for (let level = 0; level < levels; level += 1) {
+            const by = 2 ** level;
+            const [tall, wide] = [height / by, width / by];
+            gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, place, sheet.kind, sheet.handle, level);
+            gl.copyTexSubImage3D(kind, level, 0, top / by, layer, 0, 0, wide, tall);
         }
 
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
         gl.deleteFramebuffer(source);
-        gl.deleteFramebuffer(target);
     }
 
     private read_slots(handle: WebGLProgram): readonly Slot[] {
@@ -585,18 +565,21 @@ export class Gpu {
         gl.texParameteri(kind, gl.TEXTURE_WRAP_T, wrap);
     }
 
-    private wipe_layers({ handle, kind }: Texture, count: number): void {
+    private wipe_layers({ handle, kind, levels }: Layers, count: number): void {
         assert(handle !== null, 'there is no texture to wipe');
         assert(kind === this.gl.TEXTURE_2D_ARRAY, 'only a stack has layers');
+        assert(levels > 0, 'a layer has at least one level');
         assert(count > 0, 'there is at least one layer');
 
         const { gl } = this;
-        const buffer = gl.createFramebuffer();
+        const [buffer, place] = [gl.createFramebuffer(), gl.COLOR_ATTACHMENT0];
         gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 
-        for (let layer = 0; layer < count; layer += 1) {
-            gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, handle, 0, layer);
-            gl.clear(gl.COLOR_BUFFER_BIT);
+        for (let level = 0; level < levels; level += 1) {
+            for (let layer = 0; layer < count; layer += 1) {
+                gl.framebufferTextureLayer(gl.FRAMEBUFFER, place, handle, level, layer);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+            }
         }
 
         gl.deleteFramebuffer(buffer);

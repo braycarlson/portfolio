@@ -126,7 +126,7 @@ export class Watch {
 
         const { loader, need, still } = opening;
 
-        const gpu = Gpu.open(canvas);
+        const gpu = Gpu.open(canvas, still);
 
         if (!gpu) return null;
 
