@@ -10,7 +10,7 @@ const RATE_SHARE_MAX = 0.2;
 const REFRESHES_KEPT = 240;
 
 function find_middle(gaps: readonly number[]): number {
-    assert(gaps.length > 0, 'there is no gap to measure');
+    assert(gaps.length > 0, 'the list of frame gaps is empty');
 
     const sorted = [...gaps].sort((left, right) => left - right);
 
@@ -25,14 +25,14 @@ export class FrameClock {
     private refreshes = 0;
 
     constructor(now: number) {
-        assert(Number.isFinite(now), 'the clock starts at some time');
+        assert(Number.isFinite(now), 'the start time is not finite');
 
         this.even = now;
         this.last = now;
     }
 
     private measure(gap: number): void {
-        assert(gap >= 0, 'time ran backwards');
+        assert(gap >= 0, 'the frame gap is negative');
 
         this.gaps = [...this.gaps, gap].slice(-GAPS_KEPT);
         const middle = find_middle(this.gaps);
@@ -44,7 +44,7 @@ export class FrameClock {
     }
 
     public advance(now: number): number {
-        assert(Number.isFinite(now), 'the clock shows no time');
+        assert(Number.isFinite(now), 'the current time is not finite');
 
         const gap = Math.max(0, now - this.last);
         const since = Math.max(0, now - this.even);
@@ -58,7 +58,7 @@ export class FrameClock {
         const close = Math.abs(error) <= Math.min(ERROR_MAX, ERROR_SHARE_MAX * interval);
         const steady = interval >= INTERVAL_MIN ? close : false;
         const elapsed = steady ? count * interval + PHASE_GAIN * error : since;
-        assert(elapsed >= 0, 'even time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
         this.even += elapsed;
 
         if (steady) {

@@ -58,9 +58,9 @@ function create_booth(): Booth {
 }
 
 function create_moment(time: number, id: string, step: number): Moment {
-    assert(time >= 0, 'time ran backwards');
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(time >= 0, 'the time is negative');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     return {
         clock: time,
@@ -75,13 +75,13 @@ function create_moment(time: number, id: string, step: number): Moment {
 }
 
 function find_newest({ contexts }: Booth): FakeContext {
-    assert(contexts.length > 0, 'there is no sound');
+    assert(contexts.length > 0, 'the list of audio contexts is empty');
 
     return at(contexts, contexts.length - 1);
 }
 
 function list_names({ contexts }: Booth): readonly string[] {
-    assert(contexts.length > 0, 'there is no sound');
+    assert(contexts.length > 0, 'the list of audio contexts is empty');
 
     return at(contexts, 0).sung.map(({ source }) => {
         const found = Object.entries(table).find(([, { from, long }]) => (
@@ -93,9 +93,9 @@ function list_names({ contexts }: Booth): readonly string[] {
 }
 
 function play(booth: Booth, id = FIRST, step = 0): void {
-    assert(booth.speaker !== null, 'nobody plays');
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(booth.speaker !== null, 'the speaker is null');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     const context = find_newest(booth);
 
@@ -106,7 +106,7 @@ function play(booth: Booth, id = FIRST, step = 0): void {
 }
 
 async function ring(booth: Booth): Promise<readonly number[]> {
-    assert(booth.alarms !== null, 'nobody waits');
+    assert(booth.alarms !== null, 'the list of timers is null');
 
     const context = find_newest(booth);
     const due = booth.alarms.splice(0);
@@ -122,7 +122,7 @@ async function ring(booth: Booth): Promise<readonly number[]> {
 }
 
 async function settle({ prepare }: Booth): Promise<void> {
-    assert(prepare.mock.calls.length > 0, 'nothing is loaded');
+    assert(prepare.mock.calls.length > 0, 'the list of prepare calls is empty');
 
     for (let turn = 0; turn < TURNS; turn += 1) {
         await Promise.allSettled(prepare.mock.results.map(({ value }) => value));
@@ -131,8 +131,8 @@ async function settle({ prepare }: Booth): Promise<void> {
 
 afterEach(() => { mock.restore(); });
 
-describe('the switch', () => {
-    test('starts the page again, sets the needle down, and then the music', async () => {
+describe('the sound switch', () => {
+    test('start(true) replays the page, plays the needle sound and then the music', async () => {
         const booth = create_booth();
         const { contexts, replay, speaker } = booth;
 
@@ -151,7 +151,7 @@ describe('the switch', () => {
         expect(at(contexts, 0).sung.length).toBeGreaterThan(3);
     });
 
-    test('starts without either for a visitor who comes back', async () => {
+    test('start(false) plays the music without a replay or the needle sound', async () => {
         const booth = create_booth();
         const { contexts, replay, speaker } = booth;
         await speaker.start(false);
@@ -164,7 +164,7 @@ describe('the switch', () => {
         expect(at(contexts, 0).sung.length).toBeGreaterThan(2);
     });
 
-    test('lifts the needle, fades, and then rests', async () => {
+    test('stop plays the lift sound, fades out and suspends the audio context', async () => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         await speaker.start(true);
@@ -201,10 +201,10 @@ describe('the switch', () => {
     });
 
     test.each([
-        ['while it fades, and the room goes on', 0, 1],
-        ['while the room still rings', 1, 2],
-        ['when it is quiet', 2, 2],
-    ])('can be switched on again %s', async (_, rings, rooms) => {
+        ['during the fade, without a second room sound', 0, 1],
+        ['during the reverb', 1, 2],
+        ['after the reverb', 2, 2],
+    ])('the sound can be switched on again %s', async (_, rings, rooms) => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         await speaker.start(true);
@@ -226,7 +226,7 @@ describe('the switch', () => {
         expect(list_names(booth).filter((name) => name === 'air').length).toBe(rooms);
     });
 
-    test('turns the sound off with one press, and on again with the next one', async () => {
+    test('toggle switches the sound off and on again', async () => {
         const booth = create_booth();
         const { speaker } = booth;
         await speaker.start(true);
@@ -241,7 +241,7 @@ describe('the switch', () => {
         expect(speaker.wanted.value).toBe(true);
     });
 
-    test('sets one needle down, however fast it is pressed', async () => {
+    test('plays the needle sound once for start, stop and start in quick succession', async () => {
         const booth = create_booth();
         const { contexts, replay, speaker } = booth;
         const first = speaker.start(true);
@@ -255,7 +255,7 @@ describe('the switch', () => {
         expect(speaker.on.value).toBe(true);
     });
 
-    test('stays off when it is switched off while the sound still loads', async () => {
+    test('remains off when it is switched off while the sound loads', async () => {
         const booth = create_booth();
         const { contexts, replay, speaker } = booth;
         const opening = speaker.start(true);
@@ -271,12 +271,12 @@ describe('the switch', () => {
     });
 });
 
-describe('when the page goes', () => {
+describe('Speaker.close', () => {
     test.each([
-        ['while it plays', 0],
-        ['while it fades', 0.5],
-        ['when it has been switched off for long', 3],
-    ])('the sound is put away for good %s', async (_, off) => {
+        ['during playback', 0],
+        ['during the fade', 0.5],
+        ['long after the sound was switched off', 3],
+    ])('closes the audio context %s', async (_, off) => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         await speaker.start(true);
@@ -300,7 +300,7 @@ describe('when the page goes', () => {
         expect(at(contexts, 0).sung.length).toBe(length);
     });
 
-    test('the sound is put away although it still loads', async () => {
+    test('closes the audio context while the sound loads', async () => {
         const booth = create_booth();
         const { contexts, replay, speaker } = booth;
         const opening = speaker.start(true);
@@ -315,7 +315,7 @@ describe('when the page goes', () => {
         expect(replay).not.toHaveBeenCalled();
     });
 
-    test('it can be switched on again when the page is back', async () => {
+    test('a later start creates a new audio context', async () => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         await speaker.start(true);
@@ -331,11 +331,11 @@ describe('when the page goes', () => {
     });
 });
 
-describe('when a recording is missing', () => {
+describe('a missing recording', () => {
     test.each([
-        ['of the club', 'house.webm', ['closed', 'running']],
-        ['of the page', `${FIRST}/sound.webm`, ['running']],
-    ])('%s, the page says so and the next try works', async (_, file, states) => {
+        ['a missing recording of the club', 'house.webm', ['closed', 'running']],
+        ['a missing recording of the page', `${FIRST}/sound.webm`, ['running']],
+    ])('%s sets a failure message and the next start succeeds', async (_, file, states) => {
         const { contexts, missing, replay, speaker } = create_booth();
         missing.add(file);
         await speaker.start(true);
@@ -354,7 +354,7 @@ describe('when a recording is missing', () => {
         expect(contexts.map(({ state }) => String(state))).toEqual(states);
     });
 
-    test('of a later page, the room goes on and the page is tried again', async () => {
+    test('of a later page does not stop the room tone and is loaded again', async () => {
         const booth = create_booth();
         const { contexts, missing, speaker } = booth;
         missing.add(`${SECOND}/sound.webm`);
@@ -385,8 +385,8 @@ describe('when a recording is missing', () => {
     });
 });
 
-describe('the picture', () => {
-    test('goes on when the sound breaks, and the page says so once', async () => {
+describe('Speaker without sound', () => {
+    test('an error during playback sets a failure message and is reported once', async () => {
         const booth = create_booth();
         const { speaker } = booth;
         await speaker.start(true);
@@ -398,7 +398,7 @@ describe('the picture', () => {
         expect(reportError).toHaveBeenCalledTimes(1);
     });
 
-    test('needs no sound at all', () => {
+    test('the methods do not create an audio context before the start', () => {
         const { contexts, speaker } = create_booth();
         speaker.follow(create_moment(0, FIRST, 0));
         speaker.move('tap');
@@ -410,7 +410,7 @@ describe('the picture', () => {
     });
 });
 
-test('every touch sounds a little different from the one before', async () => {
+test('consecutive touches play different clips', async () => {
     const booth = create_booth();
     const { speaker } = booth;
     await speaker.start(false);

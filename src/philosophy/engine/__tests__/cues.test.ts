@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { Cues } from '../cues';
 import { Pond } from '../pond';
 
-describe('cues', () => {
-    test('are taken once', () => {
+describe('Cues', () => {
+    test('returns each cue once', () => {
         const cues = new Cues();
         cues.add('stone', [1, 2, 3], 0.8, { late: 0.004, stone: 5 });
         const [first, second] = [cues.take(), cues.take()];
@@ -15,7 +15,7 @@ describe('cues', () => {
         expect(second.cues).toEqual([]);
     });
 
-    test('start with a cut and have another one after every jump', () => {
+    test('cuts is true once at the start and once after clear', () => {
         const cues = new Cues();
         const cuts = [cues.take().cuts, cues.take().cuts];
         cues.add('stone', [0, 0, 0], 1);
@@ -28,7 +28,7 @@ describe('cues', () => {
         expect(jumped.flows.air).toBe(0);
     });
 
-    test('add up what goes on sounding and forget it when it is taken', () => {
+    test('adds up the force of each flow and resets it after a read', () => {
         const cues = new Cues();
         cues.flow('grind', 0.25);
         cues.flow('grind', 0.5);
@@ -38,7 +38,7 @@ describe('cues', () => {
         expect(cues.take().flows).toEqual({ air: 0, grind: 0, stream: 0 });
     });
 
-    test('are never more than anyone can hear at once', () => {
+    test('stores at most 64 cues', () => {
         const cues = new Cues();
 
         for (let count = 0; count < 500; count += 1) cues.add('drop', [0, 0, 0], 0.2);
@@ -46,7 +46,7 @@ describe('cues', () => {
         expect(cues.take().cues.length).toBe(64);
     });
 
-    test('are gone when the water is made still', () => {
+    test('the reset of a pond clears its cues', () => {
         const pond = new Pond();
         pond.cues.take();
         pond.cues.add('drop', [0, 0, 0], 0.2);

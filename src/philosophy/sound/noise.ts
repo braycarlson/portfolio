@@ -17,20 +17,20 @@ export interface Burst {
 }
 
 function create_waver(random: Random, seconds: number): (clock: number) => number {
-    assert(typeof random === 'function', 'a waver needs a source of chance');
-    assert(seconds > 0, 'a waver takes time');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(seconds > 0, 'the duration is not positive');
 
     const total = Math.ceil(seconds * FLUTTER_HERTZ) + 2;
     const heights = create_noise(random, total);
 
     function waver_at(clock: number): number {
-        assert(clock >= 0, 'nothing sounds before the start');
+        assert(clock >= 0, 'the clock is negative');
 
         const place = clock * FLUTTER_HERTZ;
         const index = Math.min(Math.floor(place), total - 2);
         const [from, to] = [heights[index] ?? 0, heights[index + 1] ?? 0];
         const height = from + (to - from) * smooth(0, 1, place - index);
-        assert(Math.abs(height) <= 1, 'a waver stays between two heights');
+        assert(Math.abs(height) <= 1, 'the height is not between -1 and 1');
 
         return height;
     }
@@ -39,25 +39,25 @@ function create_waver(random: Random, seconds: number): (clock: number) => numbe
 }
 
 function measure_level(samples: Float32Array): number {
-    assert(samples.length > 0, 'silence has no level');
+    assert(samples.length > 0, 'the list of samples is empty');
 
     let sum = 0;
 
     for (const sample of samples) sum += sample ** 2;
 
     const level = Math.sqrt(sum / samples.length);
-    assert(level > 0, 'nothing is left of the noise');
+    assert(level > 0, 'the level is not positive');
 
     return level;
 }
 
 export function add_burst(target: Float32Array, random: Random, burst: Burst): void {
-    assert(target.length > 0, 'there is nothing to mix into');
-    assert(typeof random === 'function', 'noise needs a source of chance');
-    assert(Math.min(burst.attack, burst.fade) > 0, 'a burst swells and fades');
+    assert(target.length > 0, 'the target buffer is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(Math.min(burst.attack, burst.fade) > 0, 'the attack or the fade is not positive');
 
     const { attack, fade, filters, flutter = 0, gain, start = 0 } = burst;
-    assert(Math.abs(flutter - 0.5) <= 0.5, 'a burst flutters by a share of its height');
+    assert(Math.abs(flutter - 0.5) <= 0.5, 'the flutter is not between 0 and 1');
 
     const seconds = attack - fade * Math.log(FAINT);
     const total = count_samples(seconds);
@@ -76,8 +76,8 @@ export function add_burst(target: Float32Array, random: Random, burst: Burst): v
 }
 
 export function create_noise(random: Random, total: number): Float32Array {
-    assert(typeof random === 'function', 'noise needs a source of chance');
-    assert(total > 0, 'there is no noise without samples');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(total > 0, 'the number of samples is not positive');
 
     const noise = new Float32Array(total);
 

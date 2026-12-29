@@ -12,17 +12,17 @@ const ROPES: readonly Garland[] = Object.freeze([
     { knots: [[0, 200], [128, 210], [320, 190]], sag: 12, z: 10 },
 ]);
 
-test('a rope that is too steep for its pieces is refused', () => {
+test('string_up throws if the rope is too steep for its pieces', () => {
     const steep: Garland = { knots: [[0, 200], [64, 210], [320, 190]], sag: 12, z: 10 };
-    expect(() => string_up(steep)).toThrow('too steep');
+    expect(() => string_up(steep)).toThrow('exceeds the maximum');
 });
 
 describe.each(ROPES)('the rope with a sag of $sag', (rope) => {
-    test('is held at its knots', () => {
+    test('find_height returns the height of each knot at its position', () => {
         for (const [x, y] of rope.knots) expect(find_height(rope, x)).toBeCloseTo(y);
     });
 
-    test('hangs lowest by its sag in the middle of two knots', () => {
+    test('the middle between 2 knots is lower than their average height by the sag', () => {
         for (let index = 1; index < rope.knots.length; index += 1) {
             const [from, to] = [at(rope.knots, index - 1), at(rope.knots, index)];
             const middle = find_height(rope, (from[0] + to[0]) / 2);
@@ -30,7 +30,7 @@ describe.each(ROPES)('the rope with a sag of $sag', (rope) => {
         }
     });
 
-    test('has pieces that end where the next one begins', () => {
+    test('each piece starts at the end of the previous piece', () => {
         const pieces = string_up(rope);
 
         for (let index = 1; index < pieces.length; index += 1) {

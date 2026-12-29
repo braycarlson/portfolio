@@ -37,8 +37,8 @@ interface Worst {
 }
 
 function inspect({ painted }: Ink, { points }: Ribbon, worst: Worst): void {
-    assert(painted.length % (points * INK_FIELDS) === 0, 'a ribbon has so many points');
-    assert(worst.seen >= 0, 'the points are counted');
+    assert(painted.length % (points * INK_FIELDS) === 0, 'the number of points is incorrect');
+    assert(worst.seen >= 0, 'the number of visible points is negative');
 
     for (let index = 0; index < painted.length / INK_FIELDS; index += 1) {
         const first = index * INK_FIELDS;
@@ -65,15 +65,15 @@ function inspect({ painted }: Ink, { points }: Ribbon, worst: Worst): void {
 }
 
 function read_broad(lines: Float32Array, first: number): Vector {
-    assert(lines.length > first, 'the ribbon has no such point');
-    assert(first % INK_FIELDS === 0, 'a point starts at its place');
+    assert(lines.length > first, 'the point index is out of range');
+    assert(first % INK_FIELDS === 0, 'the index is not at the start of a point');
 
     return cross(read_vector(lines, first + FACING), read_vector(lines, first + WAY));
 }
 
 function read_vector(lines: Float32Array, first: number): Vector {
-    assert(lines.length > first + 2, 'the ribbon has no such point');
-    assert(first >= 0, 'the points are counted from zero');
+    assert(lines.length > first + 2, 'the vector index is out of range');
+    assert(first >= 0, 'the vector index is negative');
 
     return [lines[first] ?? 0, lines[first + 1] ?? 0, lines[first + 2] ?? 0];
 }
@@ -96,7 +96,7 @@ async function listen(): Promise<readonly Worst[]> {
         });
     }
 
-    assert(worsts.every(({ seen }) => seen > 0), 'nobody saw the ribbon');
+    assert(worsts.every(({ seen }) => seen > 0), 'a ribbon has no visible points');
 
     return worsts;
 }
@@ -108,11 +108,11 @@ afterAll(() => { mock.restore(); });
 describe.each(RIBBONS.map(({ name }, index) => [name, at(WORSTS, index)] as const))(
     'the ribbon with the %s',
     (_, worst) => {
-        test('never flips over where it runs straight', () => {
+        test('does not flip over on straight sections', () => {
             expect(worst.flip).toBeGreaterThan(0.8);
         });
 
-        test('never tears', () => {
+        test('has no large gaps between consecutive points', () => {
             expect(worst.tear).toBeLessThan(0.5);
         });
     },

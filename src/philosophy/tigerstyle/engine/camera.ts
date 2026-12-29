@@ -37,8 +37,8 @@ export class Camera {
     private slim: Shot;
 
     constructor(plan: CameraPlan) {
-        assert(plan.shots.length > 0, 'a camera needs at least one shot');
-        assert(plan.narrow.length === plan.shots.length, 'every shot has a narrow one');
+        assert(plan.shots.length > 0, 'the camera plan has no shots');
+        assert(plan.narrow.length === plan.shots.length, 'the number of narrow shots is incorrect');
 
         this.plan = plan;
         this.shot = plan.close;
@@ -46,9 +46,9 @@ export class Camera {
     }
 
     public advance(now: Now, push: Push = PUSH_STILL): Shot {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(is_vector(push.eye), 'a push moves the camera somewhere');
-        assert(push.stays >= 0, 'a share is never negative');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(is_vector(push.eye), 'the eye offset of the push is not a valid vector');
+        assert(push.stays >= 0, 'the share of the previous shot is negative');
 
         const { close, narrow, opening, shots, sway } = this.plan;
         const before = Math.max(0, now.step - 1);
@@ -77,9 +77,9 @@ export class Camera {
 }
 
 export function blend(from: Shot, to: Shot, share: number): Shot {
-    assert(from.angle > 0, 'a shot has an angle');
-    assert(to.angle > 0, 'a shot has an angle');
-    assert(share >= 0, 'a share is never negative');
+    assert(from.angle > 0, 'the angle of the start shot is not positive');
+    assert(to.angle > 0, 'the angle of the end shot is not positive');
+    assert(share >= 0, 'the share is negative');
 
     return {
         angle: mix(from.angle, to.angle, share),
@@ -93,15 +93,15 @@ export function blend(from: Shot, to: Shot, share: number): Shot {
 }
 
 export function is_slim(aspect: number): boolean {
-    assert(aspect > 0, 'the picture has no width');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     return aspect <= ASPECT_TURN;
 }
 
 function fit(shot: Shot, narrow: Shot, aspect: number): Shot {
-    assert(shot.angle > 0, 'a shot has an angle');
-    assert(narrow.angle > 0, 'a shot has an angle');
-    assert(aspect > 0, 'the picture has no width');
+    assert(shot.angle > 0, 'the angle of the shot is not positive');
+    assert(narrow.angle > 0, 'the angle of the narrow shot is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     const slim = is_slim(aspect);
     const framed = slim ? narrow : shot;
@@ -112,12 +112,12 @@ function fit(shot: Shot, narrow: Shot, aspect: number): Shot {
 }
 
 function widen(angle: number, times: number): number {
-    assert(angle > 0, 'a shot has an angle');
-    assert(times >= 1, 'a shot is only ever widened');
+    assert(angle > 0, 'the angle of the shot is not positive');
+    assert(times >= 1, 'the widening factor is less than 1');
 
     const half = angle * Math.PI / 360;
     const wide = Math.atan(Math.tan(half) * times) * 360 / Math.PI;
-    assert(wide < 180, 'a shot cannot look behind itself');
+    assert(wide < 180, 'the widened angle is not less than 180 degrees');
 
     return wide;
 }

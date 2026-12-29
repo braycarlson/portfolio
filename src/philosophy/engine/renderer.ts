@@ -13,16 +13,16 @@ export interface Renderer {
 
 export function is_handheld(): boolean {
     const { matches } = matchMedia(QUERY_HANDHELD);
-    assert(typeof matches === 'boolean', 'the browser can not tell how it is held');
+    assert(typeof matches === 'boolean', 'the media query result is not a boolean');
 
     return matches;
 }
 
 export function read_renderer(gl: WebGL2RenderingContext): Renderer {
-    assert(gl.RENDERER > 0, 'nobody can be asked for the name');
+    assert(gl.RENDERER > 0, 'the WebGL constant RENDERER is not positive');
 
     const name = read_name(gl);
-    assert(name.length > 0, 'the graphics chip has no name');
+    assert(name.length > 0, 'the renderer name is empty');
 
     return {
         mobile: CHIPS_MOBILE.some((chip) => name.includes(chip)),
@@ -31,7 +31,7 @@ export function read_renderer(gl: WebGL2RenderingContext): Renderer {
 }
 
 function read_name(gl: WebGL2RenderingContext): string {
-    assert(gl.RENDERER > 0, 'nobody can be asked for the name');
+    assert(gl.RENDERER > 0, 'the WebGL constant RENDERER is not positive');
 
     const shown = String(gl.getParameter(gl.RENDERER)).toLowerCase();
 

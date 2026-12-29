@@ -24,9 +24,9 @@ export interface Cue {
 }
 
 function is_lit(time: number, part: keyof typeof OFF_AFTER, late = 0): boolean {
-    assert(Number.isFinite(time), 'the time is out of range');
-    assert(part.length > 0, 'a part of the stage has a name');
-    assert(late >= 0, 'the power is never ahead of itself');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(part.length > 0, 'the part name is empty');
+    assert(late >= 0, 'the delay is negative');
 
     if (time < PULL_AT + OFF_AFTER[part] + late) return true;
 
@@ -34,8 +34,8 @@ function is_lit(time: number, part: keyof typeof OFF_AFTER, late = 0): boolean {
 }
 
 function read_letter(time: number, letter: number): number {
-    assert(Number.isFinite(time), 'the time is out of range');
-    assert(letter < LETTERS, 'the sign has sixteen letters');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(letter < LETTERS, 'the letter index is out of range');
 
     const late = read_noise(letter * 3.1) * 1.4;
     const steady = is_lit(time, 'sign', late) ? 1 : 0;
@@ -48,9 +48,9 @@ function read_letter(time: number, letter: number): number {
 }
 
 function read_part(step: number, time: number, part: keyof typeof OFF_AFTER): number {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(Number.isFinite(time), 'the time is out of range');
-    assert(part.length > 0, 'a part of the stage has a name');
+    assert(step >= 0, 'the step index is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(part.length > 0, 'the part name is empty');
 
     if (step === 0) return 1;
 
@@ -60,8 +60,8 @@ function read_part(step: number, time: number, part: keyof typeof OFF_AFTER): nu
 }
 
 export function read_cue(step: number, clock: number): Cue {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
 
     const time = clock % LONG;
     const pulls = step === 1;

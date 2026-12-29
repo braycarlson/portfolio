@@ -30,8 +30,8 @@ export class Glass {
     }
 
     private stir(moved: number, pond: Pond): void {
-        assert(moved >= 0, 'nothing moves by less than nothing');
-        assert(pond !== null, 'the plinth stands in water');
+        assert(moved >= 0, 'the distance moved by the plinth is negative');
+        assert(pond !== null, 'the pond is null');
 
         if (moved <= MOVED_MIN) return;
 
@@ -43,8 +43,8 @@ export class Glass {
     }
 
     private trickle(elapsed: number, pond: Pond): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'the plinth stands in water');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
 
         if (this.soak.damp < DAMP_MIN) return;
 
@@ -64,7 +64,7 @@ export class Glass {
         const down = smooth(0, DOWN_SECONDS, lift);
         const up = smooth(DOWN_SECONDS, DOWN_SECONDS + UP_SECONDS, lift);
         const sunk = SUNK_FAR * (down - up);
-        assert(sunk >= 0, 'the plinth can not rise higher than it stands');
+        assert(sunk >= 0, 'the sinking depth of the plinth is negative');
 
         return sunk;
     }
@@ -74,8 +74,8 @@ export class Glass {
     }
 
     public advance(elapsed: number, scenery: Scenery): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(Number.isFinite(scenery.top), 'the plinth has a top');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(Number.isFinite(scenery.top), 'the top of the plinth is not finite');
 
         if (!this.whole) {
             this.clock += elapsed;
@@ -110,20 +110,20 @@ export class Glass {
     }
 
     public mend(settle = 0): number {
-        assert(settle >= 0, 'the plinth can not go down before it is told to');
+        assert(settle >= 0, 'the settle time is negative');
 
         if (this.whole) return 0;
 
         this.lift ??= -settle;
         const wait = DOWN_SECONDS - this.lift;
-        assert(wait >= 0, 'the plinth went down long ago');
+        assert(wait >= 0, 'the wait time is negative');
 
         return wait;
     }
 
     public pose(clock: number, scenery: Scenery): void {
-        assert(clock > 0, 'glass breaks before it falls');
-        assert(Number.isFinite(scenery.top), 'the plinth has a top');
+        assert(clock > 0, 'the time since the break is not positive');
+        assert(Number.isFinite(scenery.top), 'the top of the plinth is not finite');
 
         this.reset();
         this.shatter();
@@ -138,8 +138,8 @@ export class Glass {
     }
 
     public shatter(): void {
-        assert(this.whole, 'broken glass can not break again');
-        assert(this.lift === null, 'the bowl breaks where it stands');
+        assert(this.whole, 'the glass is already broken');
+        assert(this.lift === null, 'the plinth is still moving');
 
         this.clock = 0;
         this.pieces.scatter(this.random);

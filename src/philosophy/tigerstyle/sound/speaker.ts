@@ -24,10 +24,10 @@ export class Speaker {
     private sound: Sound | null = null;
 
     constructor(host: Host) {
-        assert(typeof host.create_context === 'function', 'the sound comes out of something');
-        assert(typeof host.read_pages === 'function', 'the sound belongs to some page');
-        assert(typeof host.replay === 'function', 'the opening can be played again');
-        assert(typeof host.wanted.value === 'boolean', 'the visitor wants sound or not');
+        assert(typeof host.create_context === 'function', 'create_context is not a function');
+        assert(typeof host.read_pages === 'function', 'read_pages is not a function');
+        assert(typeof host.replay === 'function', 'replay is not a function');
+        assert(typeof host.wanted.value === 'boolean', 'the wanted flag is not a boolean');
 
         this.host = host;
         this.wanted = host.wanted;
@@ -43,7 +43,7 @@ export class Speaker {
     }
 
     public follow(moment: Moment): void {
-        assert(moment.since >= 0, 'time ran backwards');
+        assert(moment.since >= 0, 'the elapsed time is negative');
 
         if (!this.on.value) return;
 
@@ -56,7 +56,7 @@ export class Speaker {
     }
 
     public move(touch: Touch): void {
-        assert(touch.length > 0, 'a touch has a name');
+        assert(touch.length > 0, 'the touch name is empty');
 
         if (!this.on.value) return;
 
@@ -69,7 +69,7 @@ export class Speaker {
     }
 
     public async start(asked: boolean): Promise<void> {
-        assert(typeof asked === 'boolean', 'the visitor asked for sound, now or before');
+        assert(typeof asked === 'boolean', 'the asked flag is not a boolean');
 
         this.calls += 1;
         this.failure.value = '';
@@ -118,7 +118,7 @@ export class Speaker {
     }
 
     private fail(reason: string): void {
-        assert(reason.length > 0, 'the visitor is told what went wrong');
+        assert(reason.length > 0, 'the failure reason is empty');
 
         this.failure.value = reason;
         this.leave();

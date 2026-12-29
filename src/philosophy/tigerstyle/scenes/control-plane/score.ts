@@ -94,8 +94,8 @@ const SCORE_STILL: Score = Object.freeze({
 });
 
 export function read_leaving(flight: Flight, late: number): Flight {
-    assert(flight.to >= flight.from, 'a sound flies forwards');
-    assert(late >= 0, 'a sound leaves after it was heard');
+    assert(flight.to >= flight.from, 'the flight ends before its start');
+    assert(late >= 0, 'the elapsed time is negative');
 
     const ahead = flight.to + late * LEAVE_PACE;
     const long = (flight.to - flight.from) * (1 - smooth(0, LEAVE_SECONDS, late));
@@ -104,8 +104,8 @@ export function read_leaving(flight: Flight, late: number): Flight {
 }
 
 export function read_score(step: number, clock: number): Score {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
 
     if (step === 0) return read_cues(clock);
 
@@ -115,7 +115,7 @@ export function read_score(step: number, clock: number): Score {
 }
 
 function read_check(time: number): Pick<Score, 'along' | 'staff'> {
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     const next = CHECKS.findIndex((check) => time < check.time);
 
@@ -133,7 +133,7 @@ function read_check(time: number): Pick<Score, 'along' | 'staff'> {
 }
 
 function read_cues(clock: number): Score {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     const slot = Math.floor((clock - CUES.from) / CUES.every);
     const lates = Array.from({ length: PLAYERS }, (_, player) => read_late(clock, slot, player));
@@ -149,9 +149,9 @@ function read_cues(clock: number): Score {
 }
 
 function read_late(clock: number, slot: number, player: number): Call {
-    assert(clock >= 0, 'time ran backwards');
-    assert(Number.isInteger(slot), 'the cues are counted');
-    assert(player < PLAYERS, 'there are four players');
+    assert(clock >= 0, 'the clock is negative');
+    assert(Number.isInteger(slot), 'the cue slot is not an integer');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     let call: Call = { cue: 0, time: NOTE_SECONDS };
 
@@ -161,31 +161,31 @@ function read_late(clock: number, slot: number, player: number): Call {
         call = { cue, time: clock - CUES.from - cue * CUES.every };
     }
 
-    assert(call.time >= 0, 'a note is heard after it is called');
+    assert(call.time >= 0, 'the time since the call is negative');
 
     return call;
 }
 
 function read_note(time: number, cue: number, player: number): Flight {
-    assert(time >= 0, 'a note is heard after it is called');
-    assert(cue >= 0, 'the cues are counted from zero');
-    assert(player < PLAYERS, 'there are four players');
+    assert(time >= 0, 'the time since the call is negative');
+    assert(cue >= 0, 'the cue index is negative');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     if (time >= NOTE_SECONDS) return FLIGHT_NONE;
 
     const to = Math.max(0, time - NOTE_LATE) * NOTE_PACE;
     const long = NOTE_LONG * NOTE_PACE * (1 - smooth(NOTE_SECONDS * 0.62, NOTE_SECONDS, time));
     const from = Math.max(0, to - long);
-    assert(to >= from, 'a note flies forwards');
+    assert(to >= from, 'the flight ends before its start');
 
     return { from, notes: read_take(0, cue, player), pace: NOTE_PACE, to };
 }
 
 function read_flights(step: number, clock: number, pace: number, ends: number): readonly Flight[] {
-    assert(step < SONGS.length, 'the scene has no such step');
-    assert(clock >= 0, 'time ran backwards');
-    assert(pace > 0, 'a sound flies forwards');
-    assert(ends > 0, 'a song lasts');
+    assert(step < SONGS.length, 'the step index is out of range');
+    assert(clock >= 0, 'the clock is negative');
+    assert(pace > 0, 'the pace of the flight is not positive');
+    assert(ends > 0, 'the end time of the song is not positive');
 
     const { every, from } = at(SONGS, step);
     const time = clock % every;
@@ -200,7 +200,7 @@ function read_flights(step: number, clock: number, pace: number, ends: number): 
 }
 
 function read_page(clock: number): Score {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     const time = clock % PAGE.every;
     const rest = smooth(1.7, 2.8, time) * (1 - smooth(9.0, 9.9, time));
@@ -218,13 +218,13 @@ function read_page(clock: number): Score {
 }
 
 function read_drop(late: number): number {
-    assert(Number.isFinite(late), 'a nod comes before or after the beat');
+    assert(Number.isFinite(late), 'the delay is not finite');
 
     return smooth(-0.12, 0, late) * (1 - smooth(0.12, 0.6, late));
 }
 
 function read_sprint(clock: number): Score {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     const time = clock % SPRINT.every;
     const playing = smooth(5.8, 6.0, time) * (1 - smooth(9.5, 9.9, time));
@@ -249,9 +249,9 @@ function read_sprint(clock: number): Score {
 }
 
 function read_strike(clock: number, slot: number, hand: number): Strike {
-    assert(clock >= 0, 'time ran backwards');
-    assert(Number.isInteger(slot), 'the cues are counted');
-    assert(hand < HANDS, 'nobody has a third hand');
+    assert(clock >= 0, 'the clock is negative');
+    assert(Number.isInteger(slot), 'the cue slot is not an integer');
+    assert(hand < HANDS, 'the hand index is out of range');
 
     const next = slot + 1;
     const cue = Math.abs(next) % HANDS === hand ? next : slot;

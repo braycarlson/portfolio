@@ -31,14 +31,14 @@ const LOOK_BASE: Look = Object.freeze({
 });
 
 export function create_look(changes: Partial<Look>): Look {
-    assert(Object.keys(changes).length > 0, 'the look changes nothing');
+    assert(Object.keys(changes).length > 0, 'the look has no changes');
 
     return Object.freeze({ ...LOOK_BASE, ...changes });
 }
 
 export function read_hex(code: string, power = 1): Vector {
-    assert(code.length === 6, 'a colour has six digits');
-    assert(power >= 0, 'a colour is never darker than black');
+    assert(code.length === 6, 'the color code does not have 6 digits');
+    assert(power >= 0, 'the brightness factor is negative');
 
     const value = Number.parseInt(code, 16);
 
@@ -50,7 +50,7 @@ export function read_hex(code: string, power = 1): Vector {
 }
 
 export function read_tones(codes: readonly string[]): readonly number[] {
-    assert(codes.length <= TONES_MAX, 'a scene has at most eight tones');
+    assert(codes.length <= TONES_MAX, 'the look has more than 8 tones');
 
     const blank = Array.from({ length: (TONES_MAX - codes.length) * 3 }, () => 0);
 

@@ -75,23 +75,23 @@ export abstract class Leg {
     public readonly target: Vector | null = null;
 
     constructor(seconds: number, done?: () => void) {
-        assert(seconds >= 0, 'a leg can not take less than no time');
+        assert(seconds >= 0, 'the duration of the leg is negative');
 
         this.done = done;
         this.seconds = seconds;
     }
 
     public begin(mover: Mover): void {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
     }
 
     public end(mover: Mover): void {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
     }
 
     public show(mover: Mover, clock: number): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(clock <= this.seconds, 'the leg is over');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(clock <= this.seconds, 'the time exceeds the duration of the leg');
     }
 }
 
@@ -105,8 +105,8 @@ class Flight extends Leg {
     public override readonly target: Vector;
 
     constructor(plan: Throw, seconds: number, done?: () => void) {
-        assert(is_vector(plan.from, plan.to), 'a flight goes from one spot to another');
-        assert(seconds > 0, 'a flight takes time');
+        assert(is_vector(plan.from, plan.to), 'the flight has an invalid start or end');
+        assert(seconds > 0, 'the duration of the flight is not positive');
 
         super(seconds, done);
         this.from = plan.from;
@@ -120,13 +120,13 @@ class Flight extends Leg {
         const { ground, turns = 0 } = this.plan;
         const before = Math.round(this.tip / QUARTER_TURN);
         const goal = QUARTER_TURN * (before + turns) - (ground ? TIP_SHORT : 0);
-        assert(Number.isFinite(goal), 'a flight ends at some angle');
+        assert(Number.isFinite(goal), 'the final angle of the flight is not finite');
 
         return goal;
     }
 
     private goal_for(mover: Mover): Vector {
-        assert(mover.size > 0, 'what flies can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         const { aim, ground, offset = PAIR_ZERO, to } = this.plan;
 
@@ -137,8 +137,8 @@ class Flight extends Leg {
     }
 
     private push_at(mover: Mover, rise: number): Vector {
-        assert(mover.size > 0, 'what flies can be seen');
-        assert(Number.isFinite(rise), 'a flight bends downwards');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(Number.isFinite(rise), 'the vertical acceleration is not finite');
 
         const pace = scale(subtract(this.goal_for(mover), this.from), 1 / this.seconds);
 
@@ -146,7 +146,7 @@ class Flight extends Leg {
     }
 
     public override begin(mover: Mover): void {
-        assert(mover.size > 0, 'what flies can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         this.from = mover.standing;
         this.tip = mover.tip.value;
@@ -154,7 +154,7 @@ class Flight extends Leg {
     }
 
     public override end(mover: Mover): void {
-        assert(mover.size > 0, 'what lands can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         const { ground, offset = PAIR_ZERO } = this.plan;
         const push = this.push_at(mover, -GRAVITY / 2);
@@ -167,8 +167,8 @@ class Flight extends Leg {
     }
 
     public override show(mover: Mover, clock: number): void {
-        assert(mover.size > 0, 'what flies can be seen');
-        assert(clock <= this.seconds, 'the flight is over');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(clock <= this.seconds, 'the time exceeds the duration of the flight');
 
         const share = clock / this.seconds;
         const rise = GRAVITY / 2 * clock * (this.seconds - clock);
@@ -189,7 +189,7 @@ class Plunge extends Leg {
     private spin: Vector = VECTOR_ZERO;
 
     public override begin(mover: Mover): void {
-        assert(mover.size > 0, 'what sinks could be seen before');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         this.from = mover.spot;
         this.push = mover.push;
@@ -198,8 +198,8 @@ class Plunge extends Leg {
     }
 
     public override show(mover: Mover, clock: number): void {
-        assert(mover.size > 0, 'what sinks could be seen before');
-        assert(clock <= this.seconds, 'what sinks is gone');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(clock <= this.seconds, 'the time exceeds the duration of the plunge');
 
         const left = Math.exp(-WATER_DRAG * clock);
         const fall = [0, WATER_FALL, 0] as const;
@@ -218,9 +218,9 @@ class Roll extends Leg {
     public override readonly passes = true;
 
     constructor(seconds: number, to: Pair, speed: Pair, done?: () => void) {
-        assert(seconds > 0, 'a roll takes time');
-        assert(Number.isFinite(to[0] + to[1]), 'a roll ends somewhere');
-        assert(Number.isFinite(speed[0] + speed[1]), 'a roll ends at some speed');
+        assert(seconds > 0, 'the duration of the roll is not positive');
+        assert(Number.isFinite(to[0] + to[1]), 'the end position of the roll is not finite');
+        assert(Number.isFinite(speed[0] + speed[1]), 'the end speed of the roll is not finite');
 
         super(seconds, done);
         this.speed = speed;
@@ -228,8 +228,8 @@ class Roll extends Leg {
     }
 
     private move_at(axis: 0 | 1, clock: number): Sprung {
-        assert(axis < 2, 'a roll goes along two axes');
-        assert(clock >= 0, 'time ran backwards');
+        assert(axis < 2, 'the axis index is out of range');
+        assert(clock >= 0, 'the clock is negative');
 
         const { seconds } = this;
         const [from, to] = [this.from[axis], this.to[axis]];
@@ -247,7 +247,7 @@ class Roll extends Leg {
     }
 
     public override begin(mover: Mover): void {
-        assert(mover.ground !== null, 'a roll needs something to roll on');
+        assert(mover.ground !== null, 'the mover has no ground');
 
         const [x, z] = mover.offset;
         this.from = [x.value, z.value];
@@ -255,7 +255,7 @@ class Roll extends Leg {
     }
 
     public override end(mover: Mover): void {
-        assert(mover.ground !== null, 'a roll needs something to roll on');
+        assert(mover.ground !== null, 'the mover has no ground');
 
         const { pace, speed, to } = this;
         const push = [pace[0] - speed[0], 0, pace[1] - speed[1]] as const;
@@ -263,8 +263,8 @@ class Roll extends Leg {
     }
 
     public override show(mover: Mover, clock: number): void {
-        assert(mover.ground !== null, 'a roll needs something to roll on');
-        assert(clock <= this.seconds, 'the roll is over');
+        assert(mover.ground !== null, 'the mover has no ground');
+        assert(clock <= this.seconds, 'the time exceeds the duration of the roll');
 
         mover.offset = [this.move_at(0, clock), this.move_at(1, clock)];
     }
@@ -276,15 +276,15 @@ class Straight extends Leg {
     private readonly travel: Travel;
 
     constructor(seconds: number, travel: Travel, done?: () => void) {
-        assert(seconds > 0, 'a travel takes time');
-        assert(is_vector(travel.into, travel.to), 'a travel ends at a spot and at a speed');
+        assert(seconds > 0, 'the duration of the travel is not positive');
+        assert(is_vector(travel.into, travel.to), 'the travel has an invalid end or end velocity');
 
         super(seconds, done);
         this.travel = travel;
     }
 
     public override begin(mover: Mover): void {
-        assert(mover.size > 0, 'what travels can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         this.from = mover.spot;
         this.push = mover.push;
@@ -292,14 +292,14 @@ class Straight extends Leg {
     }
 
     public override end(mover: Mover): void {
-        assert(mover.size > 0, 'what travels can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         mover.push = this.travel.into;
     }
 
     public override show(mover: Mover, clock: number): void {
-        assert(mover.size > 0, 'what travels can be seen');
-        assert(clock <= this.seconds, 'the travel is over');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(clock <= this.seconds, 'the time exceeds the duration of the travel');
 
         const { into, to } = this.travel;
         const share = clock / this.seconds;
@@ -314,8 +314,8 @@ class Straight extends Leg {
 class Wait extends Leg {}
 
 export function create_arc(from: Vector, to: Vector, top: number): readonly Vector[] {
-    assert(is_vector(from, to), 'an arc goes from one spot to another');
-    assert(top >= Math.max(from[1], to[1]), 'an arc goes up, then down');
+    assert(is_vector(from, to), 'the start or the end of the arc is not a valid vector');
+    assert(top >= Math.max(from[1], to[1]), 'the top of the arc is below the start or the end');
 
     const rising = Math.sqrt(2 * (top - from[1]) / GRAVITY);
     const seconds = find_seconds(from, to, top);
@@ -330,7 +330,7 @@ export function create_arc(from: Vector, to: Vector, top: number): readonly Vect
 }
 
 export function create_plunge(seconds: number, done?: () => void): Leg {
-    assert(seconds > 0, 'sinking takes time');
+    assert(seconds > 0, 'the duration of the plunge is not positive');
 
     return new Plunge(seconds, done);
 }
@@ -341,66 +341,66 @@ export function create_roll(
     speed: Pair = PAIR_ZERO,
     done?: () => void,
 ): Leg {
-    assert(seconds > 0, 'a roll takes time');
-    assert(Number.isFinite(to[0] + to[1]), 'a roll ends somewhere');
-    assert(Number.isFinite(speed[0] + speed[1]), 'a roll ends at some speed');
+    assert(seconds > 0, 'the duration of the roll is not positive');
+    assert(Number.isFinite(to[0] + to[1]), 'the end position of the roll is not finite');
+    assert(Number.isFinite(speed[0] + speed[1]), 'the end speed of the roll is not finite');
 
     return new Roll(seconds, to, speed, done);
 }
 
 export function create_throw(plan: Throw, done?: () => void): Leg {
-    assert(plan.top >= Math.max(plan.from[1], plan.to[1]), 'a throw goes up, then down');
-    assert(Number.isInteger(plan.turns ?? 0), 'a throw lands after a whole number of quarters');
+    assert(plan.top >= Math.max(plan.from[1], plan.to[1]), 'the top is below the start or the end');
+    assert(Number.isInteger(plan.turns ?? 0), 'the number of quarter turns is not an integer');
 
     return new Flight(plan, find_seconds(plan.from, plan.to, plan.top), done);
 }
 
 export function create_travel(seconds: number, travel: Travel, done?: () => void): Leg {
-    assert(seconds > 0, 'a travel takes time');
-    assert(is_vector(travel.into, travel.to), 'a travel ends at a spot and at a speed');
+    assert(seconds > 0, 'the duration of the travel is not positive');
+    assert(is_vector(travel.into, travel.to), 'the travel has an invalid end or end velocity');
 
     return new Straight(seconds, travel, done);
 }
 
 export function create_wait(seconds: number, done?: () => void): Leg {
-    assert(seconds >= 0, 'a wait can not be negative');
+    assert(seconds >= 0, 'the wait time is negative');
 
     return new Wait(seconds, done);
 }
 
 export function add_seconds(legs: readonly Leg[]): number {
-    assert(legs.length > 0, 'a journey has at least one leg');
+    assert(legs.length > 0, 'the list of legs is empty');
 
     const seconds = legs.reduce((sum, leg) => sum + leg.seconds, 0);
-    assert(Number.isFinite(seconds), 'the journey never ends');
+    assert(Number.isFinite(seconds), 'the total duration is not finite');
 
     return seconds;
 }
 
 export function find_seconds(from: Vector, to: Vector, top: number): number {
-    assert(is_vector(from, to), 'a throw goes from one spot to another');
-    assert(top >= Math.max(from[1], to[1]), 'a throw goes up, then down');
+    assert(is_vector(from, to), 'the start or the end of the throw is not a valid vector');
+    assert(top >= Math.max(from[1], to[1]), 'the top of the throw is below the start or the end');
 
     const rising = Math.sqrt(2 * (top - from[1]) / GRAVITY);
     const seconds = rising + Math.sqrt(2 * (top - to[1]) / GRAVITY);
-    assert(seconds > 0, 'a throw takes time');
+    assert(seconds > 0, 'the duration of the throw is not positive');
 
     return seconds;
 }
 
 export function find_top(from: Vector, to: Vector, seconds: number): number {
-    assert(is_vector(from, to), 'a throw goes from one spot to another');
-    assert(seconds > 0, 'a throw takes time');
+    assert(is_vector(from, to), 'the start or the end of the throw is not a valid vector');
+    assert(seconds > 0, 'the duration of the throw is not positive');
 
     const rise = to[1] - from[1];
     const bend = GRAVITY / 2 * seconds;
-    assert(Math.abs(rise) <= bend * seconds, 'nothing can go that far up or down that soon');
+    assert(Math.abs(rise) <= bend * seconds, 'the height difference is too large for the duration');
 
     return from[1] + (rise / seconds + bend) ** 2 / (2 * GRAVITY);
 }
 
 function tip_lift(tip: number): number {
-    assert(Number.isFinite(tip), 'a cube leans by some angle');
+    assert(Number.isFinite(tip), 'the tip angle is not finite');
 
     return MEASURES.stone_half * Math.abs(Math.sin(tip));
 }
@@ -428,8 +428,8 @@ export class Mover {
     public readonly weight: number;
 
     constructor(weight = 1, boxy = false) {
-        assert(weight > 0, 'whatever moves weighs something');
-        assert(typeof boxy === 'boolean', 'whatever moves is a box or a ball');
+        assert(weight > 0, 'the weight is not positive');
+        assert(typeof boxy === 'boolean', 'the boxy flag is not a boolean');
 
         this.boxy = boxy;
         this.weight = weight;
@@ -437,7 +437,7 @@ export class Mover {
 
     private get flat(): number {
         const flat = QUARTER_TURN * Math.round(this.tip.value / QUARTER_TURN);
-        assert(Number.isFinite(flat), 'a cube lies on one of its faces');
+        assert(Number.isFinite(flat), 'the nearest flat angle is not finite');
 
         return flat;
     }
@@ -447,8 +447,8 @@ export class Mover {
     }
 
     private bounce(ground: Ground, elapsed: number): void {
-        assert(ground.rebound >= 0, 'nothing bounces back by less than nothing');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(ground.rebound >= 0, 'the rebound of the ground is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         let left = elapsed;
 
@@ -485,8 +485,8 @@ export class Mover {
     }
 
     private roll(ground: Ground, elapsed: number): void {
-        assert(ground.rate > 0, 'the ground can not hold anything');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { drag, rate, reach, up } = ground;
 
@@ -502,8 +502,8 @@ export class Mover {
     }
 
     private stand(ground: Ground, elapsed: number): void {
-        assert(ground.rate > 0, 'the ground can not hold anything');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const passes = this.legs[0]?.passes ?? false;
 
@@ -532,7 +532,7 @@ export class Mover {
     }
 
     private travel(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         let left = elapsed;
 
@@ -589,7 +589,7 @@ export class Mover {
     public get remaining(): number {
         const total = this.legs.reduce((sum, { seconds }) => sum + seconds, 0);
         const remaining = Math.max(0, total - this.clock);
-        assert(Number.isFinite(remaining), 'the journey never ends');
+        assert(Number.isFinite(remaining), 'the remaining time is not finite');
 
         return remaining;
     }
@@ -601,7 +601,7 @@ export class Mover {
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const before = this.size > 0 ? this.spot : null;
         this.hits = [];
@@ -628,15 +628,15 @@ export class Mover {
     }
 
     public append(legs: readonly Leg[]): void {
-        assert(legs.length + this.legs.length <= LEGS_MAX, 'the journey has too many legs');
+        assert(legs.length + this.legs.length <= LEGS_MAX, 'the number of legs exceeds the limit');
 
         this.legs = [...this.legs, ...legs];
     }
 
     public arrive(ground: Ground, offset: Pair, push: Vector): void {
-        assert(ground.rate > 0, 'the ground can not hold anything');
-        assert(Number.isFinite(offset[0] + offset[1]), 'whatever lands lands somewhere');
-        assert(is_vector(push), 'whatever lands moves some way');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(push), 'the push is not a valid vector');
 
         const next = this.legs.find(({ seconds }) => seconds > 0);
         const passes = next?.passes ?? false;
@@ -659,7 +659,7 @@ export class Mover {
     }
 
     public cut(): void {
-        assert(this.falling, 'only what falls ends in the water');
+        assert(this.falling, 'the mover is not falling');
 
         this.legs = this.legs.slice(0, this.legs.findIndex((leg) => leg instanceof Plunge) + 1);
     }
@@ -669,7 +669,7 @@ export class Mover {
     }
 
     public follow(legs: readonly Leg[]): void {
-        assert(legs.length <= LEGS_MAX, 'the journey has too many legs');
+        assert(legs.length <= LEGS_MAX, 'the number of legs exceeds the limit');
 
         this.clock = 0;
         this.legs = legs;
@@ -693,7 +693,7 @@ export class Mover {
     }
 
     public heads(ground: Ground): boolean {
-        assert(ground.rate > 0, 'the ground can not hold anything');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
 
         return this.legs.some(({ goal }) => goal === ground);
     }
@@ -704,14 +704,14 @@ export class Mover {
     }
 
     public insert(legs: readonly Leg[]): void {
-        assert(!this.started, 'a journey can only change between two legs');
-        assert(legs.length + this.legs.length <= LEGS_MAX, 'the journey has too many legs');
+        assert(!this.started, 'the current leg has already started');
+        assert(legs.length + this.legs.length <= LEGS_MAX, 'the number of legs exceeds the limit');
 
         this.legs = [...legs, ...this.legs];
     }
 
     public leave(push: Vector): void {
-        assert(is_vector(push), 'whatever leaves moves some way');
+        assert(is_vector(push), 'the push is not a valid vector');
 
         if (!this.ground) return;
 
@@ -722,8 +722,8 @@ export class Mover {
     }
 
     public place(spot: Vector, size: number): void {
-        assert(is_vector(spot), 'a mover is placed at a spot');
-        assert(size > 0, 'a mover in its place can be seen');
+        assert(is_vector(spot), 'the position of the mover is not a valid vector');
+        assert(size > 0, 'the size of the mover is not positive');
 
         this.aside = VECTOR_ZERO;
         this.ground = null;
@@ -738,33 +738,33 @@ export class Mover {
     }
 
     public rest(spot: Vector, size: number): void {
-        assert(is_vector(spot), 'a mover rests at a spot');
-        assert(size > 0, 'a mover at rest can be seen');
+        assert(is_vector(spot), 'the position of the mover is not a valid vector');
+        assert(size > 0, 'the size of the mover is not positive');
 
         this.follow([]);
         this.place(spot, size);
     }
 
     public rest_on(ground: Ground, size: number): void {
-        assert(ground.rate > 0, 'the ground can not hold anything');
-        assert(size > 0, 'a mover at rest can be seen');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
+        assert(size > 0, 'the size of the mover is not positive');
 
         this.follow([]);
         this.stand_on(ground, size);
     }
 
     public shift(by: Vector): void {
-        assert(is_vector(by), 'a mover is pushed aside by some distance');
-        assert(this.falling, 'only what falls can be pushed aside');
+        assert(is_vector(by), 'the shift is not a valid vector');
+        assert(this.falling, 'the mover is not falling');
 
         this.aside = add(this.aside, by);
         this.spot = add(this.spot, by);
     }
 
     public stand_on(ground: Ground, size: number, offset: Pair = PAIR_ZERO): void {
-        assert(ground.rate > 0, 'the ground can not hold anything');
-        assert(size > 0, 'whatever stands can be seen');
-        assert(Number.isFinite(offset[0] + offset[1]), 'whatever stands stands somewhere');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
+        assert(size > 0, 'the size of the mover is not positive');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
 
         this.place(ground.place(offset, size), size);
         this.ground = ground;

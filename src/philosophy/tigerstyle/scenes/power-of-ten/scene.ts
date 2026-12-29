@@ -95,8 +95,8 @@ export class PowerOfTen implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, ink: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody at the piano');
-        assert(ink !== null, 'the strings have no colour');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(ink !== null, 'the ink is null');
 
         this.cast = cast;
         this.ink = ink;
@@ -104,7 +104,7 @@ export class PowerOfTen implements Scene {
     }
 
     public static async load(library: Library): Promise<PowerOfTen> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(layout, address);
         const groups = Array.from({ length: FINGERS }, (_, finger) => `string_${finger}`);
@@ -114,8 +114,8 @@ export class PowerOfTen implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.step = now.step;
@@ -154,8 +154,8 @@ export class PowerOfTen implements Scene {
     }
 
     private listen(fingers: readonly Finger[], spent: number): void {
-        assert(fingers.length === FINGERS, 'the player has ten fingers');
-        assert(spent >= 0, 'time ran backwards');
+        assert(fingers.length === FINGERS, 'the number of fingers is incorrect');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const left = Math.exp(-spent * HUSH_RATE);
         this.heard = fingers.map((finger, index) => {
@@ -169,7 +169,7 @@ export class PowerOfTen implements Scene {
 
     private paint(): void {
         const { heard, ink } = this;
-        assert(heard.length === FINGERS, 'the player has ten fingers');
+        assert(heard.length === FINGERS, 'the number of fingers is incorrect');
 
         ink.clear();
         ink.level('keys', { even: 1 });
@@ -212,7 +212,7 @@ export class PowerOfTen implements Scene {
     }
 
     private pose(fingers: readonly Finger[]): void {
-        assert(fingers.length === FINGERS, 'the player has ten fingers');
+        assert(fingers.length === FINGERS, 'the number of fingers is incorrect');
 
         const { player, world } = this;
         const beat = Math.sin(world * Math.PI * 2);
@@ -243,8 +243,8 @@ export class PowerOfTen implements Scene {
     }
 
     private reach(side: Side, fingers: readonly Finger[]): Arm {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(fingers.length === FINGERS, 'the player has ten fingers');
+        assert(side.length > 0, 'the side is empty');
+        assert(fingers.length === FINGERS, 'the number of fingers is incorrect');
 
         const first = side === 'Left' ? HAND : 0;
         const mine = Array.from({ length: HAND }, (_, finger) => (
@@ -266,17 +266,17 @@ export class PowerOfTen implements Scene {
     }
 
     private read_end(key: number): number {
-        assert(key >= 0, 'the keys are counted from zero');
+        assert(key >= 0, 'the key index is negative');
 
         const [, end = 5] = at(layout.strings, Math.round(key));
-        assert(end > 0, 'a string ends in front of the keys');
+        assert(end > 0, 'the end of the string is not positive');
 
         return end;
     }
 
     private show({ spent, started }: Now): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
 
         const grown = smooth(0.3, 3.4, started);
         this.cast.level('keys', { even: 1, grown: smooth(0.1, 2.0, started) });
@@ -301,10 +301,10 @@ export class PowerOfTen implements Scene {
 }
 
 function read_key(key: number): number {
-    assert(Number.isFinite(key), 'a key has a place');
+    assert(Number.isFinite(key), 'the key index is not finite');
 
     const x = (key - (KEYS - 1) / 2) * KEY_STEP;
-    assert(Number.isFinite(x), 'the key is out of range');
+    assert(Number.isFinite(x), 'the key position is not finite');
 
     return x;
 }

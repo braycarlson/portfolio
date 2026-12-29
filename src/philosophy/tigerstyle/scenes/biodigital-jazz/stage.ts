@@ -122,17 +122,17 @@ export class Stage {
     private readonly parts: Part[];
 
     private constructor(band: Band) {
-        assert(band !== null, 'nobody is on stage');
+        assert(band !== null, 'the band is null');
 
         const { bassist, drummer, pianist, saxophonist, trumpeter } = band;
         this.band = band;
         this.players = [drummer, bassist, pianist, saxophonist, trumpeter];
         this.parts = this.players.map(() => PART_DARK);
-        assert(this.players.length === SPOTS.length, 'every player has a place on the stage');
+        assert(this.players.length === SPOTS.length, 'the numbers of players and spots differ');
     }
 
     public static async load(library: Library): Promise<Stage> {
-        assert(library !== null, 'the players come from the library');
+        assert(library !== null, 'the library is null');
 
         const [bassist, drummer, pianist, saxophonist, trumpeter] = await Promise.all([
             Bassist.load(library),
@@ -150,7 +150,7 @@ export class Stage {
     }
 
     public dress(): void {
-        assert(this.players.length > 0, 'nobody plays');
+        assert(this.players.length > 0, 'the stage has no players');
 
         for (const [index, player] of this.players.entries()) {
             player.cast.dye(at(PALETTES, index));
@@ -158,10 +158,10 @@ export class Stage {
     }
 
     public advance({ since, spent, started, step }: Now): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         for (let index = 0; index < this.parts.length; index += 1) {
             const part = at(this.parts, index);
@@ -181,7 +181,7 @@ export class Stage {
     }
 
     public clear(): void {
-        assert(this.parts.length > DRUMMER, 'nobody plays');
+        assert(this.parts.length > DRUMMER, 'the part of the drummer is missing');
 
         for (let index = DRUMMER + 1; index < this.parts.length; index += 1) {
             this.parts[index] = PART_DARK;
@@ -189,18 +189,18 @@ export class Stage {
     }
 
     public play(time: number, lit: number): void {
-        assert(time >= 0, 'the music starts at zero');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(time >= 0, 'the time is negative');
+        assert(lit >= 0, 'the light level is negative');
 
         const { bassist, drummer, pianist, saxophonist, trumpeter } = this.band;
         const [drums, bass, piano, saxophone, trumpet] = this.players.map((_, index) => (
             this.seat(index, time, lit)
         ));
-        assert(drums !== undefined, 'nobody plays the drums');
-        assert(bass !== undefined, 'nobody plays the bass');
-        assert(piano !== undefined, 'nobody plays the piano');
-        assert(saxophone !== undefined, 'nobody plays the saxophone');
-        assert(trumpet !== undefined, 'nobody plays the trumpet');
+        assert(drums !== undefined, 'the music for the drums is missing');
+        assert(bass !== undefined, 'the music for the bass is missing');
+        assert(piano !== undefined, 'the music for the piano is missing');
+        assert(saxophone !== undefined, 'the music for the saxophone is missing');
+        assert(trumpet !== undefined, 'the music for the trumpet is missing');
 
         drummer.play(drums);
         bassist.play(bass, { line: BASS, time });
@@ -210,7 +210,7 @@ export class Stage {
     }
 
     public read_sounding(index: number): Sounding {
-        assert(index >= 0, 'the players are counted from zero');
+        assert(index >= 0, 'the player index is negative');
 
         const { color, energy } = at(this.parts, index);
 
@@ -222,9 +222,9 @@ export class Stage {
     }
 
     private seat(index: number, time: number, lit: number): Music {
-        assert(index >= 0, 'the players are counted from zero');
-        assert(time >= 0, 'the music starts at zero');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(index >= 0, 'the player index is negative');
+        assert(time >= 0, 'the time is negative');
+        assert(lit >= 0, 'the light level is negative');
 
         const { aside, color, energy, grown, light } = at(this.parts, index);
         const { cast, figure } = at(this.players, index);
@@ -245,10 +245,10 @@ export class Stage {
 }
 
 export function read_entry(index: number): number {
-    assert(index >= 0, 'the players are counted from zero');
+    assert(index >= 0, 'the player index is negative');
 
     const entry = index === DRUMMER ? 0 : 0.2 + (index - 1) * ENTER_GAP;
-    assert(entry >= 0, 'nobody comes in before the start');
+    assert(entry >= 0, 'the entry time is negative');
 
     return entry;
 }

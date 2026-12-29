@@ -22,7 +22,7 @@ function find_box(part: Readonly<Ref<Part>>): Box {
 }
 
 function find_element({ value }: Readonly<Ref<Part>>): HTMLElement | null {
-    assert(value !== undefined, 'a part of the page is unknown');
+    assert(value !== undefined, 'a part of the page is undefined');
 
     return value && '$el' in value ? value.$el : value;
 }
@@ -38,7 +38,7 @@ function find_text(part: Readonly<Ref<Part>>): Box {
         return range.getBoundingClientRect();
     });
 
-    assert(boxes.length > 0, 'a part of the page has no text');
+    assert(boxes.length > 0, 'a part of the page has no children');
 
     return {
         bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
@@ -49,34 +49,34 @@ function find_text(part: Readonly<Ref<Part>>): Box {
 }
 
 function measure({ bar, controls, header, script }: LayoutParts): Layout {
-    assert(controls !== header, 'the controls and the header are two parts');
-    assert(bar !== script, 'the bar and the script are two parts');
+    assert(controls !== header, 'the controls and the header are the same part');
+    assert(bar !== script, 'the bar and the script are the same part');
 
     return {
         bar_bottom: find_element(bar)?.getBoundingClientRect().bottom ?? 0,
         controls_top: find_element(controls)?.getBoundingClientRect().top ?? innerHeight,
         header: find_text(header),
-        height: innerHeight,
+        height: Math.max(1, innerHeight),
         script: find_box(script),
-        width: innerWidth,
+        width: Math.max(1, innerWidth),
     };
 }
 
 export function use_layout(parts: LayoutParts): () => Layout {
-    assert(Object.values(parts).length === 4, 'four parts of the page are measured');
+    assert(Object.values(parts).length === 4, 'the number of page parts is not 4');
 
     let layout: Layout | null = null;
 
     function find_elements(): (HTMLElement | null)[] {
         const elements = Object.values(parts).map(find_element);
-        assert(elements.length === 4, 'four parts of the page are measured');
+        assert(elements.length === 4, 'the number of page parts is not 4');
 
         return elements;
     }
 
     function find_layout(): Layout {
         layout ??= measure(parts);
-        assert(layout.width > 0, 'the page has no width');
+        assert(layout.width > 0, 'the page width is not positive');
 
         return layout;
     }

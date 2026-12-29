@@ -60,9 +60,9 @@ const THROUGH = Object.freeze(create_route({
     points: STEPS,
     seed: 77,
     span: SPAN,
-}, []).map((point, index, all): Pair => {
+}, []).map((point): Pair => {
     const near = Math.exp(-(((point[0] - HIT[0]) / 120) ** 2));
-    assert(index < all.length, 'the route has fewer points');
+    assert(Number.isFinite(near), 'the weight of the hit position is not finite');
 
     return [point[0], mix(point[1], HIT[1], near)];
 }));
@@ -128,14 +128,14 @@ export const SCENE = direct({
 });
 
 function choose({ aspect }: Now): number {
-    assert(aspect > 0, 'the picture has no width');
-    assert(PLACES.length === 2, 'there is a wide and a narrow picture');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(PLACES.length === 2, 'the scene does not have 2 layouts');
 
     return aspect > 1 ? 0 : 1;
 }
 
 function run_hundred(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const hit = BROKEN * STAGGER + CROSS_SECONDS / 2;
     const dim = 1 - 0.80 * smooth(hit, hit + 0.8, now.clock);
@@ -158,7 +158,7 @@ function run_hundred(now: Now): Part[] {
 }
 
 function run_one(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const round = Math.min(Math.floor(now.clock / RUN_SECONDS), SEEDS.length - 1);
     const share = (now.clock - round * RUN_SECONDS) / (RUN_SECONDS - 0.4);
@@ -181,7 +181,7 @@ function run_one(now: Now): Part[] {
 }
 
 function shrink(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const turn = clamp(now.clock / SHRINK_SECONDS - 0.6, 0, SHRINKS);
     const round = Math.floor(turn);
@@ -204,7 +204,7 @@ function shrink(now: Now): Part[] {
 }
 
 function watch_paths(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { angela, ellie, mamas } = at(PLACES, choose(now));

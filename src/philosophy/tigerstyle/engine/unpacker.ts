@@ -31,8 +31,8 @@ export class Unpacker {
     private worker: Worker | null;
 
     constructor(pace: Pace, worker: Worker | null) {
-        assert(pace !== null, 'unpacking has no pace');
-        assert(worker !== undefined, 'there is a worker or there is none');
+        assert(pace !== null, 'the pace is null');
+        assert(worker !== undefined, 'the worker is undefined');
 
         this.pace = pace;
         this.worker = worker;
@@ -52,8 +52,8 @@ export class Unpacker {
     }
 
     public unpack(parcel: Parcel): Promise<CastSource> {
-        assert(parcel.address.length > 0, 'a cast is loaded from an address');
-        assert(parcel.bones > 0, 'a cast has at least one bone');
+        assert(parcel.address.length > 0, 'the address of the cast is empty');
+        assert(parcel.bones > 0, 'the number of bones is not positive');
 
         const { worker } = this;
 
@@ -77,8 +77,8 @@ export class Unpacker {
     }
 
     private receive({ problem, source, ticket }: Answer): void {
-        assert(ticket < this.asked, 'nobody asked for this cast');
-        assert(source !== null || problem.length > 0, 'the cast is missing without a reason');
+        assert(ticket < this.asked, 'the ticket number is out of range');
+        assert(source !== null || problem.length > 0, 'the answer has no source and no error');
 
         const waiter = this.waiters.get(ticket);
         this.waiters.delete(ticket);

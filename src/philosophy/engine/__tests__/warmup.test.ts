@@ -21,8 +21,8 @@ const SERIAL = Object.freeze({ busy: true, kit: 0.6, stall: 0.6 });
 const SHARING = Object.freeze({ busy: false, kit: 0.7, stall: 0.13 });
 
 function list_frames({ kit, stall }: Browser): Frame[] {
-    assert(kit >= stall, 'a stop is a part of the building');
-    assert(stall > 0, 'the last frame takes time');
+    assert(kit >= stall, 'the build time of a kit is less than the stall time');
+    assert(stall > 0, 'the stall time is not positive');
 
     const smooth = Math.round((kit - stall) / FRAME);
 
@@ -33,7 +33,7 @@ function list_frames({ kit, stall }: Browser): Frame[] {
 }
 
 function warm(browser: Browser): number {
-    assert(browser.kit > 0, 'building takes time');
+    assert(browser.kit > 0, 'the build time of a kit is not positive');
 
     const warmup = new Warmup(KITS, browser.busy);
     let time = 0;
@@ -45,33 +45,33 @@ function warm(browser: Browser): number {
         warmup.note(seconds, left);
     }
 
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     return time;
 }
 
-describe('the picture stands still while programs are built', () => {
-    test('a browser that stops for every program is given time for all of them', () => {
+describe('Warmup', () => {
+    test('waits for all kits if the builds block the frames', () => {
         expect(warm(SERIAL)).toBeCloseTo(KITS * SERIAL.kit, 1);
         expect(warm(SHARING)).toBeCloseTo(KITS * SHARING.kit, 1);
     });
 
-    test('a browser that builds beside the picture lets go after the first', () => {
+    test('waits only for the first kit if the builds do not block the frames', () => {
         expect(warm(FREE)).toBeCloseTo(FREE.kit, 1);
     });
 
-    test('everything that is ready at once needs no wait', () => {
+    test('is over immediately if no kits are left to build', () => {
         expect(new Warmup(0, true).over).toBeTrue();
         expect(warm({ busy: true, kit: 0.03, stall: 0.03 })).toBeCloseTo(KITS * 0.03, 5);
         expect(warm({ busy: false, kit: 0.03, stall: 0.03 })).toBeCloseTo(KITS * 0.03, 5);
     });
 
-    test('nobody waits much longer than eight seconds', () => {
+    test('is over after 8 to 9 seconds if the builds are slow', () => {
         expect(warm({ busy: true, kit: 5, stall: 0.9 })).toBeWithin(8, 9);
         expect(warm({ busy: false, kit: 20, stall: FRAME })).toBeWithin(8, 9);
     });
 
-    test('a visit to another tab does not use up the wait', () => {
+    test('a pause of 60 seconds does not end the warmup', () => {
         const warmup = new Warmup(KITS, true);
         warmup.note(60, KITS);
 

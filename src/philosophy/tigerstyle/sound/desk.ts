@@ -10,8 +10,8 @@ export class Desk {
     private readonly master: GainNode;
 
     constructor(context: BaseAudioContext, room: Clip) {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(room.long > 0, 'the club has a room');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(room.long > 0, 'the duration of the room clip is not positive');
 
         const guard = context.createDynamicsCompressor();
         guard.attack.value = 0.003;
@@ -35,18 +35,18 @@ export class Desk {
     }
 
     public fade(level: number, seconds: number): void {
-        assert(level >= 0, 'the club is loud or silent');
-        assert(seconds > 0, 'the club is not switched, it is faded');
+        assert(level >= 0, 'the level is negative');
+        assert(seconds > 0, 'the fade time is not positive');
 
         this.master.gain.setTargetAtTime(level, this.context.currentTime, seconds / 4);
     }
 }
 
 function cut_room(context: BaseAudioContext, { buffer, from, long }: Clip): AudioBuffer {
-    assert(context.sampleRate > 0, 'the sound has no speed');
-    assert(buffer.duration >= from + long, 'a clip ends inside its recording');
-    assert(from >= 0, 'a clip begins inside its recording');
-    assert(long > 0, 'the club has a room');
+    assert(context.sampleRate > 0, 'the sample rate is not positive');
+    assert(buffer.duration >= from + long, 'the clip ends after the end of the recording');
+    assert(from >= 0, 'the start time of the clip is negative');
+    assert(long > 0, 'the duration of the room clip is not positive');
 
     const { numberOfChannels: sides, sampleRate: rate } = buffer;
     const count = Math.floor(long * rate);

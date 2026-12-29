@@ -23,7 +23,7 @@ const STOP = -58;
 afterAll(() => { mock.restore(); });
 
 function list_along(clock: number): readonly number[] {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     return Array.from({ length: CARS }, (_, car) => read_queue(clock, read_slot(clock, car)));
 }
@@ -38,15 +38,15 @@ async function measure_car(): Promise<number> {
             - spots.reduce((least, spot) => Math.min(least, spot), Infinity);
     });
     const long = Math.max(...sizes);
-    assert(long > 30, 'a car is longer than three meters');
+    assert(long > 30, 'the car is not longer than 30 units');
 
     return long;
 }
 
 function ride(seconds: number, wanted: boolean, from: Ride, frame = FRAME): readonly Ride[] {
-    assert(seconds > 0, 'a ride takes time');
-    assert(from.pace >= 0, 'the bus never drives backwards');
-    assert(frame > 0, 'a frame takes time');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(from.pace >= 0, 'the speed of the bus is negative');
+    assert(frame > 0, 'the frame time is not positive');
 
     const rides = [from];
 
@@ -57,8 +57,8 @@ function ride(seconds: number, wanted: boolean, from: Ride, frame = FRAME): read
     return rides;
 }
 
-describe('the queue', () => {
-    test('has one place for every car', () => {
+describe('the queue of cars', () => {
+    test('assigns a different slot to each car', () => {
         for (const clock of FRAMES) {
             const slots = Array.from({ length: CARS }, (_, car) => read_slot(clock, car));
 
@@ -66,7 +66,7 @@ describe('the queue', () => {
         }
     });
 
-    test('never lets two cars touch', async () => {
+    test('the cars do not touch each other', async () => {
         const long = await measure_car();
         const least = -find_worst(FRAMES.length, (index) => {
             const line = [...list_along(at(FRAMES, index))].sort((one, other) => one - other);
@@ -77,7 +77,7 @@ describe('the queue', () => {
         expect(least).toBeGreaterThan(long + 5);
     });
 
-    test('only moves forward until a car is behind the viewer', () => {
+    test('a car only moves forward until it is behind the viewer', () => {
         for (let index = 1; index < FRAMES.length; index += 1) {
             const [before, now] = [at(FRAMES, index - 1), at(FRAMES, index)].map(list_along);
 
@@ -93,7 +93,7 @@ describe('the queue', () => {
         }
     });
 
-    test('pulls away from the front without anyone running into the next car', () => {
+    test('no car travels farther than the car in front of it', () => {
         for (const since of list_frames(8)) {
             const away = Array.from({ length: CARS }, (_, slot) => read_away(since, slot));
 
@@ -111,7 +111,7 @@ describe('the queue', () => {
 });
 
 describe('the bus', () => {
-    test('drives up to its stop and waits there', () => {
+    test('drives to the stop and remains there', () => {
         const rides = ride(30, true, RIDE_NONE);
 
         for (let index = 1; index < rides.length; index += 1) {
@@ -122,7 +122,7 @@ describe('the bus', () => {
         expect(at(rides, rides.length - 1).along).toBe(STOP);
     });
 
-    test('leaves faster and faster and is gone in the end', () => {
+    test('accelerates away from the stop and returns to RIDE_NONE', () => {
         const rides = ride(12, false, { along: STOP, pace: 0 });
         const gone = rides.findIndex(({ along }) => along === RIDE_NONE.along);
 
@@ -136,7 +136,7 @@ describe('the bus', () => {
         expect(at(rides, rides.length - 1)).toEqual(RIDE_NONE);
     });
 
-    test('arrives at the same time on a slow screen', () => {
+    test('has nearly the same position at a quarter of the frame rate', () => {
         const [quick, slow] = [ride(6, true, RIDE_NONE), ride(6, true, RIDE_NONE, FRAME * 4)];
         const apart = at(quick, quick.length - 1).along - at(slow, slow.length - 1).along;
 

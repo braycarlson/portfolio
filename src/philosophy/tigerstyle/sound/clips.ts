@@ -24,7 +24,7 @@ export class Clips {
     private readonly table: ReadonlyMap<string, ClipEntry>;
 
     constructor(buffer: AudioBuffer, table: ReadonlyMap<string, ClipEntry>) {
-        assert(buffer.duration > 0, 'the recording is empty');
+        assert(buffer.duration > 0, 'the duration of the recording is not positive');
         assert(table.size > 0, 'the recording has no clips');
 
         this.buffer = buffer;
@@ -35,13 +35,13 @@ export class Clips {
         context: BaseAudioContext,
         { address, table }: ClipSource,
     ): Promise<Clips> {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(address.length > 0, 'the recording has an address');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(address.length > 0, 'the address of the recording is empty');
         assert(Object.keys(table).length > 0, 'the recording has no clips');
 
         const response = await fetch(address);
 
-        if (!response.ok) throw new Error(`The sound at ${address} didn’t load.`);
+        if (!response.ok) throw new Error(`The sound at ${address} did not load.`);
 
         const buffer = await context.decodeAudioData(await response.arrayBuffer());
 
@@ -49,14 +49,14 @@ export class Clips {
     }
 
     public find(name: string): Clip | null {
-        assert(name.length > 0, 'a clip has a name');
+        assert(name.length > 0, 'the clip name is empty');
 
         const entry = this.table.get(name);
 
         if (!entry) return null;
 
         const { from, lead, long } = entry;
-        assert(from + long < this.buffer.duration + 0.05, `the recording ends before ${name}`);
+        assert(from + long < this.buffer.duration + 0.05, `the clip ${name} exceeds the recording`);
 
         return { buffer: this.buffer, from, lead, long };
     }

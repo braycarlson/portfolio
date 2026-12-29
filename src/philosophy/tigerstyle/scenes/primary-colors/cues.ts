@@ -44,8 +44,8 @@ export const PROGRAM: Program = Object.freeze({
 });
 
 function play_part(name: string, index: number): Cue {
-    assert(name.length > 0, 'a player has a name');
-    assert(index < FILLS.length, 'every player has a color');
+    assert(name.length > 0, 'the player name is empty');
+    assert(index < FILLS.length, 'the player index is out of range');
 
     const { until } = at(FILLS, index);
 

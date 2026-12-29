@@ -37,10 +37,10 @@ export interface Step {
 }
 
 export function choose_camera({ aspect, left }: Now, wide: Camera, narrow: Camera): Camera {
-    assert(aspect > 0, 'the picture has no width');
-    assert(left < 1, 'the words cover everything');
-    assert(wide.tall > 0, 'the wide picture has no height');
-    assert(narrow.tall > 0, 'the narrow picture has no height');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(left < 1, 'the covered share of the width is not less than 1');
+    assert(wide.tall > 0, 'the view height of the wide camera is not positive');
+    assert(narrow.tall > 0, 'the view height of the narrow camera is not positive');
 
     if (aspect <= 1) {
         const share = Math.min(PHONE / aspect, STRETCH);
@@ -53,8 +53,8 @@ export function choose_camera({ aspect, left }: Now, wide: Camera, narrow: Camer
 }
 
 export function direct(plan: Plan): Scene {
-    assert(plan.steps.length > 0, 'a scene has at least one step');
-    assert(plan.set.length > 0, 'the scene has no place');
+    assert(plan.steps.length > 0, 'the plan has no steps');
+    assert(plan.set.length > 0, 'the set has no sprites');
 
     const { always, area, lane = 0, mood, set, sharp, steps, water, way } = plan;
 
@@ -63,8 +63,8 @@ export function direct(plan: Plan): Scene {
         lasts: steps.map(({ lasts = Infinity }) => lasts),
 
         read(now: Now) {
-            assert(now.aspect > 0, 'the picture has no width');
-            assert(now.time >= now.clock, 'the step is older than the scene');
+            assert(now.aspect > 0, 'the aspect ratio is not positive');
+            assert(now.time >= now.clock, 'the scene time is less than the step time');
 
             const step = at(steps, now.step);
 
@@ -87,12 +87,12 @@ export function direct(plan: Plan): Scene {
 }
 
 export function pan(from: Camera, to: Camera, [there, back]: Pair): Pan {
-    assert(from.tall > 0, 'the first picture has no height');
-    assert(to.tall > 0, 'the second picture has no height');
-    assert(back >= there + MOVE_SECONDS, 'the camera turns back too soon');
+    assert(from.tall > 0, 'the view height of the first camera is not positive');
+    assert(to.tall > 0, 'the view height of the second camera is not positive');
+    assert(back >= there + MOVE_SECONDS, 'the return move starts before the first move ends');
 
     return function move(clock) {
-        assert(clock >= 0, 'the step has not begun');
+        assert(clock >= 0, 'the step time is negative');
 
         const share = smooth(there, there + MOVE_SECONDS, clock)
             - smooth(back, back + MOVE_SECONDS, clock);
@@ -102,10 +102,10 @@ export function pan(from: Camera, to: Camera, [there, back]: Pair): Pan {
 }
 
 function find_camera({ camera, camera_narrow, steps }: Plan, now: Now): Camera {
-    assert(camera.tall > 0, 'the picture has no height');
-    assert(camera_narrow.tall > 0, 'the narrow picture has no height');
-    assert(now.clock >= 0, 'the step has not begun');
-    assert(now.before < steps.length, 'the scene has fewer steps');
+    assert(camera.tall > 0, 'the view height of the camera is not positive');
+    assert(camera_narrow.tall > 0, 'the view height of the narrow camera is not positive');
+    assert(now.clock >= 0, 'the step time is negative');
+    assert(now.before < steps.length, 'the index of the previous step is out of range');
 
     const [from, to] = [now.before, now.step].map((index) => {
         const step = at(steps, index);
@@ -120,9 +120,9 @@ function find_camera({ camera, camera_narrow, steps }: Plan, now: Now): Camera {
 }
 
 function mix_cameras(from: Camera, to: Camera, share: number): Camera {
-    assert(from.tall > 0, 'the first picture has no height');
-    assert(to.tall > 0, 'the second picture has no height');
-    assert(share >= 0, 'the camera has not moved yet');
+    assert(from.tall > 0, 'the view height of the first camera is not positive');
+    assert(to.tall > 0, 'the view height of the second camera is not positive');
+    assert(share >= 0, 'the share of the second camera is negative');
 
     const { focus: [x, y, z], pitch = PITCH, tall } = from;
     const [goal_x, goal_y, goal_z] = to.focus;

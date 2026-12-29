@@ -16,9 +16,9 @@ export const DECK = Object.freeze([-166, 166] as const);
 export type Side = 'left' | 'right';
 
 export function raise(side: Side, share: number, low = 0): Sprite[] {
-    assert(share >= 0, 'the half lies below the quay');
-    assert(share <= 1, 'the half is raised too far');
-    assert(low >= 0, 'the half hangs above the quay');
+    assert(share >= 0, 'the raised share of the bridge half is negative');
+    assert(share <= 1, 'the raised share of the bridge half is greater than 1');
+    assert(low >= 0, 'the downward offset of the bridge half is negative');
 
     const sign = side === 'left' ? -1 : 1;
     const down = Math.round(low);

@@ -78,20 +78,20 @@ export class FakeContext {
         this.destination = new FakeNode(this);
 
         const now = Object.getOwnPropertyDescriptor(FakeContext.prototype, 'now');
-        assert(now !== undefined, 'the sound has a time');
+        assert(now !== undefined, 'the property descriptor of now is missing');
 
         Object.defineProperty(this, 'currentTime', now);
     }
 
     public get now(): number {
         const now = Math.floor(this.time / BLOCK + 1e-6) * BLOCK;
-        assert(now <= this.time + BLOCK, 'the sound is not ahead of itself');
+        assert(now <= this.time + BLOCK, 'the audio time is more than 1 block ahead');
 
         return now;
     }
 
     public advance(seconds: number): void {
-        assert(seconds >= 0, 'time ran backwards');
+        assert(seconds >= 0, 'the number of seconds is negative');
 
         if (this.state !== 'running') return;
 
@@ -104,7 +104,7 @@ export class FakeContext {
     }
 
     public close(): Promise<void> {
-        assert(this.state !== 'closed', 'the sound is switched off for good');
+        assert(this.state !== 'closed', 'the audio context is closed');
 
         this.state = 'closed';
 
@@ -112,9 +112,9 @@ export class FakeContext {
     }
 
     public createBuffer(sides: number, length: number, rate: number): FakeBuffer {
-        assert(sides > 0, 'a recording has at least one side');
-        assert(length > 0, 'the recording is empty');
-        assert(rate > 0, 'the sound has no speed');
+        assert(sides > 0, 'the number of channels is not positive');
+        assert(length > 0, 'the length of the buffer is not positive');
+        assert(rate > 0, 'the sample rate is not positive');
 
         return new FakeBuffer(length / rate);
     }
@@ -139,13 +139,13 @@ export class FakeContext {
     }
 
     public decodeAudioData(bytes: ArrayBuffer): Promise<FakeBuffer> {
-        assert(bytes.byteLength > 0, 'the recording is empty');
+        assert(bytes.byteLength > 0, 'the audio data is empty');
 
         return Promise.resolve(new FakeBuffer(read_long(bytes)));
     }
 
     public resume(): Promise<void> {
-        assert(this.state !== 'closed', 'the sound is switched off for good');
+        assert(this.state !== 'closed', 'the audio context is closed');
 
         this.state = 'running';
 
@@ -153,7 +153,7 @@ export class FakeContext {
     }
 
     public suspend(): Promise<void> {
-        assert(this.state !== 'closed', 'the sound is switched off for good');
+        assert(this.state !== 'closed', 'the audio context is closed');
 
         this.state = 'suspended';
 
@@ -170,8 +170,8 @@ export class Evening {
     private here: Moment;
 
     constructor(context: FakeContext, sound: Sound) {
-        assert(context.state === 'running', 'the evening has begun');
-        assert(sound !== null, 'the club has no sound');
+        assert(context.state === 'running', 'the audio context is not running');
+        assert(sound !== null, 'the sound is null');
 
         this.context = context;
         this.here = {
@@ -190,13 +190,13 @@ export class Evening {
 
     private get now(): number {
         const now = this.context.time + this.away;
-        assert(now >= this.context.time, 'the page is not behind the sound card');
+        assert(now >= this.context.time, 'the page time is less than the audio time');
 
         return now;
     }
 
     public static async open(latency = 0.048): Promise<Evening> {
-        assert(latency >= 0, 'a sound is heard after it is played');
+        assert(latency >= 0, 'the latency is negative');
 
         open_files();
 
@@ -210,31 +210,31 @@ export class Evening {
     }
 
     public list_played(): readonly Played[] {
+        assert(this.books.size > 0, 'the map of recordings is empty');
+
         const sung = this.context.sung.filter(({ source }) => source.stops > source.begins);
-        const played = sung.map(({ asked, source, way }) => {
+
+        return sung.map(({ asked, source, way }) => {
             const { buffer } = source;
-            assert(buffer !== null, 'a recording is played');
+            assert(buffer !== null, 'the buffer of the source is null');
 
             const book = this.books.get(buffer.duration);
-            assert(book !== undefined, 'nobody knows this recording');
+            assert(book !== undefined, 'the recording of the buffer is unknown');
 
             const found = Object.entries(book.table).find(([, { from, long }]) => (
                 source.from >= from - 1e-6 && source.from < from + long
             ));
-            assert(found !== undefined, 'nobody knows this clip');
+            assert(found !== undefined, 'no clip contains the start offset of the source');
 
             const [name, clip] = found;
             const begins = source.find_when(clip.from + clip.lead);
 
             return { asked, begins, clip, name, page: book.page, source, way };
         });
-        assert(played.length === sung.length, 'every sound is written down');
-
-        return played;
     }
 
     public stay(pass: Pass): readonly Seen[] {
-        assert(pass.seconds >= 0, 'time ran backwards');
+        assert(pass.seconds >= 0, 'the number of seconds is negative');
 
         const { frame = FRAME, frozen = [0, 0], hangs = -1, unplugged = [0, 0] } = pass;
         const ends = this.now + pass.seconds;
@@ -267,9 +267,9 @@ export class Evening {
     }
 
     public async visit(visit: Visit): Promise<readonly Seen[]> {
-        assert(visit.id.length > 0, 'a page has a name');
-        assert(visit.seconds > 0, 'a visit takes time');
-        assert(visit.step >= 0, 'the steps are counted from zero');
+        assert(visit.id.length > 0, 'the page id is empty');
+        assert(visit.seconds > 0, 'the duration of the visit is not positive');
+        assert(visit.step >= 0, 'the step index is negative');
 
         const { id, lost = false, step, still = false } = visit;
         const { source } = await load_program(id);
@@ -291,8 +291,8 @@ export class Evening {
     }
 
     private async keep(page: string, source: ClipSource): Promise<void> {
-        assert(page.length > 0, 'a page has a name');
-        assert(source.address.length > 0, 'a recording has an address');
+        assert(page.length > 0, 'the page id is empty');
+        assert(source.address.length > 0, 'the address of the recording is empty');
 
         const { duration } = await this.context
             .decodeAudioData(await Bun.file(source.address).arrayBuffer());
@@ -301,32 +301,32 @@ export class Evening {
 }
 
 function is_between(time: number, [from, until]: Pair): boolean {
-    assert(time >= 0, 'time ran backwards');
-    assert(from <= until, 'something begins before it ends');
+    assert(time >= 0, 'the time is negative');
+    assert(from <= until, 'the start of the range is after its end');
 
     return time >= from && time < until;
 }
 
 export function read_long(bytes: ArrayBuffer): number {
-    assert(bytes.byteLength > HEADER, 'the recording is empty');
+    assert(bytes.byteLength > HEADER, 'the audio data is not longer than the header');
 
     const view = new DataView(bytes);
     const places = Array.from({ length: HEADER }, (_, index) => index);
     const mark = places.find((place) => view.getUint32(place) >>> 8 === LONG_MARK);
-    assert(mark !== undefined, 'the recording does not say how long it is');
+    assert(mark !== undefined, 'the audio data has no duration element');
 
     const long = view.getFloat64(mark + 3) / 1000;
-    assert(long > 1, 'the recording is longer than a second');
+    assert(long > 1, 'the recording is not longer than 1 second');
 
     return long;
 }
 
 export function read_loud(way: readonly FakeNode[], time: number): number {
-    assert(way.length > 0, 'the sound goes nowhere');
-    assert(time >= 0, 'the sound has a time');
+    assert(way.length > 0, 'the path of audio nodes is empty');
+    assert(time >= 0, 'the time is negative');
 
     const loud = way.reduce((level, { gain }) => level * gain.read_at(time), 1);
-    assert(loud >= 0, 'a sound is loud or silent');
+    assert(loud >= 0, 'the total gain is negative');
 
     return loud;
 }

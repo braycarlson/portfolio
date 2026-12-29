@@ -19,7 +19,7 @@ function create_water(): World {
 }
 
 function find_apexes(heights: readonly number[]): readonly number[] {
-    assert(heights.length > 2, 'a ball needs time to go up and down');
+    assert(heights.length > 2, 'the list has fewer than 3 heights');
 
     return heights.filter((height, index) => {
         const before = heights[index - 1] ?? Infinity;
@@ -30,8 +30,8 @@ function find_apexes(heights: readonly number[]): readonly number[] {
 }
 
 function record(world: World, mover: Mover, seconds: number): readonly Vector[] {
-    assert(world.movers.includes(mover), 'the ball is somewhere else');
-    assert(seconds > 0, 'a fall takes time');
+    assert(world.movers.includes(mover), 'the world does not contain the mover');
+    assert(seconds > 0, 'the number of seconds is not positive');
 
     return Array.from({ length: Math.round(seconds / FRAME) }, () => {
         world.advance(FRAME);
@@ -41,7 +41,7 @@ function record(world: World, mover: Mover, seconds: number): readonly Vector[] 
 }
 
 describe('a ball in the air', () => {
-    test('only ever speeds up downwards, by as much as gravity asks for', () => {
+    test('the acceleration is constant and equal to gravity', () => {
         const mover = new Mover();
         const from = [0, 2, 0] as const;
         mover.place(from, BALL_SIZE);
@@ -66,7 +66,7 @@ describe('a ball in the air', () => {
 });
 
 describe('a ball dropped on a stone', () => {
-    test.each([0.4, 1, 2.5])('from %d never bounces higher than before', (height) => {
+    test.each([0.4, 1, 2.5])('each bounce from %d is lower than the previous one', (height) => {
         const world = create_water();
         const mover = world.spare();
         const ground = world.stones.ground(1);
@@ -86,8 +86,8 @@ describe('a ball dropped on a stone', () => {
     });
 });
 
-describe('a stone', () => {
-    test('gives way to a hit and floats back to where it was', () => {
+describe('Stones.strike', () => {
+    test('the stone sinks and returns to its position within 12 seconds', () => {
         const { stones } = create_water();
         const { center } = stones.slab(1);
         stones.strike(1, [0.3, -0.2], HIT);
@@ -110,7 +110,7 @@ describe('a stone', () => {
         [-MEASURES.stone_half, 0],
         [0, MEASURES.stone_half],
         [0, -MEASURES.stone_half],
-    ] as const)('hit at %d, %d leans over to that side', (x, z) => {
+    ] as const)('a hit at %d, %d tilts the stone to that side', (x, z) => {
         const { stones } = create_water();
         stones.strike(1, [x, z], HIT);
 

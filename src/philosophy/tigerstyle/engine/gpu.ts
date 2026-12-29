@@ -61,7 +61,7 @@ interface Slot {
 }
 
 function is_texture(value: UniformValue): value is Texture {
-    assert(value !== null, 'a uniform needs a value');
+    assert(value !== null, 'the uniform value is null');
 
     return typeof value === 'object' ? 'handle' in value : false;
 }
@@ -74,7 +74,7 @@ export class Gpu {
     private program: Program | null = null;
 
     constructor(gl: WebGL2RenderingContext) {
-        assert(!gl.isContextLost(), 'the drawing context is lost');
+        assert(!gl.isContextLost(), 'the WebGL context is lost');
 
         this.gl = gl;
         this.blank = gl.createVertexArray();
@@ -83,8 +83,8 @@ export class Gpu {
     }
 
     public static open(canvas: HTMLCanvasElement, still: boolean): Gpu | null {
-        assert(canvas.isConnected, 'the canvas is not on the page');
-        assert(typeof still === 'boolean', 'the pictures move or they do not');
+        assert(canvas.isConnected, 'the canvas is not in the document');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
         const gl = canvas.getContext('webgl2', {
             alpha: false,
@@ -105,8 +105,8 @@ export class Gpu {
     }
 
     public bind_spare(kind: number, handle: WebGLTexture): void {
-        assert(handle !== null, 'there is no texture to change');
-        assert(kind !== 0, 'a texture has a kind');
+        assert(handle !== null, 'the texture handle is null');
+        assert(kind !== 0, 'the texture kind is zero');
 
         const { gl } = this;
         gl.activeTexture(gl.TEXTURE0 + UNIT_SPARE);
@@ -129,7 +129,7 @@ export class Gpu {
     }
 
     public create_table({ height, width }: TargetSize): Texture {
-        assert(Math.min(width, height) > 0, 'a table has at least one cell');
+        assert(Math.min(width, height) > 0, 'the table size is not positive');
 
         const { gl } = this;
         const handle = gl.createTexture();
@@ -146,9 +146,9 @@ export class Gpu {
         levels_most = 1,
         format: number = this.gl.RGBA16F,
     ): Target {
-        assert(Math.min(width, height) > 0, 'a target has at least one pixel');
-        assert(levels_most > 0, 'a texture has at least one level');
-        assert(format !== 0, 'a target has a format');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
+        assert(levels_most > 0, 'the maximum number of mipmap levels is not positive');
+        assert(format !== 0, 'the target format is zero');
 
         const { gl } = this;
         const handle = gl.createTexture();
@@ -177,8 +177,8 @@ export class Gpu {
     }
 
     public create_target_deep(size: TargetSize, samples: number): TargetDeep {
-        assert(Math.min(size.width, size.height) > 0, 'a target has at least one pixel');
-        assert(samples >= 0, 'the samples are counted');
+        assert(Math.min(size.width, size.height) > 0, 'the target size is not positive');
+        assert(samples >= 0, 'the number of samples is negative');
 
         const { gl } = this;
         const { height, width } = size;
@@ -192,8 +192,8 @@ export class Gpu {
     }
 
     public create_target_solid(size: TargetSize, format: number): Target {
-        assert(Math.min(size.width, size.height) > 0, 'a target has at least one pixel');
-        assert(format !== 0, 'a target has a format');
+        assert(Math.min(size.width, size.height) > 0, 'the target size is not positive');
+        assert(format !== 0, 'the target format is zero');
 
         const { gl } = this;
         const target = this.create_target(size, 1, format);
@@ -209,18 +209,18 @@ export class Gpu {
     }
 
     public draw_into(target: Target | TargetDeep | null): void {
-        assert(target !== undefined, 'the place to draw into is missing');
+        assert(target !== undefined, 'the target is undefined');
 
         const { gl } = this;
         const { height, width } = target ?? gl.canvas;
-        assert(Math.min(width, height) > 0, 'there is nothing to draw into');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.buffer : null);
         gl.viewport(0, 0, width, height);
     }
 
     public draw_over(target: Target): void {
-        assert(target.width > 0, 'there is nothing to draw into');
+        assert(target.width > 0, 'the target width is not positive');
 
         const { gl } = this;
         this.draw_into(target);
@@ -234,7 +234,7 @@ export class Gpu {
     }
 
     public drop_target(target: Target): void {
-        assert(target.width > 0, 'the target is empty');
+        assert(target.width > 0, 'the target width is not positive');
 
         this.gl.deleteFramebuffer(target.buffer);
         this.gl.deleteRenderbuffer(target.depth);
@@ -242,7 +242,7 @@ export class Gpu {
     }
 
     public drop_target_deep(target: TargetDeep): void {
-        assert(target.parts.length > 0, 'the target is empty');
+        assert(target.parts.length > 0, 'the target has no renderbuffers');
 
         this.gl.deleteFramebuffer(target.buffer);
 
@@ -250,8 +250,8 @@ export class Gpu {
     }
 
     public fill_corners(lists: readonly (Uint16Array | Uint32Array)[]): readonly Span[] {
-        assert(lists.length > 0, 'there are no corners');
-        assert(lists.every(({ length }) => length % 3 === 0), 'a triangle has three corners');
+        assert(lists.length > 0, 'the list of index lists is empty');
+        assert(lists.every(({ length }) => length % 3 === 0), 'a triangle does not have 3 indices');
 
         const { gl } = this;
         const bytes = lists.reduce((sum, list) => sum + list.byteLength, 0);
@@ -270,17 +270,17 @@ export class Gpu {
     }
 
     public fill_levels({ handle, kind }: Texture): void {
-        assert(handle !== null, 'there is no texture to shrink');
-        assert(kind !== this.gl.TEXTURE_3D, 'a volume has one level');
+        assert(handle !== null, 'the texture handle is null');
+        assert(kind !== this.gl.TEXTURE_3D, 'mipmaps of 3D textures are not supported');
 
         this.bind_spare(kind, handle);
         this.gl.generateMipmap(kind);
     }
 
     public fill_table(table: Texture, { height, width }: TargetSize, values: Float32Array): void {
-        assert(table.kind === this.gl.TEXTURE_2D, 'a table is a flat texture');
-        assert(Math.min(width, height) > 0, 'a table has at least one cell');
-        assert(values.length >= width * height * 4, 'the table is missing values');
+        assert(table.kind === this.gl.TEXTURE_2D, 'the table is not a 2D texture');
+        assert(Math.min(width, height) > 0, 'the table size is not positive');
+        assert(values.length >= width * height * 4, 'the list of values is too short');
 
         const { gl } = this;
         this.bind_spare(gl.TEXTURE_2D, table.handle);
@@ -288,8 +288,8 @@ export class Gpu {
     }
 
     public finish({ handle, shaders }: ProgramLink): Program {
-        assert(shaders.length === 2, 'a program has a vertex shader and a fragment shader');
-        assert(handle !== null, 'there is no program to finish');
+        assert(shaders.length === 2, 'the program does not have 2 shaders');
+        assert(handle !== null, 'the program is null');
 
         const { gl } = this;
 
@@ -310,7 +310,7 @@ export class Gpu {
     }
 
     public is_linked({ handle }: ProgramLink): boolean {
-        assert(handle !== null, 'there is no program to ask about');
+        assert(handle !== null, 'the program is null');
 
         if (!this.parallel) return true;
 
@@ -337,8 +337,8 @@ export class Gpu {
     }
 
     public resolve(from: TargetDeep, into: Target): void {
-        assert(from.width === into.width, 'the two targets differ in width');
-        assert(from.height === into.height, 'the two targets differ in height');
+        assert(from.width === into.width, 'the widths of the two targets differ');
+        assert(from.height === into.height, 'the heights of the two targets differ');
 
         const { gl } = this;
         const { height, width } = into;
@@ -361,7 +361,7 @@ export class Gpu {
     }
 
     public use(program: Program, values: Uniforms): void {
-        assert(program.slots.length > 0, 'a program without uniforms never changes');
+        assert(program.slots.length > 0, 'the program has no uniforms');
         assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         if (this.program !== program) this.gl.useProgram(program.handle);
@@ -382,8 +382,8 @@ export class Gpu {
     }
 
     private bind({ unit }: Slot, texture: Texture): void {
-        assert(unit !== null, 'a number is not a texture');
-        assert(texture.handle !== null, 'there is no texture to bind');
+        assert(unit !== null, 'the uniform has no texture unit');
+        assert(texture.handle !== null, 'the texture handle is null');
 
         const { gl } = this;
         const last = this.units[unit] ?? null;
@@ -397,12 +397,12 @@ export class Gpu {
     }
 
     private compile(kind: number, source: string): WebGLShader {
-        assert(kind !== 0, 'a shader is for vertices or for fragments');
-        assert(source.length > 0, 'the shader is empty');
+        assert(kind !== 0, 'the shader kind is zero');
+        assert(source.length > 0, 'the shader source is empty');
 
         const { gl } = this;
         const shader = gl.createShader(kind);
-        assert(shader !== null, 'the browser made no shader');
+        assert(shader !== null, 'the shader is null');
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
 
@@ -415,10 +415,10 @@ export class Gpu {
         { height, width }: TargetSize,
         samples: number,
     ): WebGLRenderbuffer {
-        assert(Math.min(width, height) > 0, 'a target has at least one pixel');
-        assert(format !== 0, 'a layer has a format');
-        assert(part !== 0, 'a layer is a part of a target');
-        assert(samples >= 0, 'the samples are counted');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
+        assert(format !== 0, 'the renderbuffer format is zero');
+        assert(part !== 0, 'the attachment point is zero');
+        assert(samples >= 0, 'the number of samples is negative');
 
         const { gl } = this;
         const layer = gl.createRenderbuffer();
@@ -431,7 +431,7 @@ export class Gpu {
 
     private read_slots(handle: WebGLProgram): readonly Slot[] {
         const { gl } = this;
-        assert(gl.isProgram(handle), 'there is no program to read');
+        assert(gl.isProgram(handle), 'the handle is not a WebGL program');
 
         const kinds: readonly number[] = [
             gl.SAMPLER_2D,
@@ -453,14 +453,14 @@ export class Gpu {
             return { name, place, sent: new Float32Array(), type, unit };
         });
 
-        assert(units <= UNITS_MAX, 'the shader reads too many textures');
+        assert(units <= UNITS_MAX, 'the shader uses too many texture units');
 
         return slots;
     }
 
     private send(slot: Slot, values: ArrayLike<number>): void {
-        assert(slot.type !== 0, 'a uniform has a type');
-        assert(values.length > 0, 'a uniform holds at least one number');
+        assert(slot.type !== 0, 'the uniform type is zero');
+        assert(values.length > 0, 'the uniform has no values');
 
         if (is_sent(slot.sent, values)) return;
         if (slot.sent.length !== values.length) slot.sent = new Float32Array(values.length);
@@ -469,7 +469,7 @@ export class Gpu {
         const { name, place, sent, type } = slot;
         sent.set(values);
 
-        if (!sent.every(Number.isFinite)) throw new Error(`The uniform ${name} is not a number.`);
+        if (!sent.every(Number.isFinite)) throw new Error(`The uniform ${name} is not finite.`);
 
         switch (type) {
             case gl.FLOAT:
@@ -494,7 +494,7 @@ export class Gpu {
                 gl.uniform1i(place, at(sent, 0));
                 break;
             default:
-                throw new Error(`The uniform ${name} has a type this page never uses.`);
+                throw new Error(`The uniform ${name} has an unsupported type.`);
         }
     }
 }

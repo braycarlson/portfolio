@@ -16,7 +16,7 @@ export interface Look {
 }
 
 function axes_of({ basis }: Look): readonly [Vector, Vector, Vector] {
-    assert(basis.length === 9, 'a basis has three axes');
+    assert(basis.length === 9, 'the basis does not have 9 elements');
 
     return [
         [at(basis, 0), at(basis, 1), at(basis, 2)],
@@ -26,15 +26,15 @@ function axes_of({ basis }: Look): readonly [Vector, Vector, Vector] {
 }
 
 function pack({ distance, fov, pitch, shift, target, yaw, zoom }: Lens): readonly number[] {
-    assert(is_vector(target), 'the camera looks at a spot');
-    assert(Math.min(distance, fov, zoom) > 0, 'a lens has a distance, an angle, and a zoom');
-    assert(Number.isFinite(pitch + yaw + shift[0] + shift[1]), 'a lens has a direction');
+    assert(is_vector(target), 'the camera target is not a valid vector');
+    assert(Math.min(distance, fov, zoom) > 0, 'the distance, fov or zoom is not positive');
+    assert(Number.isFinite(pitch + yaw + shift[0] + shift[1]), 'an angle or shift is not finite');
 
     return [distance, fov, pitch, ...shift, ...target, yaw, zoom];
 }
 
 function unpack(values: readonly number[]): Lens {
-    assert(values.length === 10, 'a lens has ten values');
+    assert(values.length === 10, 'the lens does not have 10 values');
 
     return {
         distance: at(values, 0),
@@ -48,9 +48,9 @@ function unpack(values: readonly number[]): Lens {
 }
 
 function room_beside(offset: Pair, half: number, shift: number): number {
-    assert(Number.isFinite(offset[0] + offset[1]), 'whatever is seen is some way off');
-    assert(half > 0, 'the picture has no size');
-    assert(Number.isFinite(shift), 'the picture is shifted by some share');
+    assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+    assert(half > 0, 'the half extent of the view is not positive');
+    assert(Number.isFinite(shift), 'the shift of the view is not finite');
 
     const [far, depth] = offset;
     const low = half * (1 + shift);
@@ -61,14 +61,14 @@ function room_beside(offset: Pair, half: number, shift: number): number {
         (high * depth - far) / Math.hypot(1, high),
     );
 
-    assert(Number.isFinite(room), 'the picture has no edges');
+    assert(Number.isFinite(room), 'the distance to the edge of the view is not finite');
 
     return room;
 }
 
 export function find_water(look: Look, spot: Pair): Pair | null {
-    assert(look.basis.length === 9, 'a basis has three axes');
-    assert(Number.isFinite(spot[0] + spot[1]), 'a spot on the picture has two coordinates');
+    assert(look.basis.length === 9, 'the basis does not have 9 elements');
+    assert(Number.isFinite(spot[0] + spot[1]), 'the screen position is not finite');
 
     const [right, up, forward] = axes_of(look);
     const [wide, tall, x, y] = look.frame;
@@ -83,9 +83,9 @@ export function find_water(look: Look, spot: Pair): Pair | null {
 }
 
 export function is_inside(look: Look, spot: Vector, size: number): boolean {
-    assert(look.basis.length === 9, 'a basis has three axes');
-    assert(is_vector(spot), 'only something at a spot can be seen');
-    assert(size > 0, 'only something with a size can be seen');
+    assert(look.basis.length === 9, 'the basis does not have 9 elements');
+    assert(is_vector(spot), 'the position is not a valid vector');
+    assert(size > 0, 'the size of the object is not positive');
 
     const [right, up, forward] = axes_of(look);
     const [wide, tall, x, y] = look.frame;
@@ -98,9 +98,9 @@ export function is_inside(look: Look, spot: Vector, size: number): boolean {
 }
 
 export function look_through(lens: Lens, aspect: number, shaken: Vector = STILL): Look {
-    assert(lens.zoom > 0, 'a lens makes things bigger or smaller');
-    assert(aspect > 0, 'the picture has no width');
-    assert(is_vector(shaken), 'the camera is shaken some way');
+    assert(lens.zoom > 0, 'the zoom of the lens is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(is_vector(shaken), 'the shake offset is not a valid vector');
 
     const { forward, right, up } = axes_at(lens.yaw, lens.pitch);
     const tall = tall_at(lens.fov) / lens.zoom;
@@ -113,8 +113,8 @@ export function look_through(lens: Lens, aspect: number, shaken: Vector = STILL)
 }
 
 export function project(look: Look, point: Vector): Pair {
-    assert(look.basis.length === 9, 'a basis has three axes');
-    assert(is_vector(point), 'only a point can be projected');
+    assert(look.basis.length === 9, 'the basis does not have 9 elements');
+    assert(is_vector(point), 'the point is not a valid vector');
 
     const [right, up, forward] = axes_of(look);
     const [wide, tall, x, y] = look.frame;
@@ -130,9 +130,9 @@ export class Camera {
     private springs: readonly Sprung[] = [];
 
     public advance(goal: Lens, rate: number, elapsed: number): void {
-        assert(goal.distance > 0, 'the camera stands back from what it looks at');
-        assert(rate > 0, 'the camera has to move at some speed');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(goal.distance > 0, 'the camera distance is not positive');
+        assert(rate > 0, 'the rate of the camera is not positive');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (this.springs.length === 0) this.snap(goal);
 
@@ -149,15 +149,15 @@ export class Camera {
     }
 
     public lean_to(goal: Pair): void {
-        assert(Math.max(Math.abs(goal[0]), Math.abs(goal[1])) <= 1, 'the camera leans too far');
+        assert(Math.max(Math.abs(goal[0]), Math.abs(goal[1])) <= 1, 'the lean is out of range');
 
         this.lean_goal = goal;
     }
 
     public look(aspect: number, shake: number, time: number): Look {
-        assert(aspect > 0, 'the picture has no width');
-        assert(shake >= 0, 'a shake can not be negative');
-        assert(time >= 0, 'time starts at zero');
+        assert(aspect > 0, 'the aspect ratio is not positive');
+        assert(shake >= 0, 'the shake strength is negative');
+        assert(time >= 0, 'the time is negative');
 
         const lens = unpack(this.springs.map(({ value }) => value));
         const yaw = lens.yaw + this.lean[0] * LEAN_YAW;
@@ -169,7 +169,7 @@ export class Camera {
     }
 
     public snap(goal: Lens): void {
-        assert(goal.distance > 0, 'the camera stands back from what it looks at');
+        assert(goal.distance > 0, 'the camera distance is not positive');
 
         this.springs = pack(goal).map((value) => ({ speed: 0, value }));
     }

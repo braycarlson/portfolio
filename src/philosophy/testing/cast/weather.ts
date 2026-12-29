@@ -39,8 +39,8 @@ interface Flier {
 }
 
 export function blow(time: number, calm = 0): Part {
-    assert(time >= 0, 'time ran backwards');
-    assert(calm >= 0, 'the storm ends later');
+    assert(time >= 0, 'the time is negative');
+    assert(calm >= 0, 'the time since the end of the storm is negative');
 
     return {
         sprites: FLIERS.flatMap(({ high, speed, start, z }, index): Sprite[] => {
@@ -66,9 +66,9 @@ export function blow(time: number, calm = 0): Part {
 }
 
 export function find_lean(time: number, x: number, gusts: readonly number[]): number {
-    assert(time >= 0, 'time ran backwards');
-    assert(Number.isFinite(x), 'the lantern hangs nowhere');
-    assert(gusts.every(Number.isFinite), 'a gust never comes');
+    assert(time >= 0, 'the time is negative');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
+    assert(gusts.every(Number.isFinite), 'the time of a gust is not finite');
 
     const sway = Math.sin(time * 5.1 - x * 0.012) * 0.13 + Math.sin(time * 2.3 - x * 0.007) * 0.10;
 
@@ -79,14 +79,14 @@ export function find_lean(time: number, x: number, gusts: readonly number[]): nu
     });
 
     const lean = Math.round(clamp(CALM + sway + Math.max(0, ...blows), 0, 1) * LEANS);
-    assert(lean <= LEANS, 'the wind tears the lantern off');
+    assert(lean <= LEANS, 'the lean of the lantern exceeds the maximum');
 
     return lean;
 }
 
 export function rain(share: number): Part {
-    assert(share >= 0, 'it cannot rain less than nothing');
-    assert(share <= 1, 'it cannot rain more than that');
+    assert(share >= 0, 'the strength of the rain is negative');
+    assert(share <= 1, 'the strength of the rain is greater than 1');
 
     if (share === 0) return {};
 
@@ -105,7 +105,7 @@ function let_go(): Flier[] {
         z: -180 + random() * 380,
     }));
 
-    assert(fliers.length === LEAVES, 'some leaves stayed on the tree');
+    assert(fliers.every(({ speed }) => speed > 0), 'the speed of a leaf is not positive');
 
     return fliers;
 }

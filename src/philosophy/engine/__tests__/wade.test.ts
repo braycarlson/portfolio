@@ -20,8 +20,8 @@ class Lift implements Ground {
     public carry(): void {}
 
     public place([x, z]: Pair, size: number): Vector {
-        assert(Number.isFinite(x + z), 'what stands on a raft stands somewhere');
-        assert(size > 0, 'what stands on a raft can be seen');
+        assert(Number.isFinite(x + z), 'the offset is not finite');
+        assert(size > 0, 'the size of the mover is not positive');
 
         return [x, size - this.depth, z];
     }
@@ -38,8 +38,8 @@ function create_water(): World {
 }
 
 function run(world: World, seconds: number, each: () => void): void {
-    assert(world.movers.length > 0, 'nobody is there to watch');
-    assert(seconds > 0, 'watching takes time');
+    assert(world.movers.length > 0, 'the world has no movers');
+    assert(seconds > 0, 'the number of seconds is not positive');
 
     for (let clock = 0; clock < seconds; clock += FRAME) {
         world.advance(FRAME);
@@ -47,8 +47,8 @@ function run(world: World, seconds: number, each: () => void): void {
     }
 }
 
-describe('water', () => {
-    test('stays closed under a ball that hops over the stones', () => {
+describe('the wake of a ball', () => {
+    test('a ball that hops over the stones causes no wake', () => {
         const world = create_water();
         const wake = spyOn(world.pond, 'wake');
         const mover = world.spare();
@@ -63,7 +63,7 @@ describe('water', () => {
         expect(world.drops.count).toBe(0);
     });
 
-    test('opens for a ball that jumps in, and closes over it', () => {
+    test('a ball that jumps in causes a wake with a hole that closes', () => {
         const world = create_water();
         const wake = spyOn(world.pond, 'wake');
         const mover = world.spare();
@@ -90,7 +90,7 @@ describe('water', () => {
         expect(mover.size).toBe(0);
     });
 
-    test('opens for a ball that jumps out, and closes behind it', () => {
+    test('a ball that jumps out causes a wake with a hole that closes', () => {
         const world = create_water();
         const wake = spyOn(world.pond, 'wake');
         const mover = world.spare();
@@ -109,7 +109,7 @@ describe('water', () => {
         expect(mover.ground).toBe(world.stones.ground(3));
     });
 
-    test('is not moved by a ball that is only put into it', () => {
+    test('a ball placed in the water causes no wake', () => {
         const world = create_water();
         const wake = spyOn(world.pond, 'wake');
         const mover = world.spare();
@@ -119,7 +119,7 @@ describe('water', () => {
         expect(wake).not.toHaveBeenCalled();
     });
 
-    test('stays closed around a ball on a low raft until the raft goes under', () => {
+    test('a ball on a raft causes a wake only when the raft sinks', () => {
         const world = create_water();
         const wake = spyOn(world.pond, 'wake');
         const mover = world.spare();

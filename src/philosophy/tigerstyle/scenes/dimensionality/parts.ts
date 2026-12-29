@@ -13,8 +13,8 @@ const LISTENERS = read_lead(['listeners-1', 'listeners-2'], LOOP_LONG);
 const OPENING = join_lines(read_lead(['opening'], 0), CHOICES, LOOP_AT);
 
 export function read_part(step: number, clock: number): Part {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
 
     if (step === 2) return { line: ANSWER, time: clock - ANSWER_FROM };
     if (step === 1) return { line: LISTENERS, time: clock + LISTENERS_FROM - LOOP_AT };
@@ -24,8 +24,8 @@ export function read_part(step: number, clock: number): Part {
 }
 
 function read_lead(clips: readonly string[], every: number): Line {
-    assert(clips.length > 0, 'the trumpeter plays at least one take');
-    assert(every >= 0, 'takes follow each other forwards');
+    assert(clips.length > 0, 'the list of clips is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     return join_takes(score, { clips, every, voice: 'lead' });
 }

@@ -19,14 +19,14 @@ class Desk implements Rhythm {
     private since = 0;
 
     constructor(rushes: boolean) {
-        assert(typeof rushes === 'boolean', 'the work is urgent or it is not');
+        assert(typeof rushes === 'boolean', 'the rushes flag is not a boolean');
 
         this.queue = new Queue(this);
         this.queue.rushes = rushes;
     }
 
     public read_clock(): number {
-        assert(this.clock >= 0, 'the clock ran backwards');
+        assert(this.clock >= 0, 'the clock is negative');
 
         return this.clock;
     }
@@ -40,8 +40,8 @@ class Desk implements Rhythm {
     }
 
     public async work(costs: readonly number[]): Promise<void> {
-        assert(costs.length > 0, 'there is nothing to do');
-        assert(costs.every((cost) => cost >= 0), 'work takes time');
+        assert(costs.length > 0, 'the list of costs is empty');
+        assert(costs.every((cost) => cost >= 0), 'a cost is negative');
 
         await Promise.all(costs.map((cost, index) => this.queue.add(() => {
             this.clock += cost;
@@ -52,46 +52,46 @@ class Desk implements Rhythm {
     }
 
     private async wait(kind: Turn['kind']): Promise<void> {
-        assert(kind.length > 0, 'nobody knows what to wait for');
-        assert(this.turns.length < TURNS_MOST, 'the work is never done');
+        assert(kind.length > 0, 'the kind of the turn is empty');
+        assert(this.turns.length < TURNS_MOST, 'the number of turns is not less than the limit');
 
         this.turns.push({ kind, spent: this.clock - this.since });
         this.since = this.clock;
     }
 }
 
-describe('the work between the pictures', () => {
-    test.each([true, false])('is all done, in its order (rushes: %p)', async (rushes) => {
+describe('Queue', () => {
+    test.each([true, false])('runs all jobs in order (rushes: %p)', async (rushes) => {
         const desk = new Desk(rushes);
         await desk.work(Array.from({ length: JOBS }, (_, index) => index % 5));
         expect(desk.order).toEqual(Array.from({ length: JOBS }, (_, index) => index));
     });
 
-    test('never takes more than its share of a picture', async () => {
+    test('works less than 8 milliseconds per frame', async () => {
         const desk = new Desk(false);
         await desk.work(Array.from({ length: JOBS }, (_, index) => 1 + index % 4));
         expect(Math.max(...desk.turns.map(({ spent }) => spent))).toBeLessThan(FRAME_ROOM);
         expect(desk.turns.slice(0, -1).every(({ kind }) => kind === 'frame')).toBeTrue();
     });
 
-    test('is done one by one when each piece takes long', async () => {
+    test('runs one job per frame when each job exceeds the time budget', async () => {
         const desk = new Desk(false);
         await desk.work([9, 9, 9]);
         expect(desk.turns.map(({ spent }) => spent)).toEqual([0, 9, 9, 9]);
     });
 
-    test('does not wait for a picture while nothing is shown', async () => {
+    test('does not wait for a frame while rushes is true', async () => {
         const desk = new Desk(true);
         await desk.work([3, 3, 3]);
         expect(desk.turns.every(({ kind }) => kind === 'turn')).toBeTrue();
     });
 
-    test('goes on after a piece that failed', async () => {
+    test('continues after a failed job', async () => {
         const { queue } = new Desk(false);
 
         const outcomes = await Promise.allSettled([
             queue.add(() => 1),
-            queue.add(() => { throw new Error('broken'); }),
+            queue.add(() => { throw new Error('failed'); }),
             queue.add(() => 3),
         ]);
 
@@ -101,7 +101,7 @@ describe('the work between the pictures', () => {
         expect(later).toBe(4);
     });
 
-    test.each([true, false])('is reported once, after it began (rushes: %p)', async (rushes) => {
+    test.each([true, false])('take_work is true once after a job (rushes: %p)', async (rushes) => {
         const { queue } = new Desk(rushes);
         const idle = queue.take_work();
         const made = queue.add(() => 1);

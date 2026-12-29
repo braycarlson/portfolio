@@ -67,24 +67,24 @@ const TUNED: ReadonlySet<StrikeName> = new Set<StrikeName>([
 ]);
 
 export function find_place(id: string): PlaceName {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     const place = PLACES[id];
-    assert(place !== undefined, `there is no page called ${id}`);
+    assert(place !== undefined, `the page ${id} has no place`);
 
     return place;
 }
 
 export function find_room(name: FlowName | StrikeName, loops: boolean): number {
-    assert(name.length > 0, 'a sound has a name');
-    assert(FLOW_ROOM < STRIKE_ROOM, 'a loop fills the room');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(FLOW_ROOM < STRIKE_ROOM, 'the reverb level of a flow is not below that of a strike');
 
     return ROOMS[name] ?? (loops ? FLOW_ROOM : STRIKE_ROOM);
 }
 
 export function is_tuned(name: StrikeName): boolean {
-    assert(name.length > 0, 'a sound has a name');
-    assert(TUNED.size > 0, 'nothing has a pitch');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(TUNED.size > 0, 'the set of tuned sounds is empty');
 
     return TUNED.has(name);
 }

@@ -34,16 +34,16 @@ export class Lanterns {
     private passed = 0;
 
     public adopt(seen: Seen): void {
-        assert(seen.now.clock >= 0, 'the step has not begun');
+        assert(seen.now.clock >= 0, 'the step time is negative');
 
         this.flames = find_flames(seen);
         this.passed = 0;
-        assert(this.flames.length <= FLAMES_MOST, 'there are too many lanterns');
+        assert(this.flames.length <= FLAMES_MOST, 'the number of flames exceeds the maximum');
     }
 
     public follow(seen: Seen): Strike[] {
-        assert(seen.now.time >= seen.now.clock, 'the step is older than the scene');
-        assert(this.passed >= 0, 'less than no lantern has been lit');
+        assert(seen.now.time >= seen.now.clock, 'the scene time is less than the step time');
+        assert(this.passed >= 0, 'the number of passed lanterns is negative');
 
         const turns = find_flames(seen).map((flame) => (
             read_turn(flame, find_same(this.flames, flame), seen.now.time)
@@ -71,8 +71,8 @@ export class Lanterns {
 }
 
 export function gather_alike(strikes: readonly Strike[]): Strike[] {
-    assert(strikes.length <= FLAMES_MOST, 'there are too many lanterns');
-    assert(TOGETHER > 1, 'one lantern is not a crowd');
+    assert(strikes.length <= FLAMES_MOST, 'the number of strikes exceeds the maximum');
+    assert(TOGETHER > 1, 'the minimum group size is not greater than 1');
 
     const names = [...new Set(strikes.map(({ name }) => name))];
 
@@ -90,14 +90,14 @@ export function gather_alike(strikes: readonly Strike[]): Strike[] {
 }
 
 function burns({ color, lit }: Flame): boolean {
-    assert(lit >= 0, 'light is never negative');
-    assert(color !== 'grey' || lit === 0, 'a grey lantern gives light');
+    assert(lit >= 0, 'the light level is negative');
+    assert(color !== 'grey' || lit === 0, 'the light level of a grey lantern is not 0');
 
     return lit >= LIT;
 }
 
 function find_flames(seen: Seen): Flame[] {
-    assert(seen.now.clock >= 0, 'the step has not begun');
+    assert(seen.now.clock >= 0, 'the step time is negative');
 
     const found = [
         ...find_things(seen, 'common', 'lantern-'),
@@ -106,7 +106,7 @@ function find_flames(seen: Seen): Flame[] {
 
     const flames = found.map(({ name, sprite: { glow = 0, place } }): Flame => {
         const color = COLORS.find((word) => name.split('-').includes(word));
-        assert(color !== undefined, `${name} has no color`);
+        assert(color !== undefined, `the name ${name} contains no color`);
 
         const shown = glow >= LIT ? color : 'grey';
 
@@ -117,8 +117,8 @@ function find_flames(seen: Seen): Flame[] {
 }
 
 function find_same(flames: readonly Flame[], { place: [x, y, z] }: Flame): Flame | undefined {
-    assert(flames.length <= FLAMES_MOST, 'there are too many lanterns');
-    assert(Number.isFinite(x + y + z), 'the lantern hangs nowhere');
+    assert(flames.length <= FLAMES_MOST, 'the number of flames exceeds the maximum');
+    assert(Number.isFinite(x + y + z), 'the position of the lantern is not finite');
 
     return flames.find(({ place }) => (
         Math.abs(place[0] - x) < MOVES_MOST && Math.abs(place[1] - y) < 2 && place[2] === z
@@ -126,8 +126,8 @@ function find_same(flames: readonly Flame[], { place: [x, y, z] }: Flame): Flame
 }
 
 function goes_out(flame: Flame, old: Flame): boolean {
-    assert(flame.lit >= 0, 'light is never negative');
-    assert(old.lit >= 0, 'light is never negative');
+    assert(flame.lit >= 0, 'the light level of the flame is negative');
+    assert(old.lit >= 0, 'the previous light level is negative');
 
     if (old.lit < GONE) return false;
     if (flame.color === 'grey') return true;
@@ -136,8 +136,8 @@ function goes_out(flame: Flame, old: Flame): boolean {
 }
 
 function lights_up(flame: Flame, old: Flame): boolean {
-    assert(flame.lit >= 0, 'light is never negative');
-    assert(old.lit >= 0, 'light is never negative');
+    assert(flame.lit >= 0, 'the light level of the flame is negative');
+    assert(old.lit >= 0, 'the previous light level is negative');
 
     if (!burns(flame)) return false;
     if (flame.color !== old.color) return true;
@@ -145,9 +145,9 @@ function lights_up(flame: Flame, old: Flame): boolean {
 }
 
 function read_turn(flame: Flame, old: Flame | undefined, time: number): Turn {
-    assert(time >= 0, 'time ran backwards');
-    assert(flame.turned === -Infinity, 'the lantern remembers what it has not seen');
-    assert(!old || old.turned <= time, 'the lantern turned before its time');
+    assert(time >= 0, 'the time is negative');
+    assert(flame.turned === -Infinity, 'the turn time of the new flame is already set');
+    assert(!old || old.turned <= time, 'the previous turn is later than the scene time');
 
     if (!old) return { flame, name: null };
 

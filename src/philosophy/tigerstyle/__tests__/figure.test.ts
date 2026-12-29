@@ -40,8 +40,8 @@ const STANDING: Stance = Object.freeze({
 } as const);
 
 function create_arm(index: number, curls: readonly Curl[]): Arm {
-    assert(index < CASES, 'there is no such arm');
-    assert(curls.length === 5, 'a hand has five fingers');
+    assert(index < CASES, 'the arm index is out of range');
+    assert(curls.length === 5, 'the number of curls is not 5');
 
     const [way, palm] = aim(at(WAYS, index), at(PALMS, index));
 
@@ -49,7 +49,7 @@ function create_arm(index: number, curls: readonly Curl[]): Arm {
 }
 
 function read_legs(index: number): Stance['legs'] {
-    assert(index < CASES, 'there is no such stance');
+    assert(index < CASES, 'the stance index is out of range');
 
     const [x, y, z] = at(FEET, index);
     const [ahead, high] = [z * 0.8, Math.abs(y) * 0.3];
@@ -62,7 +62,7 @@ function read_legs(index: number): Stance['legs'] {
 
 async function load_pair(): Promise<Cast> {
     const pair = await create_library().load(layout, address);
-    assert(pair.layout.rigs?.length === 2, 'it takes two to dance');
+    assert(pair.layout.rigs?.length === 2, 'the cast does not have 2 rigs');
     pair.put([0, 0, 0], 0);
 
     return pair;
@@ -73,7 +73,7 @@ const cast = await load_pair();
 afterAll(() => { mock.restore(); });
 
 describe('an arm', () => {
-    test('brings the hand to where it is sent', () => {
+    test('move_arm places the wrist at the requested position', () => {
         const figure = new Figure(cast, 'a_');
         const { hands } = find_rig(cast, 'a_');
         const curls = ARM_IDLE.curls;
@@ -91,7 +91,7 @@ describe('an arm', () => {
         }
     });
 
-    test('moves on its own as it does with the rest of the body', () => {
+    test('move_arm sets the same pose as pose with the same arm', () => {
         const [one, other] = [new Figure(cast, 'a_'), new Figure(cast, 'a_')];
         const arm = { ...create_arm(3, ARM_IDLE.curls), place: [4, 12, 3] } as const;
         one.pose({ ...STANDING, arms: { ...STANDING.arms, Right: arm } });
@@ -102,7 +102,7 @@ describe('an arm', () => {
         expect(Array.from(cast.poses)).toEqual(together);
     });
 
-    test('swings from place to place without coming nearer its own shoulder', () => {
+    test('the path of swing_hand is not closer to the shoulder than its nearer end', () => {
         const shoulder: Vector = [2, 14, 0];
         const out: Vector = [0.8, 0, 0.6];
 
@@ -125,7 +125,7 @@ describe('an arm', () => {
 });
 
 describe('a finger', () => {
-    test.each([1, 2, 3, 4])('called %d points its tip at what it should touch', (finger) => {
+    test.each([1, 2, 3, 4])('point places the tip of finger %d at the goal', (finger) => {
         const figure = new Figure(cast, 'a_');
         const goal: Vector = [2.6, 12.4, 4.1];
         const curls = ARM_IDLE.curls;
@@ -142,7 +142,7 @@ describe('a finger', () => {
         }
     });
 
-    test.each([0, 1, 2, 3, 4])('called %d finds again what it touched before', (finger) => {
+    test.each([0, 1, 2, 3, 4])('touch bends finger %d until its tip is at the goal', (finger) => {
         const figure = new Figure(cast, 'a_');
         const random = create_random(75 + finger);
         figure.pose(STANDING);
@@ -170,7 +170,7 @@ describe('a finger', () => {
         }
     });
 
-    test('is never asked for something behind its knuckle', () => {
+    test('touch throws for a goal behind the knuckle', () => {
         const figure = new Figure(cast, 'a_');
         const arm = { ...create_arm(0, ARM_IDLE.curls), place: [3, 12.4, 3.6] } as const;
         figure.pose(STANDING);
@@ -178,12 +178,12 @@ describe('a finger', () => {
         const goal = read_joint(cast, 'a_', 'LeftHand');
 
         expect(() => figure.touch('Left', arm, { bent: [20, 14], finger: 1, goal, pad: 0 }))
-            .toThrow('ahead of its knuckle');
+            .toThrow('not in front of the knuckle');
     });
 });
 
-describe('two legs', () => {
-    test.each(['a_', 'b_'])('of %s stand as high as both feet allow and no higher', (prefix) => {
+describe('read_highest', () => {
+    test.each(['a_', 'b_'])('returns the maximum hip height for the feet of %s', (prefix) => {
         const figure = new Figure(cast, prefix);
 
         for (let index = 0; index < CASES; index += 1) {
@@ -207,7 +207,7 @@ describe('two legs', () => {
     });
 });
 
-test('a skirt hangs from the waist to the knees however she steps', () => {
+test('drape hangs the skirt from the waist toward the middle between the knees', () => {
     const figure = new Figure(cast, 'b_');
     const waist = cast.read_rest('b_skirt');
     const { names, rest } = find_rig(cast, 'b_');
@@ -237,7 +237,7 @@ test('a skirt hangs from the waist to the knees however she steps', () => {
     }
 });
 
-test('a player can tell the room apart from its own left and right', () => {
+test('near and toward convert world coordinates to coordinates of the figure', () => {
     const figure = new Figure(cast, 'a_');
     figure.put([3, 0, -7], 130);
     figure.pose(STANDING);

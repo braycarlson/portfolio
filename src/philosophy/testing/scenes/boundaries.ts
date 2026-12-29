@@ -121,7 +121,7 @@ export const SCENE = direct({
 });
 
 function catch_both(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const lights: Light[] = BURROWS.map(() => OUT);
@@ -139,13 +139,13 @@ function catch_both(now: Now): Part[] {
 }
 
 function fly(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return [{ motes: [FIREFLIES] }];
 }
 
 function go_beyond(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { aspect, clock, time } = now;
 
@@ -171,8 +171,8 @@ function go_beyond(now: Now): Part[] {
 }
 
 function squeeze(clock: number, caught: number): Part {
-    assert(clock >= 0, 'the step has not begun');
-    assert(caught > COMES + SQUEEZE, 'the beetle is caught before it is out');
+    assert(clock >= 0, 'the step time is negative');
+    assert(caught > COMES + SQUEEZE, 'the catch is not later than the end of the route');
 
     const share = smooth(COMES, COMES + SQUEEZE, clock);
     const [x, z] = find_spot(GAP, share);

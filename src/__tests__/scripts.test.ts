@@ -9,13 +9,13 @@ const PHILOSOPHY = join(HOME, 'src', 'philosophy');
 const PAGES = Object.freeze(readdirSync(PHILOSOPHY).filter(is_page).sort());
 
 function is_page(name: string): boolean {
-    assert(name.length > 0, 'a folder has a name');
+    assert(name.length > 0, 'the folder name is empty');
 
     return existsSync(join(PHILOSOPHY, name, 'main.ts'));
 }
 
 function read_words(name: string): string {
-    assert(is_page(name), 'only a page has a shell');
+    assert(is_page(name), 'the folder is not a page');
 
     const shell = readFileSync(join(HOME, name, 'index.html'), 'utf8');
     const [, body = ''] = shell.split('<body>');
@@ -25,12 +25,12 @@ function read_words(name: string): string {
     return words.trim();
 }
 
-describe('a browser that runs no scripts', () => {
-    test('has pages to open', () => {
+describe('pages without JavaScript', () => {
+    test('the search finds the story pages', () => {
         expect(PAGES).toContain('testing');
     });
 
-    test.each(PAGES)('reads on %s why the page is empty', (name) => {
+    test.each(PAGES)('the page %s contains a notice about JavaScript', (name) => {
         expect(read_words(name)).toContain('JavaScript');
     });
 });

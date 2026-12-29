@@ -43,7 +43,7 @@ function build_field(): Sprite[] {
         y > 0 || z < FIELD[0] || z > FIELD[1]
     ));
 
-    assert(at(plants, 0).sheet === 'mountains', 'something strange grows in the snow');
+    assert(at(plants, 0).sheet === 'mountains', 'the sheet of the first plant is not mountains');
 
     return sort_deep([...plants, ...build('mountains', THINGS)]);
 }

@@ -31,13 +31,13 @@ export interface Stroke {
 }
 
 export function finger_bass({ every, items }: Line): Line<Stopped> {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     const stopped = items.map((note): Stopped => {
         const string = OPEN.filter((open) => open <= note.pitch).length - 1;
         const stop = note.pitch - at(OPEN, string);
-        assert((stop === 0) === (note.finger === 0), 'an open string takes no finger');
+        assert((stop === 0) === (note.finger === 0), 'the finger does not match the stop position');
 
         return { ...note, place: stop - at(REACHES, note.finger), stop, string };
     });
@@ -53,10 +53,10 @@ export function finger_bass({ every, items }: Line): Line<Stopped> {
 }
 
 export function read_pluck({ last, late, next, soon }: Reading<Stopped>): Stroke {
-    assert(last.force <= 1, 'nobody plays harder than hard');
-    assert(late >= 0, 'a string is heard after it is pulled');
-    assert(next.string < STRINGS, 'a bass has four strings');
-    assert(soon >= 0, 'the next note is still to come');
+    assert(last.force <= 1, 'the force of the last note is greater than 1');
+    assert(late >= 0, 'the time since the last note is negative');
+    assert(next.string < STRINGS, 'the string index is out of range');
+    assert(soon >= 0, 'the time until the next note is negative');
 
     const gap = late + soon;
     const long = Math.min(STROKE_SECONDS, gap * 0.35);
@@ -80,18 +80,18 @@ export function read_pluck({ last, late, next, soon }: Reading<Stopped>): Stroke
 }
 
 export function read_stop(stop: number): number {
-    assert(stop >= 0, 'a string is not longer than itself');
+    assert(stop >= 0, 'the stop position on the string is negative');
 
     const high = STRING_LOW + STRING_LONG * 2 ** (-stop / 12);
-    assert(high > STRING_LOW, 'a string is stopped above the bridge');
+    assert(high > STRING_LOW, 'the stop position is not above the bridge');
 
     return high;
 }
 
 export function read_string(string: number, high: number): Vector {
-    assert(string >= 0, 'the strings are counted from zero');
-    assert(string < STRINGS, 'a bass has four strings');
-    assert(high >= STRING_LOW, 'a string ends at the bridge');
+    assert(string >= 0, 'the string index is negative');
+    assert(string < STRINGS, 'the string index is out of range');
+    assert(high >= STRING_LOW, 'the point on the string is below the bridge');
 
     const share = (high - STRING_LOW) / STRING_LONG;
 

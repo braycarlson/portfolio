@@ -10,9 +10,9 @@ const READ_BETWEEN = 0.0125;
 const WATER = Object.freeze(new Ripples());
 
 function find_spill(kind: RippleKind, late: number, reach: number = RIPPLES.far_max): number {
-    assert(KINDS.includes(kind), 'there is no such ripple');
-    assert(late >= 0, 'a ripple starts with the push');
-    assert(reach <= RIPPLES.far_max, 'the table ends before that');
+    assert(KINDS.includes(kind), 'the ripple kind is unknown');
+    assert(late >= 0, 'the age of the ripple is negative');
+    assert(reach <= RIPPLES.far_max, 'the reach exceeds the range of the table');
 
     let moved = 0;
     let net = 0;
@@ -23,13 +23,13 @@ function find_spill(kind: RippleKind, late: number, reach: number = RIPPLES.far_
         net += height * far;
     }
 
-    assert(moved > 0, 'a ripple moves water');
+    assert(moved > 0, 'the moved volume is not positive');
 
     return Math.abs(net) / moved;
 }
 
-describe('a ripple', () => {
-    test('starts as the crater that a drop leaves', () => {
+describe('Ripples.at', () => {
+    test('the height of a drop ripple at time 0 matches the crater function', () => {
         const fars = Array.from({ length: 70 }, (_, index) => 0.07 * index);
 
         const worst = Math.max(...fars.map((far) => {
@@ -41,7 +41,7 @@ describe('a ripple', () => {
         expect(worst).toBeLessThan(WAVES_LEFT_OUT + READ_BETWEEN);
     });
 
-    test.each(KINDS)('from a %s is as steep as its height changes', (kind) => {
+    test.each(KINDS)('the slope of a %s ripple is the derivative of its height', (kind) => {
         const worst = Math.max(...[1, 3, 8, 15].flatMap((late) => {
             return Array.from({ length: 95 }, (_, index) => 0.5 + 0.31 * index).map((far) => {
                 const after = WATER.at(kind, far + 0.08, late).height;
@@ -54,11 +54,11 @@ describe('a ripple', () => {
         expect(worst).toBeLessThan(0.02);
     });
 
-    test('from a drop moves water and makes none', () => {
+    test('the net volume of a drop ripple is close to 0', () => {
         expect(Math.max(...[1, 4, 9].map((late) => find_spill('drop', late)))).toBeLessThan(0.01);
     });
 
-    test.each([1, 4, 7])('from a press misses less water the further it is counted', (late) => {
+    test.each([1, 4, 7])('a press ripple has less net volume at a larger radius, %d s', (late) => {
         const near = find_spill('press', late, RIPPLES.far_max / 2);
         const far = find_spill('press', late);
 

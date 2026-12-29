@@ -17,10 +17,10 @@ export interface Trip {
 }
 
 export function use_sound({ has_picture, page, page_after, place }: Trip): Speaker {
-    assert(typeof has_picture === 'function', 'the page has a picture or it is plain');
-    assert(page.value.steps.length > 0, 'a page has at least one step');
-    assert(page_after.value !== page.value, 'a page leads to another page');
-    assert(place.value.step >= 0, 'the steps are counted from zero');
+    assert(typeof has_picture === 'function', 'the has_picture callback is not a function');
+    assert(page.value.steps.length > 0, 'the page has no steps');
+    assert(page_after.value !== page.value, 'the next page is the same as the current page');
+    assert(place.value.step >= 0, 'the step index is negative');
 
     const visibility = useDocumentVisibility();
     const wanted = use_sound_choice();

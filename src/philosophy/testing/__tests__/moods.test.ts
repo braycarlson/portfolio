@@ -14,18 +14,18 @@ const PAIRS = Object.freeze(MOODS.flatMap((from) => (
 const SHARES = Object.freeze([0, 0.2, 0.5, 0.9, 1]);
 
 function flatten(mood: Mood): number[] {
-    assert(mood.exposure > 0, 'the picture stays black');
+    assert(mood.exposure > 0, 'the exposure is not positive');
 
     const { sun: _, ...rest } = mood;
     const names = Object.keys(rest).toSorted() as (keyof typeof rest)[];
     const values = names.flatMap((name) => rest[name]);
-    assert(values.every(Number.isFinite), 'a mood is made of numbers');
+    assert(values.every(Number.isFinite), 'a value of the mood is not finite');
 
     return values;
 }
 
-describe('a mood between two moods', () => {
-    test('starts as the first and ends as the second', () => {
+describe('mix_moods', () => {
+    test('returns the first mood at 0 and the second mood at 1', () => {
         for (const [from, to] of PAIRS) {
             expect(flatten(mix_moods(from, to, 0))).toEqual(flatten(from));
 
@@ -36,7 +36,7 @@ describe('a mood between two moods', () => {
         }
     });
 
-    test('never leaves the space between them', () => {
+    test('returns values between those of the 2 moods', () => {
         for (const [from, to] of PAIRS) {
             const [first, last] = [flatten(from), flatten(to)];
 
@@ -54,7 +54,7 @@ describe('a mood between two moods', () => {
         }
     });
 
-    test('has a sun of the same strength on the whole way', () => {
+    test('the sun direction is a unit vector at each share', () => {
         for (const [from, to] of PAIRS) {
             for (const share of SHARES) {
                 expect(Math.hypot(...mix_moods(from, to, share).sun)).toBeCloseTo(1, 9);

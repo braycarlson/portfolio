@@ -17,8 +17,8 @@ type Cat = (typeof CATS)[number];
 type Gait = (typeof GAITS)[number];
 
 function find_drawn(cat: Cat, name: string): Map<number, number> {
-    assert(CATS.includes(cat), 'this is no cat');
-    assert(name.length > 0, 'a change has a name');
+    assert(CATS.includes(cat), 'the character is not a cat');
+    assert(name.length > 0, 'the name of the transition is empty');
 
     const film = find_film(cat, LINK);
 
@@ -32,25 +32,25 @@ function find_drawn(cat: Cat, name: string): Map<number, number> {
         return [[at(film.frames, span[0]), count_seconds(film, span)] as const];
     }));
 
-    assert(drawn.size > 0, 'nothing is drawn for this change');
+    assert(drawn.size > 0, 'the transition has no frames');
 
     return drawn;
 }
 
 function find_picture_at(script: Script, clock: number): number {
-    assert(script.beats.length > 0, 'the script is empty');
-    assert(clock >= 0, 'the script has not begun');
+    assert(script.beats.length > 0, 'the script has no beats');
+    assert(clock >= 0, 'the script time is negative');
 
     const { sprite: { frame } } = play(perform(script, clock));
-    assert(frame >= 0, 'nothing is shown');
+    assert(frame >= 0, 'the frame index is negative');
 
     return frame;
 }
 
 function write_run(cat: Cat, film: Gait, way: number): Script {
-    assert(CATS.includes(cat), 'this is no cat');
-    assert(GAITS.includes(film), 'nobody runs like this');
-    assert(way > 0, 'nobody goes anywhere');
+    assert(CATS.includes(cat), 'the character is not a cat');
+    assert(GAITS.includes(film), 'the gait is unknown');
+    assert(way > 0, 'the distance is not positive');
 
     return write_script(cat, [0, 0], [
         { film: 'stand', seconds: 1 },
@@ -59,9 +59,9 @@ function write_run(cat: Cat, film: Gait, way: number): Script {
     ]);
 }
 
-describe('the pictures between standing and running', () => {
+describe('the transition frames between standing and running', () => {
     for (const cat of CATS) {
-        test(`show ${cat} as she sets off and as she stops`, () => {
+        test(`appear for less than 0.1 seconds when ${cat} starts or stops a run`, () => {
             for (const gait of GAITS) {
                 const [off, stop] = [`to_${gait}`, `from_${gait}`].map((name) => (
                     find_drawn(cat, name)
@@ -85,7 +85,7 @@ describe('the pictures between standing and running', () => {
             }
         });
 
-        test(`take no time and no way from the scene for ${cat}`, () => {
+        test(`do not change the times and positions in a script of ${cat}`, () => {
             for (const gait of GAITS) {
                 for (const way of WAYS) {
                     const { places, starts } = write_run(cat, gait, way);

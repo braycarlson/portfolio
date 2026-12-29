@@ -64,13 +64,13 @@ export const SCENE = direct({
 });
 
 function attend_closely(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return brave(now, NEAR, at(GESTURES, now.step));
 }
 
 function catch_it(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -83,7 +83,7 @@ function catch_it(now: Now): Part[] {
 }
 
 function come_back(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const light = clock < COMES ? flare('warm', 9) : flare('red', clock - COMES);
@@ -97,7 +97,7 @@ function come_back(now: Now): Part[] {
 }
 
 function light_row(newest: Light): Light[] {
-    assert(newest.share >= 0, 'light is never negative');
+    assert(newest.share >= 0, 'the light level of the newest lantern is negative');
 
     return BURROWS.map((_, index) => (index === NEWEST ? newest : flare('warm', 9)));
 }

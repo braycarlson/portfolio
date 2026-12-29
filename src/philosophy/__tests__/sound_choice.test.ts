@@ -100,8 +100,8 @@ function open_tigerstyle(): Story {
 }
 
 function press(name: string, key: string): void {
-    assert(name.length > 0, 'an event has a name');
-    assert(key.length > 0, 'a key has a name');
+    assert(name.length > 0, 'the event name is empty');
+    assert(key.length > 0, 'the key name is empty');
 
     const event = new Event(name);
     Object.defineProperty(event, 'key', { value: key });
@@ -109,7 +109,7 @@ function press(name: string, key: string): void {
 }
 
 function read_switch(speaker: Booth): Pick<Story, 'is_on' | 'toggle'> {
-    assert(!speaker.on.value, 'the sound begins by itself');
+    assert(!speaker.on.value, 'the sound is already on');
 
     function is_on(): boolean {
         return speaker.on.value;
@@ -149,7 +149,7 @@ afterEach(() => {
 afterAll(close_window);
 
 describe.each(STORIES)('the sound of %s', (_, open, name) => {
-    test('is off for a new visitor, and nothing is stored about it', async () => {
+    test('is off by default and does not store the default value', async () => {
         const { is_on, leave } = open();
         press(name, 'ArrowRight');
         await nextTick();
@@ -159,7 +159,7 @@ describe.each(STORIES)('the sound of %s', (_, open, name) => {
         leave();
     });
 
-    test('is remembered once somebody asks for it', async () => {
+    test('toggle switches the sound on and off and stores the setting', async () => {
         const { is_on, leave, toggle } = open();
         toggle();
         await nextTick();
@@ -173,7 +173,7 @@ describe.each(STORIES)('the sound of %s', (_, open, name) => {
         leave();
     });
 
-    test('comes back with the first key of a visitor who asked in any story', async () => {
+    test('starts at the first key event if the stored setting is true', async () => {
         window.localStorage.setItem(KEY, 'true');
         const { is_on, leave, start } = open();
         expect(is_on()).toBe(false);
@@ -184,7 +184,7 @@ describe.each(STORIES)('the sound of %s', (_, open, name) => {
         leave();
     });
 
-    test('is turned on by its own key, not on and off again', async () => {
+    test('the M key turns the sound on once and does not turn it off again', async () => {
         window.localStorage.setItem(KEY, 'true');
         const { is_on, leave, start, toggle } = open();
 

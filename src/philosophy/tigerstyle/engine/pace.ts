@@ -12,7 +12,7 @@ export class Pace {
     private worked = false;
 
     public run<Result>(work: () => Result): Promise<Result> {
-        assert(typeof work === 'function', 'there is nothing to do');
+        assert(typeof work === 'function', 'the work callback is not a function');
 
         const done = this.last.then(() => this.start(work));
         this.last = Promise.allSettled([done]);
@@ -28,7 +28,7 @@ export class Pace {
     }
 
     private async start<Result>(work: () => Result): Promise<Result> {
-        assert(typeof work === 'function', 'there is nothing to do');
+        assert(typeof work === 'function', 'the work callback is not a function');
 
         if (performance.now() - this.began > SLICE_MS) {
             await wait_for_frame();

@@ -28,9 +28,9 @@ export class Speaker {
     private sound: Sound | null = null;
 
     constructor(host: Host) {
-        assert(typeof host.create_context === 'function', 'the sound comes out of something');
-        assert(typeof host.read_pages === 'function', 'the sound belongs to some page');
-        assert(typeof host.wanted.value === 'boolean', 'the visitor wants sound or not');
+        assert(typeof host.create_context === 'function', 'create_context is not a function');
+        assert(typeof host.read_pages === 'function', 'read_pages is not a function');
+        assert(typeof host.wanted.value === 'boolean', 'the wanted flag is not a boolean');
 
         this.host = host;
         this.wanted = host.wanted;
@@ -47,7 +47,7 @@ export class Speaker {
     }
 
     public follow(sight: Sight): void {
-        assert(sight.id.length > 0, 'a page has a name');
+        assert(sight.id.length > 0, 'the page id is empty');
 
         const opens = this.closes && this.sight?.id !== sight.id;
         this.sight = sight;
@@ -75,7 +75,7 @@ export class Speaker {
     }
 
     public overhear(id: string, scene: Scene): Scene {
-        assert(id.length > 0, 'a page has a name');
+        assert(id.length > 0, 'the page id is empty');
         assert(scene.stills.length > 0, 'the scene has no steps');
 
         const known = this.scenes.get(scene);
@@ -85,7 +85,7 @@ export class Speaker {
         const follow = this.follow.bind(this);
 
         function read(now: Now): Moment {
-            assert(now.clock >= 0, 'the step has not begun');
+            assert(now.clock >= 0, 'the step time is negative');
 
             const moment = scene.read(now);
             follow({ id, moment, now });
@@ -104,7 +104,7 @@ export class Speaker {
     }
 
     public async start(asked: boolean): Promise<void> {
-        assert(typeof asked === 'boolean', 'the visitor asked for sound, now or before');
+        assert(typeof asked === 'boolean', 'the asked flag is not a boolean');
 
         this.calls += 1;
         this.failure.value = '';
@@ -148,7 +148,7 @@ export class Speaker {
     }
 
     public turn(id: string): void {
-        assert(id.length > 0, 'a page has a name');
+        assert(id.length > 0, 'the page id is empty');
 
         const before = this.closes;
         this.closes = this.sight !== null && this.sight.id !== id;
@@ -163,7 +163,7 @@ export class Speaker {
     }
 
     private fail(reason: string): void {
-        assert(reason.length > 0, 'the visitor is told what went wrong');
+        assert(reason.length > 0, 'the failure reason is empty');
 
         this.failure.value = reason;
         this.leave();
@@ -205,14 +205,14 @@ export class Speaker {
     }
 
     private touch(name: TouchName): void {
-        assert(name.length > 0, 'a touch has a name');
+        assert(name.length > 0, 'the touch name is empty');
 
         if (this.on.value) this.sound?.touch(name);
     }
 }
 
 async function open_sound(context: AudioContext): Promise<Sound> {
-    assert(context.state !== 'closed', 'the sound is switched off for good');
+    assert(context.state !== 'closed', 'the audio context is closed');
 
     void Promise.allSettled([context.resume()]);
 

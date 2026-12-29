@@ -39,8 +39,8 @@ interface Sheet {
 }
 
 export function create_band(rows: number): Uint16Array {
-    assert(Number.isInteger(rows), 'the rows are counted');
-    assert(rows > 3, 'the band is too short to be drawn');
+    assert(Number.isInteger(rows), 'the number of rows is not an integer');
+    assert(rows > 3, 'the band has fewer than 4 rows');
 
     const corners = new Uint16Array(WIDTH * (rows - 3) * CORNERS);
     let next = 0;
@@ -57,14 +57,14 @@ export function create_band(rows: number): Uint16Array {
         }
     }
 
-    assert(next === corners.length, 'the band has a hole');
+    assert(next === corners.length, 'the number of written indices is incorrect');
 
     return corners;
 }
 
 function read_births(puffs: readonly Puff[], time: number): readonly number[] {
-    assert(puffs.length <= PUFFS_MAX, 'one frame has too many puffs');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(puffs.length <= PUFFS_MAX, 'the number of puffs exceeds the maximum');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const births = puffs.flatMap((puff) => [...puff.source.from, time - puff.time]);
 
@@ -85,12 +85,12 @@ export class Ribbon {
     private size = 1;
 
     constructor(gpu: Gpu, drift: Program, flow: Texture, look: RibbonLook, sparse: number) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(drift.slots.length > 0, 'the smoke drifts');
-        assert(flow.handle !== null, 'the smoke needs a wind');
-        assert(look.dense > 0, 'the smoke is too thin to see');
-        assert(COLUMNS % (WIDTH * sparse) === 0, 'the threads do not fill their bands');
-        assert(ROWS % sparse === 0, 'the last row is not whole');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(drift.slots.length > 0, 'the drift program has no uniforms');
+        assert(flow.handle !== null, 'the handle of the flow texture is null');
+        assert(look.dense > 0, 'the density of the smoke is not positive');
+        assert(COLUMNS % (WIDTH * sparse) === 0, 'the columns do not fill complete bands');
+        assert(ROWS % sparse === 0, 'the number of rows is not divisible by the sparse factor');
 
         this.drift = drift;
         this.flow = flow;
@@ -120,15 +120,15 @@ export class Ribbon {
     }
 
     public advance(puffs: readonly Puff[], stir: Stir): void {
-        assert(puffs.length > 0, 'smoke only moves forward');
-        assert(stir.strength >= 0, 'a stir is never negative');
+        assert(puffs.length > 0, 'the list of puffs is empty');
+        assert(stir.strength >= 0, 'the strength of the stir is negative');
 
         const { source, time } = at(puffs, puffs.length - 1);
         const { breath, push, size = 1 } = source;
         const fresh = this.age(puffs);
         const rows = this.trail.read_rows();
-        assert(breath >= 0, 'nobody breathes less than nothing');
-        assert(is_vector(source.from, push), 'the smoke comes from somewhere');
+        assert(breath >= 0, 'the strength of the smoke source is negative');
+        assert(is_vector(source.from, push), 'a vector of the smoke source is not valid');
         this.size = size;
 
         if (rows.length === 0) return;
@@ -182,8 +182,8 @@ export class Ribbon {
     }
 
     public draw(program: Program, values: Uniforms): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert('u_view' in values, 'smoke is drawn from a view');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert('u_view' in values, 'the uniform u_view is missing');
 
         const { band } = this;
 
@@ -213,7 +213,7 @@ export class Ribbon {
     }
 
     private age(puffs: readonly Puff[]): readonly Puff[] {
-        assert(puffs.length <= PUFFS_MAX, 'one frame has too many puffs');
+        assert(puffs.length <= PUFFS_MAX, 'the number of puffs exceeds the maximum');
 
         const fresh: Puff[] = [];
 
@@ -223,7 +223,7 @@ export class Ribbon {
             fresh.push(puff);
         }
 
-        assert(fresh.length > 0, 'a puff is lost');
+        assert(fresh.length > 0, 'the list of new puffs is empty');
 
         return fresh.reverse();
     }

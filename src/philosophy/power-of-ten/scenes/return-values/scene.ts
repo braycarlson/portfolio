@@ -126,13 +126,13 @@ class ReturnValuesScene extends Scene {
     }
 
     private raise(delay = 0): void {
-        assert(delay >= 0, 'the stone can not rise before it is told to');
+        assert(delay >= 0, 'the delay is negative');
 
         this.world.stones.send(LOOSE, at(STONES, LOOSE), { delay, seconds: LOOSE_SECONDS });
     }
 
     private reach_edge(ball: Mover): readonly Leg[] {
-        assert(ball.size >= 0, 'the ball has no size');
+        assert(ball.size >= 0, 'the size of the ball is negative');
 
         const { world } = this;
 

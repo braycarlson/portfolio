@@ -16,10 +16,10 @@ export interface Run {
 }
 
 export function play_run(scene: Scene, run: Run, watch: Watch): number {
-    assert(run.frame > 0, 'a frame takes time');
-    assert(run.seconds > run.frame, 'a run is longer than one frame');
-    assert(run.step < scene.stills.length, 'the scene has no such step');
-    assert(typeof watch === 'function', 'nobody is watching');
+    assert(run.frame > 0, 'the frame time is not positive');
+    assert(run.seconds > run.frame, 'the run is not longer than one frame');
+    assert(run.step < scene.stills.length, 'the step index is out of range');
+    assert(typeof watch === 'function', 'the watch callback is not a function');
 
     const { frame, seconds, since: before = 0, step } = run;
     const frames = Math.floor(seconds / frame);
@@ -32,14 +32,14 @@ export function play_run(scene: Scene, run: Run, watch: Watch): number {
         watch(scene.play(now), since);
     }
 
-    assert(started > run.started, 'time stood still');
+    assert(started > run.started, 'the scene time did not increase');
 
     return started;
 }
 
 export function read_cast({ casts }: Picture, index: number): Cast {
-    assert(casts.length > 0, 'nobody is on stage');
-    assert(index >= 0, 'players are counted from the first one');
+    assert(casts.length > 0, 'the list of casts is empty');
+    assert(index >= 0, 'the cast index is negative');
 
     return at(casts, index);
 }

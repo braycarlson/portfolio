@@ -4,8 +4,8 @@ import type { Random } from './random';
 const NOISE_SIDE = 64;
 
 export function create_noise(gl: WebGL2RenderingContext, random: Random): WebGLTexture {
-    assert(!gl.isContextLost(), 'the drawing context is lost');
-    assert(typeof random === 'function', 'the noise needs a source of chance');
+    assert(!gl.isContextLost(), 'the WebGL context is lost');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const grains = Uint8Array.from({ length: NOISE_SIDE ** 3 }, () => Math.floor(random() * 256));
     const side = NOISE_SIDE;

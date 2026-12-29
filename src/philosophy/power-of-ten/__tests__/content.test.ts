@@ -23,18 +23,18 @@ const SUBJECTS = Object.freeze([
 ]);
 
 function find_words({ lead, steps }: Page): readonly string[] {
-    assert(lead.length > 0, 'a page has no lead');
-    assert(steps.length > 0, 'a page has no steps');
+    assert(lead.length > 0, 'the page has no lead');
+    assert(steps.length > 0, 'the page has no steps');
 
     const words = [lead, ...steps.map(({ sentence }) => sentence)].filter(Boolean);
-    assert(words.length > 0, 'a page says nothing');
+    assert(words.length > 0, 'the list of texts is empty');
 
     return words;
 }
 
 function walk(from: Place, stride: number): readonly Place[] {
-    assert(from.step >= 0, 'the steps are counted from zero');
-    assert(Math.abs(stride) === 1, 'a walk goes one step at a time');
+    assert(from.step >= 0, 'the step index is negative');
+    assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
     const places = [from];
 
@@ -50,7 +50,7 @@ function walk(from: Place, stride: number): readonly Place[] {
 }
 
 describe('the pages', () => {
-    test('hold ten rules between an opening and a closing', () => {
+    test('contain 10 rules between the opening and the closing', () => {
         const kinds = PAGES.map(({ kind }) => kind);
 
         expect(RULES).toHaveLength(10);
@@ -59,24 +59,24 @@ describe('the pages', () => {
         expect(new Set(PAGES.map(({ id }) => id)).size).toBe(PAGES.length);
     });
 
-    test.each(NAMED)('match their scene step for step: %s', (_, index, { steps }) => {
+    test.each(NAMED)('have the same number of steps as the scene: %s', (_, index, { steps }) => {
         const { scene: SceneFor } = find_source(index);
 
         expect(SceneFor.seconds).toHaveLength(steps.length);
         expect(new SceneFor(new World()).steps).toHaveLength(steps.length);
     });
 
-    test.each(NAMED)('are found by their address: %s', (_, index, { id }) => {
+    test.each(NAMED)('find_place returns the page for the id of %s', (_, index, { id }) => {
         expect(find_place(id)).toEqual({ page: index, step: 0 });
     });
 
-    test('open at the start for an address that is not there', () => {
+    test('find_place returns the first page for an unknown id', () => {
         expect(find_place('no-such-rule')).toEqual({ page: 0, step: 0 });
     });
 });
 
 describe('the texts', () => {
-    test('state the ten rules in the order and with the numbers of the paper', () => {
+    test('contain the 10 rules with the numbers and the order of the paper', () => {
         expect(SUBJECTS).toHaveLength(RULES.length);
 
         for (const [index, subject] of SUBJECTS.entries()) {
@@ -87,7 +87,7 @@ describe('the texts', () => {
         }
     });
 
-    test.each(NAMED)('are whole sentences with every code word closed: %s', (_, index) => {
+    test.each(NAMED)('end with a period and have paired backticks: %s', (_, index) => {
         for (const words of find_words(at(PAGES, index))) {
             expect(words).toBe(words.trim());
             expect(words).toEndWith('.');
@@ -97,7 +97,7 @@ describe('the texts', () => {
         }
     });
 
-    test.each(NAMED)('are different on every step of %s', (_, __, { kind, steps }) => {
+    test.each(NAMED)('are different in each step of %s', (_, __, { kind, steps }) => {
         for (const key of ['name', 'picture', 'sentence'] as const) {
             expect(new Set(steps.map((step) => step[key])).size).toBe(steps.length);
         }
@@ -109,8 +109,8 @@ describe('the texts', () => {
     });
 });
 
-describe('a walk through the site', () => {
-    test('passes every step once, and the way back is the same walk', () => {
+describe('move_place', () => {
+    test('visits each step once and moves back in reverse order', () => {
         const there = walk({ page: 0, step: 0 }, 1);
         const back = walk(there[there.length - 1] ?? { page: 0, step: 0 }, -1);
         const returned = [...back].reverse();

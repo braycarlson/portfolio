@@ -39,10 +39,10 @@ interface Landed {
 }
 
 function slow_down(pace: number): number {
-    assert(pace > 0, 'time never stops');
+    assert(pace > 0, 'the pace is not positive');
 
     const rate = clamp(pace ** SLOW_SHARE, SLOW_LEAST, 1);
-    assert(rate > 0, 'nothing sounds backwards');
+    assert(rate > 0, 'the playback rate is not positive');
 
     return rate;
 }
@@ -59,9 +59,9 @@ export class Soundtrack {
     public readonly mixer: Mixer;
 
     constructor(context: BaseAudioContext, library: Library, time: number) {
-        assert(context.state !== 'closed', 'nothing can be heard any more');
-        assert(library.complete, 'a sound is missing');
-        assert(time >= 0, 'time starts at zero');
+        assert(context.state !== 'closed', 'the audio context is closed');
+        assert(library.complete, 'the library is not complete');
+        assert(time >= 0, 'the time is negative');
 
         this.heard_last = time;
         this.mixer = new Mixer(context, library);
@@ -75,19 +75,19 @@ export class Soundtrack {
     }
 
     private find_rest(time: number): number {
-        assert(time >= 0, 'time starts at zero');
+        assert(time >= 0, 'the time is negative');
 
         const idle = Math.max(0, time - this.heard_last - REST_WAIT_SECONDS);
         const rest = REST_LEAST + (1 - REST_LEAST) * Math.exp(-idle / REST_SECONDS);
-        assert(rest <= 1, 'nothing gets louder while nothing happens');
+        assert(rest <= 1, 'the rest level is greater than 1');
 
         return rest;
     }
 
     private follow(flows: Flows, pace: number, time: number): void {
-        assert(Math.min(...Object.values(flows)) >= 0, 'nothing moves with less than no force');
-        assert(pace > 0, 'time never stops');
-        assert(time >= 0, 'time starts at zero');
+        assert(Math.min(...Object.values(flows)) >= 0, 'a flow is negative');
+        assert(pace > 0, 'the pace is not positive');
+        assert(time >= 0, 'the time is negative');
 
         for (const [name, layer] of this.layers) {
             layer.set(1 - Math.exp(-flows[name] * pace), time, FLOW_SECONDS);
@@ -96,8 +96,8 @@ export class Soundtrack {
     }
 
     private pick_index({ index, name }: Part): number {
-        assert(name.length > 0, 'a sound has a name');
-        assert(index === undefined || index >= 0, 'the sounds are counted from zero');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(index === undefined || index >= 0, 'the sound index is negative');
 
         if (index !== undefined) return index;
 
@@ -105,18 +105,18 @@ export class Soundtrack {
         const last = this.last.get(name) ?? total - 1;
         const step = total > 1 ? 1 + Math.floor((total - 1) * this.random()) : 0;
         const next = (last + step) % total;
-        assert(next < total, 'there are fewer of these');
+        assert(next < total, 'the sound index is out of range');
         this.last.set(name, next);
 
         return next;
     }
 
     private play_cue(cue: Cue, { look, pace, total }: Heard, time: number): void {
-        assert(cue.force >= 0, 'nothing hits with less than no force');
-        assert(look.basis.length === 9, 'a basis has three axes');
-        assert(pace > 0, 'time never stops');
-        assert(time >= 0, 'time starts at zero');
-        assert(total > 0, 'a path has at least one stone');
+        assert(cue.force >= 0, 'the force is negative');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
+        assert(pace > 0, 'the pace is not positive');
+        assert(time >= 0, 'the time is negative');
+        assert(total > 0, 'the number of stones is not positive');
 
         const pan = clamp(PAN_SHARE * project(look, cue.spot)[0], -1, 1);
         const soft = this.soften(cue, time);
@@ -137,31 +137,31 @@ export class Soundtrack {
     }
 
     private soften({ force, stone }: Cue, time: number): number {
-        assert(force >= 0, 'nothing lands with less than no force');
-        assert(stone === null || stone >= 0, 'the stones are counted from zero');
-        assert(time >= 0, 'time starts at zero');
+        assert(force >= 0, 'the force is negative');
+        assert(stone === null || stone >= 0, 'the stone index is negative');
+        assert(time >= 0, 'the time is negative');
 
         if (stone === null) return 1;
 
         const before = this.landed.get(stone) ?? { count: 0, time };
         const count = before.count * Math.exp((before.time - time) / SOFT_SECONDS);
         const soft = Math.max(SOFT_LEAST, SOFTER ** count);
-        assert(soft <= 1, 'the same stone never gets louder');
+        assert(soft <= 1, 'the softening factor is greater than 1');
         this.landed.set(stone, { count: count + Math.min(1, force), time });
 
         return soft;
     }
 
     private vary(share: number): number {
-        assert(share >= 0, 'nothing varies by less than nothing');
-        assert(share < 1, 'nothing varies by more than itself');
+        assert(share >= 0, 'the share is negative');
+        assert(share < 1, 'the share is not less than 1');
 
         return 1 + share * (2 * this.random() - 1);
     }
 
     public hear(heard: Heard, now: number): void {
-        assert(heard.pace > 0, 'time never stops');
-        assert(now >= 0, 'time starts at zero');
+        assert(heard.pace > 0, 'the pace is not positive');
+        assert(now >= 0, 'the audio time is negative');
 
         const { cues, cuts, flows, lamp, pace } = heard;
         const news = cuts || cues.length > 0;
@@ -179,15 +179,15 @@ export class Soundtrack {
     }
 
     public hush(quiet: boolean, time: number, seconds: number): void {
-        assert(typeof quiet === 'boolean', 'the picture is quiet or it is not');
-        assert(seconds > 0, 'a fade takes time');
-        assert(time >= 0, 'time starts at zero');
+        assert(typeof quiet === 'boolean', 'the quiet flag is not a boolean');
+        assert(seconds > 0, 'the fade time is not positive');
+        assert(time >= 0, 'the time is negative');
 
         this.mixer.hush(quiet ? 0 : 1, time, quiet ? seconds : BACK_SECONDS);
     }
 
     public tap(time: number): void {
-        assert(time >= 0, 'time starts at zero');
+        assert(time >= 0, 'the time is negative');
 
         this.mixer.furnish();
 
@@ -202,9 +202,9 @@ export class Soundtrack {
     }
 
     public turn({ chord, tune }: Music, time: number): void {
-        assert(chord.length > 0, 'a chord has a name');
-        assert(tune >= 0, 'the tunes are counted from zero');
-        assert(time >= 0, 'time starts at zero');
+        assert(chord.length > 0, 'the chord name is empty');
+        assert(tune >= 0, 'the tune index is negative');
+        assert(time >= 0, 'the time is negative');
 
         if (tune !== this.tune) this.landed.clear();
 

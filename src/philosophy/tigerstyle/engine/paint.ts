@@ -72,15 +72,15 @@ const LEVEL_START: Level = Object.freeze({
 });
 
 export function create_lines(points: number): Float32Array {
-    assert(points > 0, 'there is no paint');
-    assert(Number.isInteger(points), 'the points are counted');
+    assert(points > 0, 'the number of points is not positive');
+    assert(Number.isInteger(points), 'the number of points is not an integer');
 
     return new Float32Array(ROW * Math.ceil(points / ROW) * FIELDS);
 }
 
 export function create_skins(points: number): Float32Array {
-    assert(points > 0, 'there is no paint');
-    assert(Number.isInteger(points), 'the points are counted');
+    assert(points > 0, 'the number of points is not positive');
+    assert(Number.isInteger(points), 'the number of points is not an integer');
 
     const skins = new Float32Array(ROW * Math.ceil(points / ROW) * SKIN_FIELDS);
 
@@ -90,11 +90,11 @@ export function create_skins(points: number): Float32Array {
 }
 
 export function create_tables({ bones, far, lines, strips, weights }: PaintSource): PaintTables {
-    assert(lines.length > 0, 'there is no paint');
-    assert(lines.length % FIELDS === 0, 'a point of a stroke is missing values');
-    assert(bones.length === weights.length, 'every bone of a stroke has a weight');
-    assert(far.length === lines.length / FIELDS, 'a point is kept from afar or it is not');
-    assert(strips.length > 0, 'the paint has no strokes');
+    assert(lines.length > 0, 'the strokes have no points');
+    assert(lines.length % FIELDS === 0, 'the length of the point data is not a multiple of 16');
+    assert(bones.length === weights.length, 'the numbers of bone indices and weights differ');
+    assert(far.length === lines.length / FIELDS, 'the number of far flags is incorrect');
+    assert(strips.length > 0, 'the list of strips is empty');
 
     const packed = create_lines(lines.length / FIELDS);
     const skins = create_skins(lines.length / FIELDS);
@@ -124,8 +124,8 @@ export function create_tables({ bones, far, lines, strips, weights }: PaintSourc
 }
 
 export function count_columns(wide: number, radius: number): number {
-    assert(wide >= 0, 'a stroke is never narrower than nothing');
-    assert(radius > 0, 'a stroke bends about something');
+    assert(wide >= 0, 'the width of the stroke is negative');
+    assert(radius > 0, 'the curvature radius is not positive');
 
     for (const count of COLUMNS) {
         const sink = wide * wide / (8 * radius * count * count);
@@ -142,9 +142,9 @@ export function create_corners(
     columns: Uint8Array,
     kept: Uint8Array,
 ): Uint32Array {
-    assert(strips.length % 2 === 0, 'a strip has a first point and a count');
-    assert(columns.length === strips.length / 2, 'every strip has a number of columns');
-    assert(kept.length > 0, 'the strokes have no points');
+    assert(strips.length % 2 === 0, 'the length of the strip data is odd');
+    assert(columns.length === strips.length / 2, 'the numbers of column counts and strips differ');
+    assert(kept.length > 0, 'the list of point flags is empty');
 
     const rows = Array.from(columns, (_, strip) => read_points(strips, strip, kept));
 
@@ -174,14 +174,14 @@ export function create_corners(
         }
     }
 
-    assert(next === corners.length, 'the paint has a hole');
+    assert(next === corners.length, 'the number of written indices is incorrect');
 
     return corners;
 }
 
 function read_columns(strips: Uint32Array, lines: Float32Array): Uint8Array {
-    assert(strips.length % 2 === 0, 'a strip has a first point and a count');
-    assert(lines.length % FIELDS === 0, 'a point of a stroke is missing values');
+    assert(strips.length % 2 === 0, 'the length of the strip data is odd');
+    assert(lines.length % FIELDS === 0, 'the length of the point data is not a multiple of 16');
 
     const columns = new Uint8Array(strips.length / 2);
 
@@ -202,9 +202,9 @@ function read_columns(strips: Uint32Array, lines: Float32Array): Uint8Array {
 }
 
 function read_points(strips: Uint32Array, strip: number, kept: Uint8Array): readonly number[] {
-    assert(strip >= 0, 'the strips are counted from zero');
-    assert(strip * 2 + 1 < strips.length, 'there is no such strip');
-    assert(kept.length > at(strips, strip * 2), 'the strip has no points');
+    assert(strip >= 0, 'the strip index is negative');
+    assert(strip * 2 + 1 < strips.length, 'the strip index is out of range');
+    assert(kept.length > at(strips, strip * 2), 'the first point of the strip is out of range');
 
     const first = at(strips, strip * 2);
     const points = Array.from({ length: at(strips, strip * 2 + 1) }, (_, row) => first + row);
@@ -229,10 +229,10 @@ export class Paint {
     private near: Span;
 
     constructor(gpu: Gpu, { bones, groups }: PaintSize, tables: PaintTables) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(bones > 0, 'paint sits on at least one bone');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(bones > 0, 'the number of bones is not positive');
         assert(groups.length <= GROUPS_MAX, 'the paint has too many groups');
-        assert(tables.lines.length % (ROW * FIELDS) === 0, 'the paint is sent in whole rows');
+        assert(tables.lines.length % (ROW * FIELDS) === 0, 'the last table row is not full');
 
         const { gl } = gpu;
         const { corners, corners_far, lines, skins } = tables;
@@ -260,8 +260,8 @@ export class Paint {
     }
 
     public draw(program: Program, values: Uniforms, far: boolean): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert('u_view' in values, 'paint is drawn from a view');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert('u_view' in values, 'the uniform u_view is missing');
 
         const { count, first } = far ? this.far : this.near;
 
@@ -281,20 +281,20 @@ export class Paint {
     }
 
     public fill_lines(lines: Float32Array, points: number): void {
-        assert(points > 0, 'there is no paint to change');
-        assert(lines.length >= points * FIELDS, 'the paint is missing points');
-        assert(lines.length % (ROW * FIELDS) === 0, 'the paint is sent in whole rows');
+        assert(points > 0, 'the number of points is not positive');
+        assert(lines.length >= points * FIELDS, 'the point data is too short');
+        assert(lines.length % (ROW * FIELDS) === 0, 'the last table row is not full');
 
         const height = Math.ceil(points / ROW);
         this.gpu.fill_table(this.lines, { height, width: ROW * 4 }, lines);
     }
 
     public level(group: string, level: Partial<Level>): void {
-        assert(group.length > 0, 'a group has a name');
-        assert(Object.keys(level).length > 0, 'the level changes nothing');
+        assert(group.length > 0, 'the group name is empty');
+        assert(Object.keys(level).length > 0, 'the level has no fields');
 
         const index = this.names.get(group);
-        assert(index !== undefined, `there is no paint called ${group}`);
+        assert(index !== undefined, `the paint has no group called ${group}`);
 
         for (const [place, field] of LEVEL_FIELDS.entries()) {
             const value = level[field];
@@ -307,17 +307,17 @@ export class Paint {
     }
 
     public limit(near: number, far: number): void {
-        assert(Math.min(near, far) >= 0, 'the corners are counted from zero');
-        assert(near % CORNERS === 0, 'a stroke is drawn in whole pieces');
-        assert(far % CORNERS === 0, 'a stroke is drawn in whole pieces from afar');
+        assert(Math.min(near, far) >= 0, 'the near or far index count is negative');
+        assert(near % CORNERS === 0, 'the near index count is not a multiple of 6');
+        assert(far % CORNERS === 0, 'the far index count is not a multiple of 6');
 
         this.far = { count: far, first: this.far.first };
         this.near = { count: near, first: this.near.first };
     }
 
     public send(poses: Float32Array): void {
-        assert(poses.length === this.poses.length, 'every bone has a pose');
-        assert(poses.some((value) => value !== 0), 'the bones were never placed');
+        assert(poses.length === this.poses.length, 'the length of the pose data is incorrect');
+        assert(poses.some((value) => value !== 0), 'all values of the pose data are zero');
 
         if (!is_sent(this.poses_sent, poses)) {
             this.poses_sent.set(poses);

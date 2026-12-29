@@ -63,7 +63,7 @@ export const SCENE = direct({
 });
 
 function compare(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const leaves = STOPPED + 2.6;
@@ -90,7 +90,7 @@ function compare(now: Now): Part[] {
 }
 
 function gather_round(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { aspect, time } = now;
     const [x, y, z] = BOARD;
@@ -111,7 +111,7 @@ function gather_round(now: Now): Part[] {
 }
 
 function run_past(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const beetles = LANES.map((z, index): Part => {
         const back = index % 2 === 1;

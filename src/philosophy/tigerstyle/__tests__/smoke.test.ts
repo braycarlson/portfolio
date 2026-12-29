@@ -8,8 +8,8 @@ const LIT: Source = Object.freeze({ breath: 0.8, from: HERE, push: [0, 1, 0] } a
 const MOVED: Source = Object.freeze({ ...LIT, breath: 1, from: add(HERE, [0.9, 0.2, 0]) });
 const PUFF_LONGEST = 0.02 + 1e-9;
 
-describe('the puffs of one frame', () => {
-    test.each([1 / 240, 1 / 60, 1 / 30, 0.1])('last %d s together, each a moment', (spent) => {
+describe('read_puffs', () => {
+    test.each([1 / 240, 1 / 60, 1 / 30, 0.1])('splits %d seconds into short puffs', (spent) => {
         const puffs = read_puffs(LIT, MOVED, spent, 12);
         const [first, last] = [at(puffs, 0), at(puffs, puffs.length - 1)];
 
@@ -19,7 +19,7 @@ describe('the puffs of one frame', () => {
         expect(first.time - first.spent).toBeCloseTo(12 - spent, 9);
     });
 
-    test('follow a cigarette that moves without leaving a gap', () => {
+    test('spaces the puffs evenly between two positions of the cigarette', () => {
         const spent = 0.1;
         const puffs = read_puffs(LIT, MOVED, spent, 12);
         const stride = distance(LIT.from, MOVED.from) / puffs.length;
@@ -33,7 +33,7 @@ describe('the puffs of one frame', () => {
         expect(distance(before, MOVED.from)).toBeLessThan(1e-9);
     });
 
-    test('never draw a line to a cigarette that was lit somewhere else', () => {
+    test('starts the puffs at the new position if the last source is far or has no breath', () => {
         const far = { ...LIT, from: add(HERE, scale([1, 0, 0], 30)) };
 
         for (const last of [SOURCE_NONE, far]) {

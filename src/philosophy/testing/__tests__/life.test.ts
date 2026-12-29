@@ -17,15 +17,15 @@ const WATCHED = 26;
 type Member = typeof PARTY[number];
 
 function count_samples(scene: Scene, step: number): number {
-    assert(step >= 0, 'the first step is step 0');
-    assert(step < scene.stills.length, 'the scene has fewer steps');
+    assert(step >= 0, 'the step index is negative');
+    assert(step < scene.stills.length, 'the step index is out of range');
 
     return Math.floor(Math.min(scene.lasts[step] ?? WATCHED, WATCHED) / SAMPLE);
 }
 
 function find_frozen(scene: Scene, step: number, member: Member): number {
-    assert(PARTY.includes(member), 'nobody has this name');
-    assert(step < scene.stills.length, 'the scene has fewer steps');
+    assert(PARTY.includes(member), 'the name is not one of the 3 characters');
+    assert(step < scene.stills.length, 'the step index is out of range');
 
     const samples = count_samples(scene, step);
     let frozen = 0;
@@ -42,15 +42,15 @@ function find_frozen(scene: Scene, step: number, member: Member): number {
         last = shown;
     }
 
-    assert(frozen < WATCHED, 'nobody was watched for so long');
+    assert(frozen < WATCHED, 'the frozen time is not less than the watched time');
 
     return frozen;
 }
 
 function find_member(scene: Scene, step: number, clock: number, member: Member): Sprite {
-    assert(PARTY.includes(member), 'nobody has this name');
-    assert(clock >= 0, 'the step has not begun');
-    assert(step < scene.stills.length, 'the scene has fewer steps');
+    assert(PARTY.includes(member), 'the name is not one of the 3 characters');
+    assert(clock >= 0, 'the step time is negative');
+    assert(step < scene.stills.length, 'the step index is out of range');
 
     const now = { aspect: 1.6, before: step, clock, left: 0, step, time: clock };
     const { sprites } = scene.read(now);
@@ -59,8 +59,8 @@ function find_member(scene: Scene, step: number, clock: number, member: Member):
 }
 
 function find_together(scene: Scene, step: number): number {
-    assert(step >= 0, 'the first step is step 0');
-    assert(step < scene.stills.length, 'the scene has fewer steps');
+    assert(step >= 0, 'the step index is negative');
+    assert(step < scene.stills.length, 'the step index is out of range');
 
     const ellie = name_pictures('ellie');
     const mamas = name_pictures('mamas');
@@ -74,25 +74,25 @@ function find_together(scene: Scene, step: number): number {
         if (ellie.get(one.frame) === mamas.get(other.frame)) together += 1;
     }
 
-    assert(samples > 0, 'the step is too short');
+    assert(samples > 0, 'the number of samples is not positive');
 
     return together / samples;
 }
 
 function name_pictures(member: Member): ReadonlyMap<number, string> {
-    assert(PARTY.includes(member), 'nobody has this name');
+    assert(PARTY.includes(member), 'the name is not one of the 3 characters');
 
     const names = Object.entries(SHEETS[member].films).flatMap(([film, { frames }]) => (
         frames.map((frame, picture): [number, string] => [frame, `${film} ${picture}`])
     ));
 
-    assert(names.length > 0, 'there are no films');
+    assert(names.length > 0, 'the list of frame names is empty');
 
     return new Map(names.toReversed());
 }
 
-describe('life', () => {
-    test.each(ROWS)('nobody turns into a picture: $id', ({ scene }) => {
+describe('the movement of the characters', () => {
+    test.each(ROWS)('no character is still for more than 2.5 seconds: $id', ({ scene }) => {
         for (const step of scene.stills.keys()) {
             for (const member of PARTY) {
                 expect(find_frozen(scene, step, member)).toBeLessThanOrEqual(FROZEN_MOST);
@@ -100,7 +100,7 @@ describe('life', () => {
         }
     });
 
-    test.each(ROWS)('the cats do not move as one: $id', ({ scene }) => {
+    test.each(ROWS)('the cats have different poses most of the time: $id', ({ scene }) => {
         for (const step of scene.stills.keys()) {
             expect(find_together(scene, step)).toBeLessThan(TOGETHER_MOST);
         }

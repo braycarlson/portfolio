@@ -23,8 +23,8 @@ export class PulseReader {
     private time = NaN;
 
     public read(source: PulseSource, stamp: number): Pulse | null {
-        assert(source.currentTime >= 0, 'the sound has a time');
-        assert(Number.isFinite(stamp), 'the page has a time');
+        assert(source.currentTime >= 0, 'the audio time is negative');
+        assert(Number.isFinite(stamp), 'the timestamp is not finite');
 
         const page = stamp / 1000;
         const time = source.currentTime;
@@ -44,14 +44,14 @@ export class PulseReader {
 }
 
 function settle(value: number, reading: number): number {
-    assert(!Number.isFinite(value) || Math.abs(value) < Infinity, 'a clock shows a time');
-    assert(Number.isFinite(reading), 'a clock shows a time');
+    assert(Math.abs(value) !== Infinity, 'the value is infinite');
+    assert(Number.isFinite(reading), 'the reading is not finite');
 
     if (Number.isNaN(value)) return reading;
     if (Math.abs(reading - value) > APART_MOST) return reading;
 
     const settled = value + (reading - value) * SETTLE;
-    assert(Number.isFinite(settled), 'a clock shows a time');
+    assert(Number.isFinite(settled), 'the smoothed value is not finite');
 
     return settled;
 }

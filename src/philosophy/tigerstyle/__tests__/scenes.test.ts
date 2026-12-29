@@ -42,7 +42,7 @@ function count_paint(scene: Scene): number {
 }
 
 function find_apart(cast: Cast): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
 
     let apart = 0;
 
@@ -65,8 +65,8 @@ function find_apart(cast: Cast): number {
 
 function play_shot(scene: Scene, seconds: number, started: number): Shot {
     assert(scene.stills.length > 0, 'the scene has no steps');
-    assert(seconds > 0, 'time passes');
-    assert(started >= 0, 'time ran backwards');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(started >= 0, 'the scene time is negative');
 
     const shots: Shot[] = [];
     play_run(scene, { frame: FRAME, seconds, started, step: 0 }, (picture) => {
@@ -77,11 +77,15 @@ function play_shot(scene: Scene, seconds: number, started: number): Shot {
 }
 
 function watch(seen: Seen, { casts, glows, shot, smokes }: Picture): void {
-    assert(seen.frames >= 0, 'the frames are counted');
-    assert(casts.length > 0, 'nobody is on stage');
-    assert(glows.length >= 0, 'the lights are counted');
-    assert(shot.angle > 0, 'the camera sees something');
-    assert(smokes.length >= 0, 'the smoke is counted');
+    assert(seen.frames >= 0, 'the number of frames is negative');
+    assert(casts.length > 0, 'the list of casts is empty');
+    assert(glows.every(({ size }) => size > 0), 'the size of a glow is not positive');
+    assert(shot.angle > 0, 'the view angle is not positive');
+
+    assert(
+        smokes.every((smoke) => (smoke?.breath ?? 0) >= 0),
+        'the breath of a smoke source is negative',
+    );
 
     seen.frames += 1;
     seen.glows = Math.max(seen.glows, glows.length);
@@ -101,7 +105,7 @@ function watch(seen: Seen, { casts, glows, shot, smokes }: Picture): void {
 afterAll(() => { mock.restore(); });
 
 describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (id, steps) => {
-    test('is made ready again and again from one library', async () => {
+    test('has the same number of casts and painted points when it is loaded again', async () => {
         const library = create_library();
         const once = count_paint(await load_scene(id, library));
         await load_scene(id, library);
@@ -111,7 +115,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (
         expect(again).toBe(once);
     });
 
-    test('takes its still picture once the camera has arrived', async () => {
+    test('the camera is at rest at the time of the first still picture', async () => {
         const scene = await load_scene(id, create_library());
         const seconds = at(scene.stills, 0);
         const still = play_shot(scene, seconds, 0);
@@ -123,7 +127,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (
         expect(Math.abs(still.angle - later.angle)).toBeLessThan(REST_ANGLE);
     }, LONG);
 
-    test('plays every step and any order of them', async () => {
+    test('has finite values and connected joints on all steps in any order', async () => {
         const scene = await load_scene(id, create_library());
         const random = create_random(101 + steps + id.length);
         const seen: Seen = { apart: 0, broken: 0, frames: 0, glows: 0, smokes: 0 };

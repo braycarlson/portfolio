@@ -43,14 +43,14 @@ function create_booth(): Booth {
     }
 
     const speaker = new Speaker({ create_context, read_pages, wanted: ref(false) });
-    assert(!speaker.on.value, 'the sound begins by itself');
-    assert(contexts.length === 0, 'the device is opened before anybody asks');
+    assert(!speaker.on.value, 'the speaker is already on');
+    assert(contexts.length === 0, 'an audio context already exists');
 
     return { contexts, missing, pages, speaker };
 }
 
 function list_touches({ contexts }: Booth): readonly string[] {
-    assert(contexts.length === 1, 'the sound has one device');
+    assert(contexts.length === 1, 'the number of audio contexts is not 1');
 
     return at(contexts, 0).played
         .map(({ name }) => find_family(name))
@@ -62,10 +62,10 @@ async function settle(): Promise<void> {
 }
 
 function show(speaker: Speaker, id: string, seconds: number, step = 0): void {
-    assert(speaker.failure.value === '', 'the sound is broken already');
-    assert(id.length > 0, 'a page has a name');
-    assert(seconds > 0, 'a visit takes time');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(speaker.failure.value === '', 'the failure message is not empty');
+    assert(id.length > 0, 'the page id is empty');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(step >= 0, 'the step index is negative');
 
     const scene = speaker.overhear(id, find_scene(id));
 
@@ -87,8 +87,8 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('the switch', () => {
-    test('nothing is loaded and nothing plays until somebody asks for it', async () => {
+describe('the sound switch', () => {
+    test('no file is loaded and no audio context is created before start', async () => {
         const { contexts, speaker } = create_booth();
         show(speaker, FIRST, 1);
         speaker.move();
@@ -100,7 +100,7 @@ describe('the switch', () => {
         expect(fetch).not.toHaveBeenCalled();
     });
 
-    test('it turns the sound on, off, and on again with the same device', async () => {
+    test('start after stop uses the same audio context', async () => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         show(speaker, FIRST, 1);
@@ -122,7 +122,7 @@ describe('the switch', () => {
         expect(list_touches(booth)).toEqual(['strike', 'blow', 'strike']);
     });
 
-    test('one press turns it on, and the next one turns it off', async () => {
+    test('toggle starts the sound and a second toggle stops it', async () => {
         const { speaker } = create_booth();
         speaker.toggle();
         await settle();
@@ -135,7 +135,7 @@ describe('the switch', () => {
         expect(speaker.wanted.value).toBe(false);
     });
 
-    test('a visitor who comes back hears the place, not the match', async () => {
+    test('start(false) plays the air without the strike sound', async () => {
         const booth = create_booth();
         const { contexts, speaker } = booth;
         await speaker.start(false);
@@ -145,7 +145,7 @@ describe('the switch', () => {
         expect(at(contexts, 0).played.map(({ name }) => name)).toContain('air');
     });
 
-    test('turning it off while it loads leaves it off', async () => {
+    test('stop during loading turns the sound off', async () => {
         const { contexts, speaker } = create_booth();
         const started = speaker.start(true);
         speaker.stop();
@@ -158,7 +158,7 @@ describe('the switch', () => {
         expect(at(contexts, 0).state).toBe('suspended');
     });
 
-    test('leaving the page closes the device', async () => {
+    test('close closes the audio context and does not change wanted', async () => {
         const { contexts, speaker } = create_booth();
         await speaker.start(true);
         speaker.close();
@@ -171,7 +171,7 @@ describe('the switch', () => {
 });
 
 describe('the pages', () => {
-    test('only the place of this page and the next one are loaded', async () => {
+    test('only the places of the current and the next page are loaded', async () => {
         const { pages, speaker } = create_booth();
         await speaker.start(true);
         await settle();
@@ -188,7 +188,7 @@ describe('the pages', () => {
         expect(fetch).toHaveBeenCalledTimes(4);
     });
 
-    test('a step taps, and a page shuts and opens again', async () => {
+    test('a step plays tap and a page change plays shut and part', async () => {
         const booth = create_booth();
         const { speaker } = booth;
         await speaker.start(false);
@@ -207,7 +207,7 @@ describe('the pages', () => {
         expect(list_touches(booth)).toEqual(['tap', 'shut', 'part']);
     });
 
-    test('turning back before the page has changed is no second page', async () => {
+    test('a return before the page change plays shut once and does not play part', async () => {
         const booth = create_booth();
         const { speaker } = booth;
         await speaker.start(false);
@@ -222,7 +222,7 @@ describe('the pages', () => {
 });
 
 describe('a still picture', () => {
-    test('one look at the scene is enough for the place to be heard', async () => {
+    test('the air plays after a single read of the scene', async () => {
         const { contexts, speaker } = create_booth();
         const scene = speaker.overhear(FIRST, find_scene(FIRST));
         const clock = at(find_scene(FIRST).stills, 0);
@@ -239,8 +239,8 @@ describe('a still picture', () => {
     });
 });
 
-describe('what the picture hears', () => {
-    test('the scene stays the same scene, so the picture is not opened again', () => {
+describe('overhear', () => {
+    test('returns the same scene object for the same scene', () => {
         const { speaker } = create_booth();
         const scene = find_scene(FIRST);
         const heard = speaker.overhear(FIRST, scene);
@@ -250,7 +250,7 @@ describe('what the picture hears', () => {
         expect(heard.lasts).toBe(scene.lasts);
     });
 
-    test('the picture is the same with the sound and without it', () => {
+    test('read returns the same moment as the original scene', () => {
         const { speaker } = create_booth();
         const scene = find_scene(FIRST);
         const heard = speaker.overhear(FIRST, scene);
@@ -261,11 +261,11 @@ describe('what the picture hears', () => {
     });
 });
 
-describe('what goes wrong', () => {
+describe('a failure of the sound', () => {
     test.each([
         ['the effects', 'effects'],
         ['the place', 'forest'],
-    ])('it says so when %s didn’t load, and the next try works', async (_, name) => {
+    ])('start sets failure if %s did not load and succeeds the next time', async (_, name) => {
         const { missing, speaker } = create_booth();
         missing.add(name);
         await speaker.start(true);
@@ -281,7 +281,7 @@ describe('what goes wrong', () => {
         expect(speaker.wanted.value).toBe(true);
     });
 
-    test('the next place may fail, and the sound of this one goes on', async () => {
+    test('a failure of the next place does not stop the current sound', async () => {
         const { contexts, missing, speaker } = create_booth();
         missing.add('caves');
         await speaker.start(true);
@@ -293,10 +293,10 @@ describe('what goes wrong', () => {
         expect(at(contexts, 0).played.map(({ name }) => name)).toContain('shutter-1');
     });
 
-    test('a broken sound is switched off and the picture goes on', async () => {
+    test('an error in follow stops the sound and is reported once', async () => {
         const { speaker } = create_booth();
         await speaker.start(true);
-        spyOn(Sound.prototype, 'follow').mockImplementation(() => { throw new Error('broken'); });
+        spyOn(Sound.prototype, 'follow').mockImplementation(() => { throw new Error('failed'); });
         show(speaker, FIRST, 1);
 
         expect(speaker.on.value).toBe(false);

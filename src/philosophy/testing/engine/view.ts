@@ -37,11 +37,11 @@ export interface View {
 }
 
 export function create_view(camera: Camera, { aspect, center, lean }: Seat): View {
-    assert(is_vector(camera.focus), 'the camera looks at nothing');
-    assert(camera.tall > 0, 'the picture has no height');
-    assert(aspect > 0, 'the picture has no width');
-    assert(Math.hypot(...center) < 2, 'the middle lies outside of the picture');
-    assert(Math.hypot(...lean) < DISTANCE, 'the eye leans too far');
+    assert(is_vector(camera.focus), 'the camera focus is not a valid vector');
+    assert(camera.tall > 0, 'the view height of the camera is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(Math.hypot(...center) < 2, 'the view center is out of range');
+    assert(Math.hypot(...lean) < DISTANCE, 'the camera shift is not less than the view distance');
 
     const { focus, pitch = PITCH, tall } = camera;
     const slant: Pair = [Math.cos(pitch), Math.sin(pitch)];
@@ -49,8 +49,8 @@ export function create_view(camera: Camera, { aspect, center, lean }: Seat): Vie
     const up: Vector = [0, slant[0], -slant[1]];
     const back = add(focus, scale(ahead, -DISTANCE));
     const eye = add(back, add(scale(RIGHT, lean[0]), scale(up, lean[1])));
-    assert(pitch > 0, 'the eye is below the ground');
-    assert(pitch < PITCH_MOST, 'the eye looks straight down');
+    assert(pitch > 0, 'the camera pitch is not positive');
+    assert(pitch < PITCH_MOST, 'the camera pitch is not less than the maximum');
 
     const half = tall / 2 / DISTANCE;
     const depth = (FAR + NEAR) / (FAR - NEAR);
@@ -78,9 +78,9 @@ export function create_view(camera: Camera, { aspect, center, lean }: Seat): Vie
 }
 
 function find_row(axis: Vector, ahead: Vector, by: number, shift: number): Vector {
-    assert(is_vector(axis, ahead), 'a row of the view has a direction');
-    assert(by > 0, 'a row of the view is scaled up or down');
-    assert(Number.isFinite(shift), 'the picture is shifted nowhere');
+    assert(is_vector(axis, ahead), 'the axis or the view direction is not a valid vector');
+    assert(by > 0, 'the scale factor is not positive');
+    assert(Number.isFinite(shift), 'the shift of the picture is not finite');
 
     return add(scale(axis, by), scale(ahead, shift));
 }

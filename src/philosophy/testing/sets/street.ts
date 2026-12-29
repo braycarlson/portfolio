@@ -37,23 +37,23 @@ export const STREET: readonly Sprite[] = Object.freeze(build_street());
 
 function build_street(): Sprite[] {
     const plants = plant_quay(83, CLEAR);
-    assert(at(plants, 0).sheet === 'town', 'something strange grows on the quay');
+    assert(at(plants, 0).sheet === 'town', 'the sheet of the first plant is not town');
 
     return sort_deep([...plants, ...build('town', [...HOUSES, ...THINGS])]);
 }
 
 function find_chimney([name, [x, , z]]: Thing): Vector {
-    assert(name.startsWith('house'), 'only a house has a chimney');
-    assert(Number.isFinite(x), 'the house stands nowhere');
-    assert(z < 0, 'the houses stand behind the street');
+    assert(name.startsWith('house'), 'the name of the thing does not start with house');
+    assert(Number.isFinite(x), 'the x coordinate of the house is not finite');
+    assert(z < 0, 'the z coordinate of the house is not negative');
 
     return name === 'house-tall' ? [x + 41, 276, z - 1] : [x - 57, 264, z - 1];
 }
 
 function find_gable([name, [x, , z]]: Thing): Vector {
-    assert(name.startsWith('house'), 'only a house has a gable');
-    assert(Number.isFinite(x), 'the house stands nowhere');
-    assert(z < 0, 'the houses stand behind the street');
+    assert(name.startsWith('house'), 'the name of the thing does not start with house');
+    assert(Number.isFinite(x), 'the x coordinate of the house is not finite');
+    assert(z < 0, 'the z coordinate of the house is not negative');
 
     return name === 'house-tall' ? [x - 13, 274, z + 1] : [x + 33, 256, z + 1];
 }

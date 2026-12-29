@@ -13,10 +13,10 @@ export function bob(
     elapsed: number,
     drag = 0.35,
 ): Sprung {
-    assert(Number.isFinite(from.speed + from.value + goal), 'a spring needs a start and a goal');
+    assert(Number.isFinite(from.speed + from.value + goal), 'the start or the goal is not finite');
     assert(rate > 0, 'the rate is not positive');
-    assert(elapsed >= 0, 'time ran backwards');
-    assert(drag < 1, 'a spring with that much drag does not bob');
+    assert(elapsed >= 0, 'the elapsed time is negative');
+    assert(drag < 1, 'the drag is not less than 1');
 
     const apart = from.value - goal;
     const fading = drag * rate;
@@ -32,66 +32,66 @@ export function bob(
 }
 
 export function clamp(value: number, low: number, high: number): number {
-    assert(low <= high, 'the range is empty');
-    assert(Number.isFinite(value), 'only a number can be clamped');
+    assert(low <= high, 'the lower limit is greater than the upper limit');
+    assert(Number.isFinite(value), 'the value is not finite');
 
     return Math.min(high, Math.max(low, value));
 }
 
 export function ease(value: number, goal: number, rate: number, elapsed: number): number {
-    assert(Number.isFinite(value + goal), 'easing goes from one number to another');
+    assert(Number.isFinite(value + goal), 'the value or the goal is not finite');
     assert(rate >= 0, 'the rate is negative');
-    assert(elapsed >= 0, 'time ran backwards');
+    assert(elapsed >= 0, 'the elapsed time is negative');
 
     return mix(goal, value, Math.exp(-rate * elapsed));
 }
 
 export function glide(clock: number, seconds: number): number {
-    assert(clock >= 0, 'something glides on after it is let go');
-    assert(seconds > 0, 'it takes time to stop');
+    assert(clock >= 0, 'the elapsed time is negative');
+    assert(seconds > 0, 'the duration is not positive');
 
     const moved = clock * Math.max(0, 1 - clock / seconds) ** 2;
-    assert(moved < seconds, 'it glides too far');
+    assert(moved < seconds, 'the distance is not less than the duration');
 
     return moved;
 }
 
 export function mix(from: number, to: number, share: number): number {
-    assert(Number.isFinite(from + to + share), 'a mix needs two numbers and a share');
+    assert(Number.isFinite(from + to + share), 'the start, the end or the share is not finite');
 
     const mixed = from + (to - from) * share;
-    assert(Number.isFinite(mixed), 'the mix is out of range');
+    assert(Number.isFinite(mixed), 'the mixed value is not finite');
 
     return mixed;
 }
 
 export function mix_vector(from: Vector, to: Vector, share: number): Vector {
-    assert(from.length === to.length, 'a mix needs two vectors');
-    assert(Number.isFinite(share), 'a mix needs a share');
+    assert(from.length === to.length, 'the vectors have different dimensions');
+    assert(Number.isFinite(share), 'the share is not finite');
 
     const x = from[0] + (to[0] - from[0]) * share;
     const y = from[1] + (to[1] - from[1]) * share;
     const z = from[2] + (to[2] - from[2]) * share;
-    assert(Number.isFinite(x + y + z), 'the mix is out of range');
+    assert(Number.isFinite(x + y + z), 'the mixed vector is not finite');
 
     return [x, y, z];
 }
 
 export function smooth(low: number, high: number, value: number): number {
-    assert(low < high, 'the range is empty');
-    assert(Number.isFinite(value), 'only a number can be smoothed');
+    assert(low < high, 'the lower limit is not less than the upper limit');
+    assert(Number.isFinite(value), 'the value is not finite');
 
     const share = clamp((value - low) / (high - low), 0, 1);
     const eased = share * share * (3 - 2 * share);
-    assert(eased >= 0, 'the share is negative');
+    assert(eased >= 0, 'the eased share is negative');
 
     return eased;
 }
 
 export function spring(from: Sprung, goal: number, rate: number, elapsed: number): Sprung {
-    assert(Number.isFinite(from.speed + from.value + goal), 'a spring needs a start and a goal');
+    assert(Number.isFinite(from.speed + from.value + goal), 'the start or the goal is not finite');
     assert(rate > 0, 'the rate is not positive');
-    assert(elapsed >= 0, 'time ran backwards');
+    assert(elapsed >= 0, 'the elapsed time is negative');
 
     const { speed, value } = from;
     const apart = value - goal;

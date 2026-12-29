@@ -15,9 +15,9 @@ export interface Beam {
 }
 
 export function read_beam(clock: number, rack: Rack, cat: Vector): Beam {
-    assert(clock >= 0, 'time ran backwards');
-    assert(rack !== null, 'the light falls on the cases');
-    assert(cat.length === 3, 'the cat is somewhere');
+    assert(clock >= 0, 'the clock is negative');
+    assert(rack !== null, 'the rack is null');
+    assert(cat.length === 3, 'the cat position does not have 3 coordinates');
 
     const now = clock % (CASES * STAY + STAY_CAT);
     const stop = Math.min(CASES, Math.floor(now / STAY));
@@ -36,29 +36,29 @@ export function read_beam(clock: number, rack: Rack, cat: Vector): Beam {
 }
 
 export function read_lit({ goal }: Beam, place: Vector, wide: number): number {
-    assert(goal.length === 3, 'the light falls somewhere');
-    assert(place.length === 3, 'the thing is somewhere');
-    assert(wide > 0, 'the light has a width');
+    assert(goal.length === 3, 'the goal does not have 3 coordinates');
+    assert(place.length === 3, 'the position does not have 3 coordinates');
+    assert(wide > 0, 'the width is not positive');
 
     const across = Math.max(0, Math.abs(goal[0] - place[0]) - wide) * 0.32;
     const apart = Math.hypot(across, (goal[1] - place[1]) * 0.62);
     const lit = 1 - smooth(0.35, 1.5, apart);
-    assert(lit >= 0, 'nothing is darker than dark');
+    assert(lit >= 0, 'the light level is negative');
 
     return lit;
 }
 
 export function read_middle(index: number, rack: Rack): Vector {
-    assert(index >= 0, 'the cases are counted from zero');
-    assert(rack !== null, 'the labels are on the cases');
+    assert(index >= 0, 'the case index is negative');
+    assert(rack !== null, 'the rack is null');
 
     return add(rack.read(index).place, [LABEL_LEFT + at(HALVES, index), 0, 0.55]);
 }
 
 function read_stop(stop: number, rack: Rack, cat: Vector): Vector {
-    assert(stop >= 0, 'the stops are counted from zero');
-    assert(rack !== null, 'the light falls on the cases');
-    assert(cat.length === 3, 'the cat is somewhere');
+    assert(stop >= 0, 'the stop index is negative');
+    assert(rack !== null, 'the rack is null');
+    assert(cat.length === 3, 'the cat position does not have 3 coordinates');
 
     return stop === CASES ? cat : read_middle(find_slot(stop), rack);
 }

@@ -35,7 +35,7 @@ interface Book {
 afterAll(() => { mock.restore(); });
 
 async function open_book(id: string): Promise<Book> {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     const { sheet, source } = await load_program(id);
 
@@ -43,31 +43,31 @@ async function open_book(id: string): Promise<Book> {
 }
 
 function find_other(id: string): string {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     const other = PAGE_IDS.find((page) => page !== id);
-    assert(other !== undefined, 'there is only one page');
+    assert(other !== undefined, 'there is no other page');
 
     return other;
 }
 
 function is_whole({ clip, source }: Played): boolean {
-    assert(clip.long > clip.lead, 'a clip has something to play');
-    assert(source.from >= 0, 'a recording begins at zero');
+    assert(clip.long > clip.lead, 'the clip is not longer than its lead');
+    assert(source.from >= 0, 'the start offset of the source is negative');
 
     return source.from < clip.from + clip.lead + 1e-6;
 }
 
 function list_clips(cues: readonly Cue[], wanted: Kind): readonly string[] {
-    assert(cues.length > 0, 'every step has some sound');
-    assert(wanted.length > 0, 'a cue is of some kind');
+    assert(cues.length > 0, 'the list of cues is empty');
+    assert(wanted.length > 0, 'the cue kind is empty');
 
     return cues.filter(({ kind }) => kind === wanted).flatMap(({ clips }) => clips);
 }
 
 function expect_heard(listening: Listening, start_late: number): void {
-    assert(listening.played.length > 0, 'nothing was played');
-    assert(start_late >= 0, 'the sound runs behind the picture, never ahead');
+    assert(listening.played.length > 0, 'the list of played sounds is empty');
+    assert(start_late >= 0, 'the allowed delay at the start is negative');
 
     const { due, matches, strays } = compare(listening);
     const first = at(listening.seen, 0).at;
@@ -84,7 +84,7 @@ function expect_heard(listening: Listening, start_late: number): void {
 }
 
 function expect_ends(listening: Listening): void {
-    assert(listening.played.length > 0, 'nothing was played');
+    assert(listening.played.length > 0, 'the list of played sounds is empty');
 
     for (const { due: { cue }, sound: { begins, source } } of compare(listening).matches) {
         expect(source.ends).toBeLessThan(Infinity);
@@ -93,20 +93,20 @@ function expect_ends(listening: Listening): void {
 }
 
 function find_long(cues: readonly Cue[]): number {
-    assert(cues.length > 0, 'every step has some sound');
+    assert(cues.length > 0, 'the list of cues is empty');
 
     const ends = cues
         .filter(({ every }) => every > 0)
         .filter(({ rounds }) => Number.isFinite(rounds))
         .map(({ every, from, rounds }) => from + every * (rounds + 1) + OPENS_MOST);
     const long = Math.max(SECONDS, ...ends);
-    assert(long < 120, 'a cue ends while somebody still listens');
+    assert(long < 120, 'the listening time is not less than 120 seconds');
 
     return long;
 }
 
 function expect_levels(listening: Listening): void {
-    assert(listening.played.length > 0, 'nothing was played');
+    assert(listening.played.length > 0, 'the list of played sounds is empty');
 
     const levels = list_levels(listening);
 
@@ -119,7 +119,7 @@ function expect_levels(listening: Listening): void {
 }
 
 describe.each(PAGE_IDS)('the sound of %s', (id) => {
-    test('is heard when the picture shows it, once, and nothing else is', async () => {
+    test('matches the due cues of the picture without additional sounds', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const { sheet, table } = await open_book(id);
@@ -136,7 +136,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         }
     });
 
-    test('joins a step that has already begun, and plays nothing before', async () => {
+    test('starts in the middle of a step after wake and is silent before', async () => {
         const { sheet, table } = await open_book(id);
 
         for (const [step, cues] of sheet.entries()) {
@@ -158,7 +158,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         }
     });
 
-    test('keeps the attack of every note', async () => {
+    test('the clips start at full gain and short effects are not cut', async () => {
         for (const latency of [LATENCY, LATENCY_SLOW]) {
             const evening = await Evening.open(latency);
             await evening.sound.wake();
@@ -183,7 +183,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         }
     });
 
-    test('is prepared ahead of time', async () => {
+    test('is scheduled at least 10 ms before it starts', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const { sheet } = await load_program(id);
@@ -201,7 +201,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         }
     });
 
-    test('is complete on headphones that answer slowly', async () => {
+    test('is complete with an output latency of 250 ms', async () => {
         const evening = await Evening.open(LATENCY_SLOW);
         await evening.sound.wake();
         const { sheet, table } = await open_book(id);
@@ -218,7 +218,7 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
         }
     });
 
-    test('never clicks', async () => {
+    test('the gain is 0 where a clip starts late or is cut off', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const { sheet } = await load_program(id);
@@ -243,8 +243,8 @@ describe.each(PAGE_IDS)('the sound of %s', (id) => {
     });
 });
 
-describe('the sound', () => {
-    test('of a page is gone soon after the page, and the room stays', async () => {
+describe('Sound', () => {
+    test('leaving a page ends its sounds and does not end the room tone', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         await evening.visit({ id: 'explicit-limits', seconds: 12, step: 0 });
@@ -263,7 +263,7 @@ describe('the sound', () => {
         expect(room.map(({ source }) => source.ends)).toEqual([Infinity, Infinity]);
     });
 
-    test('of a room goes round inside its own recording', async () => {
+    test('a bed loops inside the limits of its clip', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
 
@@ -286,7 +286,7 @@ describe('the sound', () => {
         }
     });
 
-    test('of something small grows softer when it comes again and again', async () => {
+    test('an effect becomes quieter when it is repeated', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         await evening.visit({ id: 'zero-copy', seconds: 20, step: 2 });
@@ -300,7 +300,7 @@ describe('the sound', () => {
         expect(at(levels, 20)).toBeLessThan(0.5);
     });
 
-    test('stands still with the scene and goes on where the scene goes on', async () => {
+    test('the music stops with the scene and continues at the same position', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const [stops, goes] = [3.7, 12.2];
@@ -331,7 +331,7 @@ describe('the sound', () => {
         expect(played.length).toBeGreaterThan(1000);
 
         for (const { now, place, walk } of played) {
-            assert(walk !== undefined, 'the bass plays on');
+            assert(walk !== undefined, 'no clip of the bass line is playing');
 
             const { clip, source } = walk;
             const heard = source.find_when(clip.from + clip.lead + place) + LATENCY;
@@ -340,7 +340,7 @@ describe('the sound', () => {
         }
     });
 
-    test('begins again when the step begins again', async () => {
+    test('restarts the music when the step restarts', async () => {
         const id = 'static-memory-allocation';
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
@@ -363,7 +363,7 @@ describe('the sound', () => {
         expect_heard({ cues, latency: LATENCY, played, seen, table }, DELAY_MOST);
     });
 
-    test('finds the picture again after the computer hung', async () => {
+    test('is synchronous with the picture again after a stall of 2 seconds', async () => {
         for (const id of PAGE_IDS) {
             const evening = await Evening.open(LATENCY);
             await evening.sound.wake();
@@ -384,7 +384,7 @@ describe('the sound', () => {
         [2.3, 4.9],
         [4, 7],
         [6.1, 13.3],
-    ])('waits while the headphones are changed from %p to %p', async (from, until) => {
+    ])('restarts in sync after a pause of the audio clock from %p to %p', async (from, until) => {
         for (const id of PAGE_IDS) {
             const evening = await Evening.open(LATENCY);
             await evening.sound.wake();
@@ -408,7 +408,7 @@ describe('the sound', () => {
         }
     });
 
-    test('does not stutter on a slow computer', async () => {
+    test('restarts the music at most twice at 12 frames per second', async () => {
         for (const id of PAGE_IDS) {
             const evening = await Evening.open(LATENCY);
             await evening.sound.wake();
@@ -425,7 +425,7 @@ describe('the sound', () => {
         }
     });
 
-    test('of things that move is left out when the visitor wants no movement', async () => {
+    test('plays no effects when the page is still', async () => {
         for (const id of PAGE_IDS) {
             const evening = await Evening.open(LATENCY);
             await evening.sound.wake();
@@ -442,11 +442,11 @@ describe('the sound', () => {
         }
     });
 
-    test('of the last pages is kept, and an older page is fetched again', async () => {
+    test('unloads old pages and plays them again after a new prepare', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const [first] = PAGE_IDS;
-        assert(first !== undefined, 'there is a first page');
+        assert(first !== undefined, 'the first page is missing');
 
         for (const id of [...PAGE_IDS.slice(0, 6), at(PAGE_IDS, 1)]) {
             const before = evening.list_played().length;
@@ -462,7 +462,7 @@ describe('the sound', () => {
         expect(evening.list_played().slice(before)).toEqual([]);
     });
 
-    test('of the page on stage is never put away', async () => {
+    test('does not unload the current page', async () => {
         const evening = await Evening.open(LATENCY);
         await evening.sound.wake();
         const id = 'assertions';

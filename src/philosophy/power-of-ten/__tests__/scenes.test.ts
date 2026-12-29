@@ -22,7 +22,7 @@ const LAYOUTS = Object.freeze([['laptop', LAYOUT], ['phone', LAYOUT_NARROW]] as 
 
 function click_around({ scene }: SceneSource, seed: number): readonly Visit[] {
     assert(scene.seconds.length > 0, 'the scene has no steps');
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
 
     const random = create_random(seed);
     const total = scene.seconds.length;
@@ -37,14 +37,14 @@ function click_around({ scene }: SceneSource, seed: number): readonly Visit[] {
 }
 
 function click_twice(source: SceneSource): readonly Visit[] {
-    assert(source.kit !== null, 'a scene needs something to be drawn with');
+    assert(source.kit !== null, 'the kit is null');
 
     return play_through(source).flatMap((visit) => [{ ...visit, seconds: CLICK_SECONDS }, visit]);
 }
 
 function jump_around({ scene }: SceneSource, seed: number): readonly Visit[] {
     assert(scene.seconds.length > 0, 'the scene has no steps');
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
 
     const random = create_random(seed);
 
@@ -63,8 +63,8 @@ function play_through({ scene }: SceneSource): readonly Visit[] {
     return scene.seconds.map((seconds, step) => ({ from: null, seconds, step }));
 }
 
-describe.each(LAYOUTS)('on a %s, nothing overlaps, leaps, vanishes, or is cut off', (_, layout) => {
-    test.each(NAMED)('while %s plays to the end', (_, index) => {
+describe.each(LAYOUTS)('a scene on a %s', (_, layout) => {
+    test.each(NAMED)('%s plays to the end without a fault', (_, index) => {
         const source = find_source(index);
         const visits = play_through(source);
 
@@ -72,15 +72,15 @@ describe.each(LAYOUTS)('on a %s, nothing overlaps, leaps, vanishes, or is cut of
     }, TIMEOUT_MS);
 });
 
-describe('nothing overlaps, leaps, or vanishes', () => {
-    test.each(NAMED)('after a double click on every step of %s', (_, index) => {
+describe('a scene after clicks and seeks', () => {
+    test.each(NAMED)('%s has no faults after a double click on each step', (_, index) => {
         const source = find_source(index);
         const visits = click_twice(source);
 
         expect(find_faults(source, { framed: false, layout: LAYOUT, visits })).toEqual([]);
     }, TIMEOUT_MS);
 
-    test('when Loop bounds is started again before its sunken stones are back up', () => {
+    test('Loop bounds has no faults when a step restarts before the stones are up', () => {
         const visits = [
             { from: null, seconds: 11, step: 1 },
             { from: null, seconds: 0.9, step: 2 },
@@ -92,7 +92,7 @@ describe('nothing overlaps, leaps, or vanishes', () => {
         expect(find_faults(source, { framed: false, layout: LAYOUT, visits })).toEqual([]);
     }, TIMEOUT_MS);
 
-    test.each(NAMED)('while someone clicks around in %s', (_, index) => {
+    test.each(NAMED)('%s has no faults during random clicks on the steps', (_, index) => {
         const source = find_source(index);
         const visits = click_around(source, SEED + index);
         const layout = LAYOUT_NARROW;
@@ -100,7 +100,7 @@ describe('nothing overlaps, leaps, or vanishes', () => {
         expect(find_faults(source, { framed: false, layout, visits })).toEqual([]);
     }, TIMEOUT_MS);
 
-    test.each(NAMED)('after jumps on the timeline of %s', (_, index) => {
+    test.each(NAMED)('%s has no faults after random seeks on the timeline', (_, index) => {
         const source = find_source(index);
         const visits = jump_around(source, SEED + index);
 

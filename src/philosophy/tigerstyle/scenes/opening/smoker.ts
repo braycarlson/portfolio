@@ -89,7 +89,7 @@ export class Smoker {
     private tip: Vector;
 
     constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody to light a match');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
@@ -99,8 +99,8 @@ export class Smoker {
     }
 
     public pose(started: number, time: number): void {
-        assert(started >= 0, 'the night has not begun');
-        assert(time >= 0, 'time ran backwards');
+        assert(started >= 0, 'the scene time is negative');
+        assert(time >= 0, 'the time is negative');
 
         const { cast, figure } = this;
         const bow = 1 - smooth(LEAVE, LEAVE + 1.8, started);
@@ -124,7 +124,7 @@ export class Smoker {
     }
 
     private read_cup(started: number): Arm {
-        assert(started >= 0, 'the night has not begun');
+        assert(started >= 0, 'the scene time is negative');
 
         const { figure, tip } = this;
         const raised = smooth(STRIKE + 0.1, LIT - 0.2, started);
@@ -143,7 +143,7 @@ export class Smoker {
     }
 
     private read_match(started: number): Arm {
-        assert(started >= 0, 'the night has not begun');
+        assert(started >= 0, 'the scene time is negative');
 
         const { figure, tip } = this;
         const { palm, place, way } = read_move(started);
@@ -166,9 +166,9 @@ export class Smoker {
 }
 
 function mix_held(from: Held, to: Held, share: number): Held {
-    assert(from.place.length === 3, 'a hand is somewhere');
-    assert(to.place.length === 3, 'a hand is somewhere');
-    assert(share >= 0, 'a share is never negative');
+    assert(from.place.length === 3, 'the start position does not have 3 coordinates');
+    assert(to.place.length === 3, 'the end position does not have 3 coordinates');
+    assert(share >= 0, 'the share is negative');
 
     return {
         palm: mix_vector(from.palm, to.palm, share),
@@ -178,7 +178,7 @@ function mix_held(from: Held, to: Held, share: number): Held {
 }
 
 function read_move(started: number): Held {
-    assert(started >= 0, 'the night has not begun');
+    assert(started >= 0, 'the scene time is negative');
 
     const struck = mix_held(
         MATCH_FROM,
@@ -201,7 +201,7 @@ function read_move(started: number): Held {
 }
 
 function read_stick(way: Vector): Basis {
-    assert(way.length === 3, 'a match points somewhere');
+    assert(way.length === 3, 'the match direction does not have 3 coordinates');
 
     const [along, front, side] = aim(way, way[2] > 0.99 ? VECTOR_UP : AHEAD);
 
@@ -209,7 +209,7 @@ function read_stick(way: Vector): Basis {
 }
 
 function read_vector([x = 0, y = 0, z = 0]: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'a place is somewhere');
+    assert(Number.isFinite(x + y + z), 'the position is not finite');
 
     return [x, y, z];
 }

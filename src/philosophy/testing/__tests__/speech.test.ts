@@ -23,29 +23,29 @@ const WORDS = Object.freeze(PAGES.flatMap(({ id, steps }) => (
 )));
 
 function count_frames(speech: Speech): readonly number[] {
-    assert(speech.end > 0, 'nobody says nothing');
+    assert(speech.end > 0, 'the duration of the speech is not positive');
 
     const frames = Array.from({ length: Math.ceil(speech.end / FRAME) + 1 }, (_, frame) => (
         count_letters(speech, frame * FRAME)
     ));
 
-    assert(frames.length < WATCHED / FRAME, 'the speech never ends');
+    assert(frames.length < WATCHED / FRAME, 'the speech is too long');
 
     return frames;
 }
 
 function count_stops(words: string): number {
-    assert(words.length > 0, 'nobody says nothing');
+    assert(words.length > 0, 'the text is empty');
 
     return ['. ', '? ', '! '].reduce((sum, stop) => sum + words.split(stop).length - 1, 0);
 }
 
-describe.each(WORDS)('what he says in %s', (_, heading, text) => {
+describe.each(WORDS)('the speech in %s', (_, heading, text) => {
     const words = `${heading} ${text}`;
     const speech = plan_speech(words);
     const frames = count_frames(speech);
 
-    test('comes one letter after the other, from the first to the last', () => {
+    test('the number of letters increases by at most 1 per frame', () => {
         expect(count_letters(speech, -FRAME)).toBe(0);
         expect(at(frames, 0)).toBe(1);
         expect(at(frames, frames.length - 1)).toBe(words.length);
@@ -53,7 +53,7 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
         expect(frames.every((count, index) => count >= (frames[index - 1] ?? 0))).toBe(true);
     });
 
-    test('rests after every sentence, and only there for long', () => {
+    test('pauses for at least 0.3 seconds only at the end of each sentence', () => {
         const rests = new Set(frames.filter((count, index) => (
             count < words.length && count === frames[index + Math.round(0.3 / FRAME)]
         )));
@@ -62,11 +62,11 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
         expect([...rests].every((count) => '.?!'.includes(at(words, count - 1)))).toBe(true);
     });
 
-    test('is over before the reader waits for it', () => {
+    test('shows more than 25 letters per second on average', () => {
         expect(speech.end).toBeLessThan(words.length / 25);
     });
 
-    test('moves his mouth while there are letters and closes it in the middle of a pause', () => {
+    test('the mouth moves during letters and is closed during pauses', () => {
         const spoken = frames.map((__, index) => find_mouth(speech, index * FRAME));
         const near = Math.round(PAUSE / FRAME);
 
@@ -81,7 +81,7 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
         expect(find_mouth(speech, speech.end)).toBe('smile');
     });
 
-    test('opens and closes his mouth by way of the half-open one', () => {
+    test('the mouth is half open between closed and open', () => {
         const spoken = frames.map((__, index) => find_mouth(speech, index * FRAME));
 
         const jumps = spoken.slice(1).filter((mouth, index) => {
@@ -94,7 +94,7 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
         expect(spoken).toContain('small');
     });
 
-    test('never holds an open mouth longer than one beat', () => {
+    test('no open mouth shape is repeated in consecutive beats', () => {
         const { mouths } = speech;
         const spoken = mouths.map((mouth) => (mouth === 'calm' ? null : mouth));
         const held = spoken.filter((mouth, index) => mouth && mouth === spoken[index - 1]);
@@ -103,7 +103,7 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
         expect(mouths).not.toContain('smile');
     });
 
-    test('is the same words however they are cut into lines', () => {
+    test('share_letters splits the letters over the lines in order', () => {
         const middle = Math.floor(text.length / 2);
         const lines = [`${heading} `, text.slice(0, middle), text.slice(middle)];
 
@@ -116,10 +116,10 @@ describe.each(WORDS)('what he says in %s', (_, heading, text) => {
     });
 });
 
-describe('his eyes', () => {
+describe('find_lids', () => {
     const lids = Array.from({ length: WATCHED / FRAME }, (_, frame) => find_lids(frame * FRAME));
 
-    test('blink about once in four seconds', () => {
+    test('returns one blink per 3 to 5 seconds on average', () => {
         const blinks = lids.filter((now, index) => now === 'shut' && lids[index - 1] !== 'shut');
 
         expect(blinks.length).toBeGreaterThan(WATCHED / 5);
@@ -127,7 +127,7 @@ describe('his eyes', () => {
         expect(lids.filter((now) => now === 'open').length / lids.length).toBeGreaterThan(0.93);
     });
 
-    test('never close or open at once', () => {
+    test('returns half between open and shut', () => {
         const jumps = lids.filter((now, index) => {
             const pair = [now, lids[index - 1] ?? now];
 
@@ -139,16 +139,16 @@ describe('his eyes', () => {
     });
 });
 
-describe('the narrator', () => {
+describe('use_speech', () => {
     function listen(is_still: boolean): ReturnType<typeof visit<ReturnType<typeof use_speech>>> {
-        assert(typeof is_still === 'boolean', 'he moves or he does not');
+        assert(typeof is_still === 'boolean', 'the still flag is not a boolean');
 
         return visit(() => use_speech(words, ref(is_still)));
     }
 
     const words = ref('One. Two.');
 
-    test('says all of it when nobody interrupts', () => {
+    test('advance shows all letters after the full duration', () => {
         const { leave, state } = listen(false);
         expect([state.letters.value, state.is_over.value]).toEqual([0, false]);
 
@@ -159,7 +159,7 @@ describe('the narrator', () => {
         leave();
     });
 
-    test('comes to the end at the first click and is over at the second', () => {
+    test('finish shows all letters and returns true only the first time', () => {
         const { leave, state } = listen(false);
         state.advance(0.3);
         expect(state.letters.value).toBeGreaterThan(0);
@@ -170,7 +170,7 @@ describe('the narrator', () => {
         leave();
     });
 
-    test('begins again with new words', async () => {
+    test('starts again when the text changes', async () => {
         const { leave, state } = listen(false);
         state.finish();
         words.value = 'Three.';
@@ -183,7 +183,7 @@ describe('the narrator', () => {
         leave();
     });
 
-    test('has said everything and holds still for a reader who wants no motion', () => {
+    test('shows all letters without motion when is_still is true', () => {
         const { leave, state } = listen(true);
         state.advance(1000);
         expect([state.letters.value, state.is_over.value]).toEqual([9, true]);

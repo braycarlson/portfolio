@@ -65,7 +65,7 @@ function close(): void {
 }
 
 function open(): void {
-    assert(dialog.value !== null, 'the list is not on the page');
+    assert(dialog.value !== null, 'the dialog is not in the document');
 
     const by_key = document.activeElement !== document.body;
     const current = dialog.value.querySelector<HTMLElement>('[aria-current]');
@@ -82,7 +82,7 @@ function open(): void {
 }
 
 function pick(index: number): void {
-    assert(index >= 0, 'the scenes are counted from zero');
+    assert(index >= 0, 'the scene index is negative');
 
     close();
     emit('pick', index);

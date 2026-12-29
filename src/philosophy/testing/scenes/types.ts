@@ -93,12 +93,12 @@ export const SCENE = direct({
 });
 
 function call({ comes, gap, shell }: Caller, { clock, posts, slips }: Call): Part {
-    assert(comes >= 0, 'the beetle came too early');
-    assert(gap < GAPS.length, 'there are fewer gaps');
-    assert(shell.length > 0, 'a beetle has a color');
-    assert(clock >= 0, 'the step has not begun');
-    assert(posts.length > 0, 'nobody is there');
-    assert(!slips || shell === 'mite', 'only the small ones fit through');
+    assert(comes >= 0, 'the start time of the beetle is negative');
+    assert(gap < GAPS.length, 'the gap index is out of range');
+    assert(shell.length > 0, 'the shell name is empty');
+    assert(clock >= 0, 'the step time is negative');
+    assert(posts.length > 0, 'the list of posts is empty');
+    assert(!slips || shell === 'mite', 'the beetle that slips through the bars is not a mite');
 
     const since = clock - comes;
 
@@ -137,8 +137,8 @@ function call({ comes, gap, shell }: Caller, { clock, posts, slips }: Call): Par
 }
 
 function find_places(now: Now): Places {
-    assert(now.aspect > 0, 'the picture has no width');
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.aspect > 0, 'the aspect ratio is not positive');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return {
         angela: choose_place(now, [-262, 0, 0], [-106, 0, -40]),
@@ -148,7 +148,7 @@ function find_places(now: Now): Places {
 }
 
 function hold_all(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const posts = give_room(find_places(now));
@@ -161,7 +161,7 @@ function hold_all(now: Now): Part[] {
 }
 
 function hold_back(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const posts = give_room(find_places(now));
@@ -174,7 +174,7 @@ function hold_back(now: Now): Part[] {
 }
 
 function stand_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
     const { angela, mamas } = find_places(now);

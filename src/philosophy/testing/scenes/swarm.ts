@@ -73,13 +73,13 @@ export const SCENE = direct({
 
 function calm_down(): Mood {
     const mood = weigh({ beetles: 1, glow: 0.7, lanterns: 0, mist: 0 });
-    assert(mood.exposure > 0, 'the picture stays black');
+    assert(mood.exposure > 0, 'the exposure is not positive');
 
     return mood;
 }
 
 function change_days(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const places = find_places(now);
@@ -113,13 +113,13 @@ function change_days(now: Now): Part[] {
 }
 
 function change_mood({ clock }: Now): Mood {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     return weigh(find_day(clock));
 }
 
 function fill_up(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const places = find_places(now);
@@ -158,7 +158,7 @@ function fill_up(now: Now): Part[] {
 }
 
 function find_day(clock: number): Day {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     const turn = clock / DAY_SECONDS;
     const index = Math.floor(turn) % DAYS.length;
@@ -174,8 +174,8 @@ function find_day(clock: number): Day {
 }
 
 function find_places({ aspect }: Now): Places {
-    assert(aspect > 0, 'the picture has no width');
-    assert(SHIFT_NARROW > 0, 'the narrow picture has no room at the left');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(SHIFT_NARROW > 0, 'the shift for the narrow picture is not positive');
 
     const near = aspect > 1 ? 0 : SHIFT_NARROW;
 
@@ -189,14 +189,14 @@ function scatter(): Pair[] {
         mix(-150, 96, random()),
     ]);
 
-    assert(spots.length === CROWD, 'some beetles have no place');
+    assert(spots.flat().every(Number.isFinite), 'a coordinate of a spot is not finite');
 
     return spots;
 }
 
 function weigh({ glow, mist }: Day): Mood {
-    assert(glow >= 0, 'light is never negative');
-    assert(mist >= 0, 'mist is never negative');
+    assert(glow >= 0, 'the glow is negative');
+    assert(mist >= 0, 'the strength of the mist is negative');
 
     const [red, green, blue, thick] = GLOW.fog;
     const [begins, most, high, low] = GLOW.fog_reach;

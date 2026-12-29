@@ -36,7 +36,7 @@ export class Sign {
     public readonly ink: Ink;
 
     constructor(library: Library) {
-        assert(library !== null, 'the lamps are drawn with live ink');
+        assert(library !== null, 'the library is null');
 
         const groups = Array.from({ length: LEVELS }, (_, level) => `level_${level}`);
         this.ink = library.ink('lamps', { points: POINTS, strokes: LAMPS.length }, groups);
@@ -64,7 +64,7 @@ export class Sign {
     }
 
     public show(shines: readonly Shine[]): void {
-        assert(shines.length === LAMPS.length, 'every lamp is told how bright it is');
+        assert(shines.length === LAMPS.length, 'the numbers of shines and lamps differ');
 
         const { lines } = this.ink;
 

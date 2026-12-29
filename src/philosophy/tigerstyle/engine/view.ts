@@ -32,10 +32,10 @@ export interface View {
 }
 
 export function create_view({ angle, eye, goal, shift }: Shot, aspect: number): View {
-    assert(angle > 0, 'a shot has an angle');
-    assert(is_vector(eye, goal), 'a shot looks from one place at another');
-    assert(Number.isFinite(shift[0] + shift[1]), 'a shot is moved by a number');
-    assert(aspect > 0, 'the picture has no width');
+    assert(angle > 0, 'the angle of the shot is not positive');
+    assert(is_vector(eye, goal), 'the eye or the goal is not a valid vector');
+    assert(Number.isFinite(shift[0] + shift[1]), 'the shift of the shot is not finite');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     const ahead = normalize(subtract(goal, eye));
     const right = normalize(cross(ahead, VECTOR_UP));
@@ -59,14 +59,14 @@ export function create_view({ angle, eye, goal, shift }: Shot, aspect: number): 
 }
 
 export function read_rays({ ahead, eye, lens, right, up }: View): Uniforms {
-    assert(is_vector(ahead, eye, right, up), 'a view looks from one place at another');
-    assert(lens[1] > 0, 'the view has no height');
+    assert(is_vector(ahead, eye, right, up), 'a vector of the view is not valid');
+    assert(lens[1] > 0, 'the view height is not positive');
 
     return { u_ahead: ahead, u_eye: eye, u_lens: lens, u_right: right, u_up: up };
 }
 
 function place(axis: Vector, shift: Vector, eye: Vector): readonly number[] {
-    assert(is_vector(axis, shift, eye), 'a row of the view needs three vectors');
+    assert(is_vector(axis, shift, eye), 'the axis, shift or eye is not a valid vector');
 
     const row: Vector = [axis[0] + shift[0], axis[1] + shift[1], axis[2] + shift[2]];
 

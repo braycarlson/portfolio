@@ -37,8 +37,8 @@ const WALKERS: readonly Script[] = Object.freeze((['ellie', 'mamas'] as const).f
 )));
 
 function count_deck(sides: readonly Sprite[], x: number): number {
-    assert(sides.length > 0, 'the bridge is gone');
-    assert(Number.isFinite(x), 'this spot is nowhere');
+    assert(sides.length > 0, 'the list of bridge sprites is empty');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
 
     const rows = sides.flatMap((side): number[] => {
         const { cell: [, , , tall], left, top } = at(SHEETS[side.sheet].frames, side.frame);
@@ -50,14 +50,14 @@ function count_deck(sides: readonly Sprite[], x: number): number {
             .map((row) => side.place[1] + top - row);
     });
 
-    assert(rows.every(Number.isFinite), 'a pixel lies nowhere');
+    assert(rows.every(Number.isFinite), 'the height of a pixel is not finite');
 
     return new Set(rows).size;
 }
 
 function find_direction(hand: Sprite): number {
-    assert(hand.frame >= 0, 'the drawings are counted from zero');
-    assert(hand.sheet === 'clock', 'only the clock has hands');
+    assert(hand.frame >= 0, 'the frame index is negative');
+    assert(hand.sheet === 'clock', 'the sprite is not on the clock sheet');
 
     const { flip = false, frame, sheet } = hand;
     const { cell: [, , wide, tall], left, top } = at(SHEETS[sheet].frames, frame);
@@ -73,33 +73,33 @@ function find_direction(hand: Sprite): number {
     const x = tip.reduce((sum, spot) => sum + spot[0], 0) * (flip ? -1 : 1);
     const y = tip.reduce((sum, spot) => sum + spot[1], 0);
     const angle = (Math.atan2(x, y) * DEGREES + 360) % 360;
-    assert(Number.isFinite(angle), 'the hand has no tip');
+    assert(Number.isFinite(angle), 'the angle of the hand is not finite');
 
     return angle;
 }
 
 function find_off(one: number, other: number): number {
-    assert(Number.isFinite(one), 'the first angle is not a number');
-    assert(Number.isFinite(other), 'the second angle is not a number');
+    assert(Number.isFinite(one), 'the first angle is not finite');
+    assert(Number.isFinite(other), 'the second angle is not finite');
 
     const far = Math.abs(one - other) % 360;
     const off = Math.min(far, 360 - far);
-    assert(off <= 180, 'the way round is shorter');
+    assert(off <= 180, 'the difference is greater than 180 degrees');
 
     return off;
 }
 
 function watch_smoke(clock: number): readonly Sprite[] {
-    assert(Number.isFinite(clock), 'nobody looks');
-    assert(PLACE[1] > 0, 'the chimney stands on a roof');
+    assert(Number.isFinite(clock), 'the time is not finite');
+    assert(PLACE[1] > 0, 'the height of the chimney is not positive');
 
     return rise(PLACE, clock).sprites ?? [];
 }
 
 function is_trodden(script: Script, clock: number, x: number): boolean {
-    assert(script.beats.length > 0, 'nobody walks');
-    assert(clock >= 0, 'the scene has not begun');
-    assert(Number.isFinite(x), 'the print lies nowhere');
+    assert(script.beats.length > 0, 'the script has no beats');
+    assert(clock >= 0, 'the step time is negative');
+    assert(Number.isFinite(x), 'the x coordinate of the paw print is not finite');
 
     const { sprite } = play(perform(script, clock));
     const { left, top } = at(SHEETS[sprite.sheet].frames, sprite.frame);
@@ -112,8 +112,8 @@ function is_trodden(script: Script, clock: number, x: number): boolean {
     ));
 }
 
-describe('smoke', () => {
-    test('comes out of the chimney and only rises', () => {
+describe('rise', () => {
+    test('clouds start at the chimney and move only upwards', () => {
         expect(watch_smoke(-0.1)).toEqual([]);
 
         const born = new Set<number>();
@@ -138,7 +138,7 @@ describe('smoke', () => {
 });
 
 describe('the clock', () => {
-    test('has hands that point where the time says', () => {
+    test('the hands point in the direction of the given angle', () => {
         const wrong: unknown[] = [];
 
         for (const hand of ['hour', 'minute'] as const satisfies readonly Hand[]) {
@@ -153,7 +153,7 @@ describe('the clock', () => {
         expect(wrong).toEqual([]);
     });
 
-    test('has a pendulum that hangs down and swings both ways alike', () => {
+    test('the pendulum is vertical at an angle of 0 and swings symmetrically', () => {
         for (const rod of ['rod', 'short'] as const) {
             const hangs = find_direction(swing(PLACE, 0, rod));
             expect(find_off(hangs, 180)).toBeLessThan(1.5);
@@ -169,7 +169,7 @@ describe('the clock', () => {
         }
     });
 
-    test('has wheels that turn through all their pictures and start again', () => {
+    test('the gears show 18 frames and repeat after 90 degrees', () => {
         for (const gear of ['big', 'middle', 'small'] as const satisfies readonly Gear[]) {
             const frames = Array.from({ length: 90 }, (_, angle) => (
                 spin(gear, PLACE, angle + 0.5).frame
@@ -182,8 +182,8 @@ describe('the clock', () => {
     });
 });
 
-describe('the drawbridge', () => {
-    test('has no gap in its deck once both halves are down', () => {
+describe('raise', () => {
+    test('the deck has no gap when both halves are down', () => {
         const sides = [...raise('left', 0), ...raise('right', 0)].filter(({ sheet }) => (
             sheet === 'bridge'
         ));
@@ -198,7 +198,7 @@ describe('the drawbridge', () => {
         expect(count_deck([...raise('left', 0)].slice(1), 60)).toBe(0);
     });
 
-    test('is lower on one side when somebody built it too low', () => {
+    test('a half is lower by the given offset', () => {
         const [even, low] = [raise('right', 0), raise('right', 0, 15)];
 
         for (const [index, { place }] of low.entries()) {
@@ -208,7 +208,7 @@ describe('the drawbridge', () => {
 });
 
 describe('paw prints', () => {
-    test('follow the route, two on the near side and two on the far side', () => {
+    test('are between the ends of the route, half on the near and half on the far side', () => {
         for (const route of ROUTES) {
             const prints = tread(route);
             const [first, last] = [at(route, 0), at(route, route.length - 1)];
@@ -222,13 +222,13 @@ describe('paw prints', () => {
 
             const sides = Map.groupBy(prints, ({ frame }) => frame);
             const [near, far] = [...sides.values()].map(({ length }) => length);
-            assert(near !== undefined, 'nothing was near');
-            assert(far !== undefined, 'nothing was far');
+            assert(near !== undefined, 'the prints of the near paws are missing');
+            assert(far !== undefined, 'the prints of the far paws are missing');
             expect(Math.abs(near - far)).toBeLessThanOrEqual(2);
         }
     });
 
-    test('come from all four paws in every stride', () => {
+    test('follow returns 4 prints per stride', () => {
         for (const script of WALKERS) {
             const { film } = at(script.beats, 0);
             const { stride } = find_film(script.sheet, film);
@@ -238,7 +238,7 @@ describe('paw prints', () => {
         }
     });
 
-    test('appear one by one, each under a paw that stands there', () => {
+    test('appear one at a time, each under a paw on the ground', () => {
         for (const script of WALKERS) {
             let count = 0;
 
@@ -261,7 +261,7 @@ describe('paw prints', () => {
 });
 
 describe('the storm', () => {
-    test('blows every leaf the same way and never through the ground', () => {
+    test('each leaf moves to the left above the ground', () => {
         const count = blow(0).sprites?.length ?? 0;
         expect(count).toBeGreaterThan(10);
 
@@ -279,7 +279,7 @@ describe('the storm', () => {
         }
     });
 
-    test('leans the lanterns as far as they are drawn, and stops with the rain', () => {
+    test('find_lean returns an integer from 0 to 6 and rain scales with its share', () => {
         for (let clock = 0; clock < 14; clock += FRAME) {
             for (const x of [-300, 0, 300]) {
                 const lean = find_lean(clock, x, GUSTS);

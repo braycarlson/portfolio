@@ -82,7 +82,7 @@ export const TAB_FIRST: Tab = Object.freeze({
 });
 
 function count_marks({ drawn }: Tab): number {
-    assert(drawn.length === MARKS, 'every mark is on the board or off it');
+    assert(drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     const short = drawn.findIndex(([from, to]) => from > 0 || to < 1);
 
@@ -90,14 +90,14 @@ function count_marks({ drawn }: Tab): number {
 
     const [from, to] = at(drawn, short);
     const count = short + (from > 0 ? 0 : to);
-    assert(count < MARKS, 'a mark that is not whole is still missing');
+    assert(count < MARKS, 'the number of marks is too large');
 
     return count;
 }
 
 function leave(start: Tab, clock: number): Tab {
-    assert(start.drawn.length === MARKS, 'every mark is on the board or off it');
-    assert(clock >= 0, 'time ran backwards');
+    assert(start.drawn.length === MARKS, 'the number of drawn marks is incorrect');
+    assert(clock >= 0, 'the clock is negative');
 
     const left = 1 - smooth(0, LEAVE_SECONDS, clock);
     const lit = Math.max(0, 1 - clock / FADE_SECONDS);
@@ -132,8 +132,8 @@ function list_strokes(): readonly Stroke[] {
 }
 
 function read_credit(clock: number, start: Tab): Tab {
-    assert(clock >= 0, 'time ran backwards');
-    assert(start.drawn.length === MARKS, 'every mark is on the board or off it');
+    assert(clock >= 0, 'the clock is negative');
+    assert(start.drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     const left = leave(start, clock);
     const leaves = left.reach > 0;
@@ -168,9 +168,9 @@ function read_credit(clock: number, start: Tab): Tab {
 }
 
 function read_hand(clock: number, first: number): Hand {
-    assert(clock >= 0, 'time ran backwards');
-    assert(first >= 0, 'the board has marks or it has none');
-    assert(first <= MARKS - STROKES, 'the board has no room for every stroke');
+    assert(clock >= 0, 'the clock is negative');
+    assert(first >= 0, 'the mark index is negative');
+    assert(first <= MARKS - STROKES, 'the mark index is out of range');
 
     const last = STROKES - 1;
     const begun = QUICK.filter(({ from }) => clock >= from).length;
@@ -189,8 +189,8 @@ function read_hand(clock: number, first: number): Hand {
 }
 
 function read_interest(clock: number, start: Tab): Tab {
-    assert(clock >= 0, 'time ran backwards');
-    assert(start.drawn.length === MARKS, 'every mark is on the board or off it');
+    assert(clock >= 0, 'the clock is negative');
+    assert(start.drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     const left = leave(start, clock);
     const known = count_marks(start);
@@ -223,8 +223,8 @@ function read_interest(clock: number, start: Tab): Tab {
 }
 
 function read_paid(clock: number, start: Tab): Tab {
-    assert(clock >= 0, 'time ran backwards');
-    assert(start.drawn.length === MARKS, 'every mark is on the board or off it');
+    assert(clock >= 0, 'the clock is negative');
+    assert(start.drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     const left = leave(start, clock);
     const leaves = left.reach > 0;
@@ -253,9 +253,9 @@ function read_paid(clock: number, start: Tab): Tab {
 }
 
 export function read_tab(step: number, clock: number, start: Tab = TAB_FIRST): Tab {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
-    assert(start.drawn.length === MARKS, 'every mark is on the board or off it');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
+    assert(start.drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     if (step === 0) return read_credit(clock, start);
 

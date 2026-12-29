@@ -3,7 +3,7 @@ import { assert } from '@/assert';
 export type Random = () => number;
 
 export function create_random(seed: number): Random {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
 
     let value = seed >>> 0;
 
@@ -14,7 +14,7 @@ export function create_random(seed: number): Random {
         mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
 
         const share = ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-        assert(share < 1, 'a random share is always below one');
+        assert(share < 1, 'the random number is not less than 1');
 
         return share;
     }

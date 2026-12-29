@@ -28,15 +28,15 @@ export interface Photograph {
 }
 
 export function find_arrival(x: number): number {
-    assert(Number.isFinite(x), 'the print hangs nowhere');
-    assert(x > CAMERA[0], 'the print rides to the right');
+    assert(Number.isFinite(x), 'the x coordinate of the print is not finite');
+    assert(x > CAMERA[0], 'the print is not to the right of the camera');
 
     return RISES[1] + (x - CAMERA[0]) / RIDE;
 }
 
 export function flash(since: number): Part {
-    assert(Number.isFinite(since), 'nobody presses the button');
-    assert(FADE > 0, 'the flash never ends');
+    assert(Number.isFinite(since), 'the time since the shutter release is not finite');
+    assert(FADE > 0, 'the decay rate of the flash is not positive');
 
     const share = since < 0 ? 0 : Math.exp(-FADE * since);
     if (share < FAINT) return {};
@@ -57,9 +57,9 @@ export function flash(since: number): Part {
 }
 
 export function hang_print({ print, since, x }: Photograph): Part {
-    assert(print.length > 0, 'the print shows nothing');
-    assert(Number.isFinite(since), 'nobody presses the button');
-    assert(x > CAMERA[0], 'the print rides to the right');
+    assert(print.length > 0, 'the name of the print is empty');
+    assert(Number.isFinite(since), 'the time since the shutter release is not finite');
+    assert(x > CAMERA[0], 'the print is not to the right of the camera');
 
     if (since < RISES[0]) return {};
 
@@ -88,8 +88,8 @@ export function hang_print({ print, since, x }: Photograph): Part {
 }
 
 export function mark_gap(x: number, since: number): Part {
-    assert(Number.isFinite(x), 'the print hangs nowhere');
-    assert(Number.isFinite(since), 'nobody finds the difference');
+    assert(Number.isFinite(x), 'the x coordinate of the print is not finite');
+    assert(Number.isFinite(since), 'the time since the difference was found is not finite');
 
     if (since < 0) return {};
 

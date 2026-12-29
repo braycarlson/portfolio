@@ -38,6 +38,7 @@ const FADE_SECONDS = 0.6;
 const FRAME_SECONDS_MAX = 0.05;
 const FRAMES_MAX = 2 ** 40;
 const GROWTH_MAX = 2.5;
+const LEAN_MOST = 0.5;
 const MEASURES = 8;
 const MEASURES_ROUGH = 3;
 const MEASURES_TURNS = 3;
@@ -98,10 +99,10 @@ export class Night {
     private whole = 1;
 
     constructor(canvas: HTMLCanvasElement, library: Library, stage: Stage, still: boolean) {
-        assert(canvas.isConnected, 'the canvas is not on the page');
-        assert(library !== null, 'the night has no props');
-        assert(stage !== null, 'the night has no stage');
-        assert(typeof still === 'boolean', 'the page is still or it moves');
+        assert(canvas.isConnected, 'the canvas is not in the document');
+        assert(library !== null, 'the library is null');
+        assert(stage !== null, 'the stage is null');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
         this.canvas = canvas;
         this.library = library;
@@ -114,7 +115,7 @@ export class Night {
         if (!this.handheld) return DRAW_BUDGET_MS;
 
         const budget = this.growth * DRAW_BUDGET_MS / CLOCK_RESERVE;
-        assert(budget > 0, 'there is no time to draw');
+        assert(budget > 0, 'the time budget is not positive');
 
         return budget;
     }
@@ -123,29 +124,29 @@ export class Night {
         const wide = Math.max(1, this.canvas.clientWidth);
         const tall = Math.max(1, this.canvas.clientHeight);
         const density = Math.min(devicePixelRatio, 2, Math.sqrt(PIXELS_MAX / (wide * tall)));
-        assert(density > 0, 'the screen has no pixels');
+        assert(density > 0, 'the pixel density is not positive');
 
         return [wide * density, tall * density];
     }
 
     private get guess(): number {
         const { base_ms, load_ms, pixels, scene } = this;
-        assert(Math.min(base_ms, load_ms) >= 0, 'a picture takes some time or none');
-        assert(scene !== null, 'there is no scene to draw');
+        assert(Math.min(base_ms, load_ms) >= 0, 'the base time or the load time is negative');
+        assert(scene !== null, 'the scene is null');
 
         return base_ms + load_ms * weigh(scene.start, pixels);
     }
 
     private get pixels(): number {
         const { height, width } = this.canvas;
-        assert(Math.min(height, width) > 0, 'the picture has no size');
+        assert(Math.min(height, width) > 0, 'the picture size is not positive');
 
         return height * width;
     }
 
     private get shine(): number {
-        assert(this.fade >= 0, 'the picture is darker than black');
-        assert(this.fade <= 1, 'the picture is brighter than its lamp');
+        assert(this.fade >= 0, 'the fade is negative');
+        assert(this.fade <= 1, 'the fade is greater than 1');
 
         return smooth(0, 1, this.fade) ** FADE_CURVE;
     }
@@ -155,9 +156,9 @@ export class Night {
         still: boolean,
         id: string,
     ): Promise<Night | null> {
-        assert(canvas.isConnected, 'the canvas is not on the page');
-        assert(typeof still === 'boolean', 'the page is still or it moves');
-        assert(id.length > 0, 'the night begins with a scene');
+        assert(canvas.isConnected, 'the canvas is not in the document');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
+        assert(id.length > 0, 'the scene id is empty');
 
         const gpu = Gpu.open(canvas, still);
 
@@ -192,8 +193,8 @@ export class Night {
     }
 
     public listen(listener: Listener): void {
-        assert(this.listener === null, 'somebody listens already');
-        assert(typeof listener === 'function', 'nobody listens');
+        assert(this.listener === null, 'a listener is already registered');
+        assert(typeof listener === 'function', 'the listener is not a function');
 
         this.listener = listener;
     }
@@ -216,13 +217,14 @@ export class Night {
     }
 
     public point(lean: Pair): void {
-        assert(Math.abs(lean[0]) <= 1, 'the pointer is off the page');
+        assert(Math.abs(lean[0]) <= LEAN_MOST, 'the x coordinate of the pointer is out of range');
+        assert(Math.abs(lean[1]) <= LEAN_MOST, 'the y coordinate of the pointer is out of range');
 
         if (!this.still) this.lean = lean;
     }
 
     public async prepare(id: string): Promise<void> {
-        assert(id.length > 0, 'a scene has a name');
+        assert(id.length > 0, 'the scene id is empty');
 
         await load_scene(id, this.library);
     }
@@ -239,8 +241,8 @@ export class Night {
     }
 
     public async show(place: NightPlace): Promise<void> {
-        assert(place.id.length > 0, 'a scene has a name');
-        assert(place.step >= 0, 'the steps are counted from zero');
+        assert(place.id.length > 0, 'the scene id is empty');
+        assert(place.step >= 0, 'the step index is negative');
 
         this.place = place;
 
@@ -259,7 +261,7 @@ export class Night {
     }
 
     private advance(spent: number): Picture {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         this.since += spent;
         this.started += spent;
@@ -271,8 +273,8 @@ export class Night {
     }
 
     private async change(scene: Scene, id: string): Promise<void> {
-        assert(id.length > 0, 'a scene has a name');
-        assert(scene.stills.length > 0, 'a scene has at least one step');
+        assert(id.length > 0, 'the scene id is empty');
+        assert(scene.stills.length > 0, 'the scene has no steps');
 
         await this.darken();
 
@@ -285,8 +287,8 @@ export class Night {
     }
 
     private check(picture: Picture): void {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(this.share <= 1, 'the picture is sharper than the screen');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(this.share <= 1, 'the resolution share is greater than 1');
 
         if (this.handheld) return;
         if (this.started < this.check_at) return;
@@ -311,8 +313,8 @@ export class Night {
     }
 
     private enter(scene: Scene): void {
-        assert(scene.stills.length > 0, 'a scene has at least one step');
-        assert(scene.peak.pixels > 0, 'a scene without pixels is not drawn');
+        assert(scene.stills.length > 0, 'the scene has no steps');
+        assert(scene.peak.pixels > 0, 'the peak pixel load is not positive');
 
         this.casts = [];
         this.check_at = CHECK_SECONDS;
@@ -337,8 +339,8 @@ export class Night {
     }
 
     private estimate(spent: number): void {
-        assert(spent > 0, 'a picture takes time to draw');
-        assert(this.scene !== null, 'there is no scene to draw');
+        assert(spent > 0, 'the draw time is not positive');
+        assert(this.scene !== null, 'the scene is null');
 
         this.base_ms = 0;
         this.load_ms = spent / weigh(this.scene.start, this.pixels);
@@ -346,9 +348,9 @@ export class Night {
     }
 
     private find_share({ fixed, pixels }: Load): number {
-        assert(this.load_ms > 0, 'the computer was never timed');
-        assert(fixed >= 0, 'work of a fixed size takes some time or none');
-        assert(pixels > 0, 'a scene without pixels is not drawn');
+        assert(this.load_ms > 0, 'the load time is not positive');
+        assert(fixed >= 0, 'the fixed time is negative');
+        assert(pixels > 0, 'the pixel load is not positive');
 
         const { budget } = this;
         const [wide, tall] = this.full;
@@ -360,9 +362,9 @@ export class Night {
     }
 
     private foresee({ peak }: Scene): void {
-        assert(this.handheld, 'a computer draws what it was timed to draw');
-        assert(this.growth === 1, 'the pace knows the price already');
-        assert(peak.pixels > 0, 'a scene without pixels is not drawn');
+        assert(this.handheld, 'the device is not handheld');
+        assert(this.growth === 1, 'the growth factor of the budget is not 1');
+        assert(peak.pixels > 0, 'the peak pixel load is not positive');
 
         if (this.load_ms === 0) return;
 
@@ -378,7 +380,7 @@ export class Night {
     }
 
     private async load(id: string): Promise<Scene> {
-        assert(id.length > 0, 'a scene has a name');
+        assert(id.length > 0, 'the scene id is empty');
 
         try {
             return await load_scene(id, this.library);
@@ -390,9 +392,9 @@ export class Night {
     }
 
     private measure(picture: Picture, { start }: Scene): void {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(start.pixels > 0, 'a scene without pixels is not drawn');
-        assert(this.guess === 0, 'the computer was timed before');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(start.pixels > 0, 'the start pixel load is not positive');
+        assert(this.guess === 0, 'the estimated draw time is not 0');
 
         if (this.handheld) this.warm_up(picture);
 
@@ -430,9 +432,9 @@ export class Night {
     }
 
     private read(spent: number): Picture {
-        assert(spent >= 0, 'time ran backwards');
-        assert(this.scene !== null, 'there is no scene to play');
-        assert(this.step < this.scene.stills.length, 'the scene has no such step');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(this.scene !== null, 'the scene is null');
+        assert(this.step < this.scene.stills.length, 'the step index is out of range');
 
         const now: Now = {
             aspect: this.canvas.width / this.canvas.height,
@@ -452,8 +454,8 @@ export class Night {
     }
 
     private read_stir(shot: Shot, spent: number): Stir {
-        assert(shot.angle > 0, 'a shot has an angle');
-        assert(spent >= 0, 'time ran backwards');
+        assert(shot.angle > 0, 'the angle of the shot is not positive');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const aspect = this.canvas.width / this.canvas.height;
         const { ahead, eye, lens, right, up } = create_view(shot, aspect);
@@ -477,8 +479,8 @@ export class Night {
     }
 
     private resize(share: number): void {
-        assert(share > 0, 'a picture has some size');
-        assert(share <= 1, 'the picture is not larger than the screen');
+        assert(share > 0, 'the resolution share is not positive');
+        assert(share <= 1, 'the resolution share is greater than 1');
 
         const [wide, tall] = this.full;
         const least = this.handheld ? SHARE_HANDHELD_MIN : SHARE_MIN;
@@ -512,8 +514,8 @@ export class Night {
     }
 
     private soften({ casts }: Picture, spent: number): void {
-        assert(casts.length > 0, 'there is nobody to draw');
-        assert(spent >= 0, 'time ran backwards');
+        assert(casts.length > 0, 'the list of casts is empty');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const opens = this.started <= spent;
         this.casts = casts;
@@ -526,9 +528,9 @@ export class Night {
     }
 
     private tell({ clock, time }: Picture, leaving: boolean): void {
-        assert(clock >= 0, 'a step has begun');
-        assert(time >= 0, 'time ran backwards');
-        assert(typeof leaving === 'boolean', 'the scene stays or it goes');
+        assert(clock >= 0, 'the step time is negative');
+        assert(time >= 0, 'the time is negative');
+        assert(typeof leaving === 'boolean', 'the leaving flag is not a boolean');
 
         this.listener?.({
             clock,
@@ -543,7 +545,7 @@ export class Night {
     }
 
     private tick(now: number): void {
-        assert(Number.isFinite(now), 'the time is not a number');
+        assert(Number.isFinite(now), 'the current time is not finite');
 
         const stall = Math.max(0, now - this.last);
         const spent = Math.min(stall / 1000, FRAME_SECONDS_MAX);
@@ -562,9 +564,9 @@ export class Night {
     }
 
     private time(picture: Picture, rounds: number, together = 1): number {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(rounds > 0, 'nothing is measured');
-        assert(together > 0, 'nothing is drawn');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(rounds > 0, 'the number of rounds is not positive');
+        assert(together > 0, 'the number of frames per round is not positive');
 
         let began = Infinity;
         let least = Infinity;
@@ -588,7 +590,7 @@ export class Night {
             this.time_trip();
         }
 
-        assert(least < Infinity, 'nothing was measured');
+        assert(least < Infinity, 'no draw time was measured');
 
         return Math.max(MEASURE_MS_MIN, (least - this.trip_ms) / together);
     }
@@ -608,8 +610,8 @@ export class Night {
     }
 
     private warm_up(picture: Picture): void {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(this.load_ms === 0, 'the computer was timed before');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(this.load_ms === 0, 'the load time is not 0');
 
         const from = performance.now();
         this.resize(SHARE_MIN);
@@ -628,8 +630,8 @@ export class Night {
     }
 
     private watch_pace(stall: number): void {
-        assert(stall >= 0, 'time ran backwards');
-        assert(this.playing, 'a still picture has no pace');
+        assert(stall >= 0, 'the stall time is negative');
+        assert(this.playing, 'the night is not playing');
 
         this.pace.resize(this.whole);
 
@@ -641,9 +643,9 @@ export class Night {
 }
 
 function weigh({ fixed, pixels }: Load, count: number): number {
-    assert(fixed >= 0, 'work of a fixed size takes some time or none');
-    assert(pixels > 0, 'a scene without pixels is not drawn');
-    assert(count > 0, 'the picture has no size');
+    assert(fixed >= 0, 'the fixed time is negative');
+    assert(pixels > 0, 'the pixel load is not positive');
+    assert(count > 0, 'the number of pixels is not positive');
 
     return fixed + pixels * count / PIXELS_UNIT;
 }

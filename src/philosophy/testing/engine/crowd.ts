@@ -50,7 +50,7 @@ export class Crowd {
     private readonly splits = new WeakMap<readonly Sprite[], Split>();
 
     constructor(gpu: Gpu) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
 
         this.gpu = gpu;
         this.far = { copies: gpu.create_copies(SPRITES_MOST, PARTS), count: 0 };
@@ -60,8 +60,8 @@ export class Crowd {
     }
 
     public gather(moment: Moment, reach: Pair): void {
-        assert(reach[0] < reach[1], 'the picture has no width');
-        assert(moment.way >= 0, 'they walked backwards');
+        assert(reach[0] < reach[1], 'the visible range is empty');
+        assert(moment.way >= 0, 'the distance is negative');
 
         const { set, sharp, sprites, water, way } = moment;
         const wide = widen(reach);
@@ -82,8 +82,8 @@ export class Crowd {
     }
 
     private fill(layer: Layer, sprites: readonly Placed[]): void {
-        assert(sprites.length <= layer.copies.most, 'there are too many sprites');
-        assert(layer.count >= 0, 'the sprites are counted');
+        assert(sprites.length <= layer.copies.most, 'the number of sprites exceeds the capacity');
+        assert(layer.count >= 0, 'the number of sprites is negative');
 
         const { copies } = layer;
 
@@ -96,9 +96,9 @@ export class Crowd {
     }
 
     private split({ area, set, sharp }: Moment): Split {
-        assert(area.length > 0, 'the scene is nowhere');
-        assert(set.length > 0, 'the scene has no place');
-        assert(sharp < FORE, 'nothing at all is sharp');
+        assert(area.length > 0, 'the area name is empty');
+        assert(set.length > 0, 'the set has no sprites');
+        assert(sharp < FORE, 'the sharp depth range is empty');
 
         const known = this.splits.get(set);
 
@@ -112,7 +112,7 @@ export class Crowd {
 
         const near = set.filter((sprite) => !fore.includes(sprite) && !far.includes(sprite));
         const made = { far, fore, near, sharp };
-        assert(far.length + fore.length + near.length === set.length, 'a sprite is lost');
+        assert(far.length + fore.length + near.length === set.length, 'the sprite counts differ');
         this.splits.set(set, made);
 
         return made;
@@ -120,18 +120,18 @@ export class Crowd {
 }
 
 function compare(left: Placed, right: Placed): number {
-    assert(Number.isFinite(left.depth), 'the first sprite stands nowhere');
-    assert(Number.isFinite(right.depth), 'the second sprite stands nowhere');
+    assert(Number.isFinite(left.depth), 'the depth of the first sprite is not finite');
+    assert(Number.isFinite(right.depth), 'the depth of the second sprite is not finite');
 
     return left.depth - right.depth;
 }
 
 function is_shown(shown: Shown | null, { reach, set, sharp, way }: Shown): boolean {
-    assert(shown !== undefined, 'what was shown before is missing');
-    assert(reach[0] < reach[1], 'the picture has no width');
-    assert(set.length > 0, 'the scene has no place');
-    assert(sharp < FORE, 'nothing at all is sharp');
-    assert(way >= 0, 'they walked backwards');
+    assert(shown !== undefined, 'the previous state of the crowd is undefined');
+    assert(reach[0] < reach[1], 'the visible range is empty');
+    assert(set.length > 0, 'the set has no sprites');
+    assert(sharp < FORE, 'the sharp depth range is empty');
+    assert(way >= 0, 'the distance is negative');
 
     if (shown === null) return false;
     if (shown.set !== set) return false;
@@ -142,18 +142,18 @@ function is_shown(shown: Shown | null, { reach, set, sharp, way }: Shown): boole
 }
 
 function place_sprite(sprite: Sprite): Placed {
-    assert(is_vector(sprite.place), 'the sprite stands nowhere');
+    assert(is_vector(sprite.place), 'the position of the sprite is not a valid vector');
 
     const { ahead = 0, place } = sprite;
-    assert(ahead >= 0, 'what lies behind has its own place');
+    assert(ahead >= 0, 'the depth offset of the sprite is negative');
 
     return { depth: place[2] + ahead, sprite, x: place[0] };
 }
 
 function spread(sprites: readonly Sprite[], reach: Pair, way: number): Placed[] {
-    assert(sprites.length <= SPRITES_MOST, 'there are too many sprites');
-    assert(reach[0] < reach[1], 'the picture has no width');
-    assert(way >= 0, 'they walked backwards');
+    assert(sprites.length <= SPRITES_MOST, 'the number of sprites exceeds the maximum');
+    assert(reach[0] < reach[1], 'the visible range is empty');
+    assert(way >= 0, 'the distance is negative');
 
     const spots: Placed[] = [];
 
@@ -174,8 +174,8 @@ function spread(sprites: readonly Sprite[], reach: Pair, way: number): Placed[] 
 }
 
 function widen([left, right]: Pair): Pair {
-    assert(Number.isFinite(left), 'the picture has no left edge');
-    assert(Number.isFinite(right), 'the picture has no right edge');
+    assert(Number.isFinite(left), 'the left end of the visible range is not finite');
+    assert(Number.isFinite(right), 'the right end of the visible range is not finite');
 
     return [
         Math.floor(left / REACH_STEP) * REACH_STEP,
@@ -184,10 +184,10 @@ function widen([left, right]: Pair): Pair {
 }
 
 function write_sprite(values: Float32Array, index: number, sprite: Sprite, x: number): void {
-    assert(values.length >= (index + 1) * PARTS * 4, 'there are too many sprites');
-    assert(index >= 0, 'the sprites are counted from zero');
-    assert(sprite.size !== 0, 'a sprite has a size');
-    assert(Number.isFinite(x), 'a sprite has a place');
+    assert(values.length >= (index + 1) * PARTS * 4, 'the buffer is too small for the sprite');
+    assert(index >= 0, 'the sprite index is negative');
+    assert(sprite.size !== 0, 'the size of the sprite is zero');
+    assert(Number.isFinite(x), 'the x coordinate of the sprite is not finite');
 
     const {
         ahead = 0,

@@ -22,7 +22,7 @@ const PLACES = Object.freeze([
 ] as const);
 
 function create_moment(parts: Partial<Moment>): Moment {
-    assert(parts !== null, 'a moment is plain or it has its own times');
+    assert(parts !== null, 'the parts of the moment are null');
 
     return {
         clock: 0,
@@ -37,7 +37,7 @@ function create_moment(parts: Partial<Moment>): Moment {
     };
 }
 
-describe('a cue comes round', () => {
+describe('read_due', () => {
     const random = create_random(29);
     const cases = Array.from({ length: 400 }, () => ({
         ahead: random() * 0.2,
@@ -46,7 +46,7 @@ describe('a cue comes round', () => {
         time: random() * HOUR,
     }));
 
-    test('at its start and then after every round, however long the page is open', () => {
+    test('returns the current round and the time since its start', () => {
         for (const { ahead, every, from, time } of cases) {
             const due = read_due(music('tune', { every, from }), time, ahead);
 
@@ -62,7 +62,7 @@ describe('a cue comes round', () => {
         }
     });
 
-    test('only once when it has no rounds', () => {
+    test('returns round 0 for a cue without repetition', () => {
         for (const { ahead, from, time } of cases) {
             const due = read_due(effect('knock', { from }), time, ahead);
 
@@ -72,13 +72,13 @@ describe('a cue comes round', () => {
     });
 });
 
-describe('a cue is as loud as it says', () => {
+describe('the level of a cue', () => {
     test.each([
         ['rise', 0, 0, 0.8],
         ['rise', 0.45, 0.36, 0.8],
         ['fall', 0, 0.8, 0],
         ['fall', 0.25, 0.8, 0.2],
-    ] as const)('when it has a %s from or to %d', (name, least, before, after) => {
+    ] as const)('follows a %s with a minimum share of %d', (name, least, before, after) => {
         const cue = music('tune', {
             level: 0.8,
             [name]: { clock: 'started', from: 2, least, to: 5 },
@@ -93,13 +93,13 @@ describe('a cue is as loud as it says', () => {
         expect(Math.max(...steps.map(Math.abs))).toBeLessThan(0.01);
     });
 
-    test('at any moment when it neither rises nor falls', () => {
+    test('is constant without a rise or a fall', () => {
         for (const clock of [0, 1, HOUR]) {
             expect(read_level(effect('knock', { level: 0.3 }), create_moment({ clock }))).toBe(0.3);
         }
     });
 
-    test('and grows softer when it is repeated, but never silent', () => {
+    test('decreases with repetition to a minimum of 0.4', () => {
         const levels = Array.from({ length: 40 }, (_, count) => read_wear(count));
 
         expect(levels.slice(0, 3)).toEqual([1, 1, 1]);
@@ -109,8 +109,8 @@ describe('a cue is as loud as it says', () => {
     });
 });
 
-describe('the sound of a new page', () => {
-    test('starts late enough to be heard whole, and catches up without a jump', () => {
+describe('Delays', () => {
+    test('starts a page with a delay and reduces it gradually to zero', () => {
         const delays = new Delays();
         delays.begin(create_moment({}), { heard: 9.95, now: 10 });
 
@@ -123,7 +123,7 @@ describe('the sound of a new page', () => {
         expect(Math.max(...steps)).toBeLessThan(FRAME * 0.005);
     });
 
-    test('says how fast it catches up, as long as it is behind', () => {
+    test('returns the rate at which the delay decreases', () => {
         const delays = new Delays();
         delays.begin(create_moment({}), { heard: 9.95, now: 10 });
 
@@ -139,14 +139,14 @@ describe('the sound of a new page', () => {
         }
     });
 
-    test('is never far behind, however slow the headphones are', () => {
+    test('limits the delay to 0.12 seconds for a high latency', () => {
         const delays = new Delays();
         delays.begin(create_moment({}), { heard: 9.4, now: 10 });
 
         expect(delays.read('clock', 10).late).toBe(LATE_MOST);
     });
 
-    test('goes on without a delay when only the step changes', () => {
+    test('a new step delays the clocks of the step and not those of the page', () => {
         const delays = new Delays();
         delays.begin(create_moment({}), { heard: 9.95, now: 10 });
         delays.begin(create_moment({ since: 0, started: 60, step: 1 }), { heard: 69.95, now: 70 });
@@ -157,7 +157,7 @@ describe('the sound of a new page', () => {
         expect(delays.read('since', 70).late).toBeCloseTo(0.09, 6);
     });
 
-    test('is on time when it is switched on in the middle of a step', () => {
+    test('has no delay when the sound starts in the middle of a step', () => {
         const delays = new Delays();
         delays.begin(create_moment({ since: 12, started: 40 }), { heard: 9.95, now: 10 });
 
@@ -166,26 +166,26 @@ describe('the sound of a new page', () => {
     });
 });
 
-describe('the time of the sound', () => {
+describe('PulseReader', () => {
     const BLOCK = 0.01;
     const LATENCY = 0.05;
 
     function read(reader: PulseReader, stamp: number, parts: Partial<FakeContext>): Pulse {
-        assert(reader !== null, 'nobody looks at the clock');
-        assert(stamp >= 0, 'the page has a time');
-        assert(parts !== null, 'the sound card has settings');
+        assert(reader !== null, 'the reader is null');
+        assert(stamp >= 0, 'the timestamp is negative');
+        assert(parts !== null, 'the settings of the audio context are null');
 
         const context = Object.assign(new FakeContext(), parts);
         const pulse = reader.read(context as unknown as AudioContext, stamp);
-        assert(pulse !== null, 'the sound card stands still');
+        assert(pulse !== null, 'the pulse is null');
 
         return pulse;
     }
 
     function read_blocks(time: number, stamp: number, reader: PulseReader): number {
-        assert(time >= 0, 'the sound has a time');
-        assert(stamp >= 0, 'the page has a time');
-        assert(reader !== null, 'nobody looks at the clock');
+        assert(time >= 0, 'the time is negative');
+        assert(stamp >= 0, 'the timestamp is negative');
+        assert(reader !== null, 'the reader is null');
 
         const { heard, now } = read(reader, stamp, { 'outputLatency': LATENCY, time });
 
@@ -195,7 +195,7 @@ describe('the time of the sound', () => {
         return now;
     }
 
-    test('runs evenly although the sound card counts in blocks', () => {
+    test('returns a smooth time for an audio clock that advances in blocks', () => {
         const reader = new PulseReader();
         const random = create_random(5);
         const [blocks, shakes]: [number[], number[]] = [[], []];
@@ -227,7 +227,7 @@ describe('the time of the sound', () => {
         expect(shaken ?? 1).toBeLessThan((raw ?? 0) * 0.6);
     });
 
-    test('waits while the sound card stands still, and not while it counts slowly', () => {
+    test('returns null for a stopped audio clock and not for blocks of 0.2 seconds', () => {
         const reader = new PulseReader();
         const context = new FakeContext();
         const states = list_frames(6).map((page) => {
@@ -247,7 +247,7 @@ describe('the time of the sound', () => {
         )).length);
     });
 
-    test('follows at once when the sound card stood still for a while', () => {
+    test('follows the audio clock immediately after a long interruption', () => {
         const reader = new PulseReader();
 
         for (const time of list_frames(3)) read_blocks(time, 1000 + time * 1000, reader);
@@ -262,7 +262,7 @@ describe('the time of the sound', () => {
         [0.02, 0, 1.98],
         [0.02, 0.3, 1.7],
         [undefined, 4, 1.4],
-    ])('is known with a latency of %p and %p', (base_latency, output_latency, wanted) => {
+    ])('applies base latency %p and output latency %p', (base_latency, output_latency, wanted) => {
         const parts = {
             'baseLatency': base_latency,
             'outputLatency': output_latency,
@@ -276,7 +276,7 @@ describe('the time of the sound', () => {
     });
 });
 
-test('a page without movement keeps its own time', () => {
+test('StillClock measures the time of the step, the page and the visit', () => {
     const clock = new StillClock();
     let [page, started, world] = ['', 0, 0];
 

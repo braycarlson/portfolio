@@ -11,9 +11,9 @@ interface Run {
 }
 
 function create_times(rate: number, total: number, skips = 0): number[] {
-    assert(rate > 0, 'a screen shows some frames');
-    assert(skips < 1, 'some frames come in time');
-    assert(total > 1, 'one time has no gap');
+    assert(rate > 0, 'the refresh rate is not positive');
+    assert(skips < 1, 'the share of skipped frames is not less than 1');
+    assert(total > 1, 'the number of times is less than 2');
 
     const chance = create_random(3);
     let time = 1000;
@@ -26,7 +26,7 @@ function create_times(rate: number, total: number, skips = 0): number[] {
 }
 
 function run(times: readonly number[]): Run {
-    assert(times.length > 1, 'one time has no gap');
+    assert(times.length > 1, 'the list has fewer than 2 times');
 
     const clock = new FrameClock(at(times, 0));
     let even = at(times, 0);
@@ -45,9 +45,9 @@ function run(times: readonly number[]): Run {
     };
 }
 
-describe('the clock evens out the time between frames', () => {
+describe('the steps of a FrameClock', () => {
     for (const rate of [60, 75, 120, 144, 165, 240]) {
-        test(`every step is as long as the screen's, at ${rate} times a second`, () => {
+        test(`each step is close to the refresh interval at ${rate} Hz`, () => {
             const { gaps, steps } = run(create_times(rate, 900).map(Math.round));
             const settled = steps.slice(60);
             const off = Math.max(...settled.map((step) => Math.abs(step * rate / 1000 - 1)));
@@ -58,7 +58,7 @@ describe('the clock evens out the time between frames', () => {
         });
     }
 
-    test('a frame that comes late moves everything by two', () => {
+    test('the step after a skipped refresh is 2 refresh intervals long', () => {
         const times = create_times(144, 900, 0.05);
         const { steps } = run(times.map(Math.round));
         const refreshes = times.slice(1).map((now, index) => (now - at(times, index)) * 0.144);
@@ -71,8 +71,8 @@ describe('the clock evens out the time between frames', () => {
     });
 });
 
-describe('the clock stays with the real time', () => {
-    test('it never strays by more than two milliseconds', () => {
+describe('the accumulated time of a FrameClock', () => {
+    test('deviates from the real time by at most 2 ms', () => {
         for (const rate of [48, 60, 144, 360]) {
             const { strays } = run(create_times(rate, 2000, 0.02).map(Math.round));
 
@@ -80,7 +80,7 @@ describe('the clock stays with the real time', () => {
         }
     });
 
-    test('it follows the page to a screen with another rate', () => {
+    test('the steps adapt to a screen with a different refresh rate', () => {
         const fast = create_times(144, 600).map(Math.round);
         const slow = create_times(75, 600).map((time) => Math.round(time + at(fast, 599)));
         const { steps, strays } = run([...fast, ...slow]);
@@ -90,7 +90,7 @@ describe('the clock stays with the real time', () => {
         expect(Math.max(...strays)).toBeLessThanOrEqual(2);
     });
 
-    test('it catches up after a long pause', () => {
+    test('a pause of several seconds is covered by one step', () => {
         const times = create_times(144, 200);
         const later = times.map((time) => time + 9000);
         const { steps, strays } = run([...times, ...later]);
@@ -99,7 +99,7 @@ describe('the clock stays with the real time', () => {
         expect(Math.max(...strays)).toBeLessThanOrEqual(2);
     });
 
-    test('a clock that only shows tenths of a second is passed on as it is', () => {
+    test('the steps equal the measured gaps for a clock with a resolution of 100 ms', () => {
         const times = create_times(144, 900).map((time) => Math.floor(time / 100) * 100);
         const { gaps, steps } = run(times);
 

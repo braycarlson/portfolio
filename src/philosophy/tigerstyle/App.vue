@@ -18,7 +18,7 @@
                 <StepNotes :key="page.id" :page="page" :step="place.step" />
 
                 <p v-if="missing === page.id" class="missing" role="alert">
-                    The picture didn’t load.
+                    The picture could not be loaded.
                     <button type="button" @click="reload">Reload the page</button>
                 </p>
 
@@ -65,6 +65,7 @@ import StoryBar from '@/philosophy/components/StoryBar.vue';
 import { use_press } from '@/philosophy/composables/use_gestures';
 import { use_scroll_container } from '@/philosophy/composables/use_scroll_container';
 import { use_title } from '@/philosophy/composables/use_title';
+import { clamp } from '@/philosophy/engine/easing';
 import { at } from '@/philosophy/engine/vector';
 import { find_next, outline } from '@/philosophy/outline';
 import { TIGERSTYLE } from '@/philosophy/stories';
@@ -179,8 +180,8 @@ async function show(): Promise<void> {
 }
 
 function speak(now: Place, before: Place): void {
-    assert(now !== before, 'nothing is new');
-    assert(now.page < PAGES.length, 'there is no such page');
+    assert(now !== before, 'the current place and the previous place are the same');
+    assert(now.page < PAGES.length, 'the page index is out of range');
 
     const { heading, text } = step_now.value;
     const words = [heading, text];
@@ -189,7 +190,7 @@ function speak(now: Place, before: Place): void {
 }
 
 function warn(error: unknown): null {
-    assert(error !== undefined, 'something went wrong without a reason');
+    assert(error !== undefined, 'the error is undefined');
     console.warn('The picture is unavailable:', error);
 
     return null;
@@ -203,7 +204,9 @@ use_title(page, TIGERSTYLE);
 useEventListener('resize', () => { night?.fit(); });
 
 useEventListener('pointermove', (event: PointerEvent) => {
-    night?.point([event.clientX / innerWidth - 0.5, 0.5 - event.clientY / innerHeight]);
+    const across = clamp(event.clientX / innerWidth - 0.5, -0.5, 0.5);
+    const along = clamp(0.5 - event.clientY / innerHeight, -0.5, 0.5);
+    night?.point([across, along]);
 });
 
 watch(place, speak);
@@ -245,6 +248,7 @@ watch(plain, (now) => { if (now) speaker.close(); });
     align-items: start;
     flex-direction: column;
     margin-top: clamp(1.5rem, 3.6vh, 2.6rem);
+    row-gap: clamp(0.85rem, 1.9vh, 1.4rem);
 }
 
 .missing {
@@ -260,7 +264,7 @@ watch(plain, (now) => { if (now) speaker.close(); });
 }
 
 .words {
-    bottom: clamp(1.75rem, 6.2vh, 4.5rem);
+    bottom: clamp(1rem, 4.3vh, 3.1rem);
     left: clamp(1.5rem, 4.6vw, 6rem);
     max-width: min(30vw, 31rem);
     pointer-events: none;
@@ -313,7 +317,7 @@ watch(plain, (now) => { if (now) speaker.close(); });
 
 @media (max-aspect-ratio: 1/1) {
     .words {
-        bottom: clamp(1.1rem, 4vh, 2.5rem);
+        bottom: clamp(0.75rem, 3vh, 1.75rem);
         max-width: none;
         right: clamp(1.5rem, 4.6vw, 6rem);
     }
@@ -327,10 +331,11 @@ watch(plain, (now) => { if (now) speaker.close(); });
 @media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
     .tabs {
         margin-top: 0.6rem;
+        row-gap: 0.5rem;
     }
 
     .words {
-        bottom: 1.1rem;
+        bottom: 0.85rem;
         max-width: max(38vw, 14rem);
     }
 }

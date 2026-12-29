@@ -11,7 +11,7 @@ export class Desk {
     public readonly hand: GainNode;
 
     constructor(context: BaseAudioContext) {
-        assert(context.sampleRate > 0, 'the sound has no speed');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
 
         const guard = context.createDynamicsCompressor();
         guard.attack.value = 0.003;
@@ -30,8 +30,8 @@ export class Desk {
     }
 
     public open_hall(walls: AudioBuffer, level: number): GainNode {
-        assert(walls.duration > 0, 'the place has no walls');
-        assert(level > 0, 'the walls are silent');
+        assert(walls.duration > 0, 'the duration of the impulse response is not positive');
+        assert(level > 0, 'the reverb level is not positive');
 
         const echo = this.context.createConvolver();
         const entrance = this.context.createGain();
@@ -44,8 +44,8 @@ export class Desk {
     }
 
     public rest(seconds: number): void {
-        assert(seconds > 0, 'the world is not cut, it is faded');
-        assert(HAND_LATER > 0, 'nobody hears the flame go out');
+        assert(seconds > 0, 'the fade time is not positive');
+        assert(HAND_LATER > 0, 'the fade delay of the hand bus is not positive');
 
         const now = this.context.currentTime;
         this.floor.gain.cancelScheduledValues(now);
@@ -54,22 +54,22 @@ export class Desk {
     }
 
     public wake(seconds: number): void {
-        assert(seconds > 0, 'the world is not switched, it is faded');
+        assert(seconds > 0, 'the fade time is not positive');
 
         const now = this.context.currentTime;
         this.floor.gain.cancelScheduledValues(now);
         this.floor.gain.setTargetAtTime(OPEN, now, seconds / SETTLES);
         this.hand.gain.cancelScheduledValues(now);
         this.hand.gain.setValueAtTime(OPEN, now);
-        assert(this.floor !== this.hand, 'the hand is part of the world');
+        assert(this.floor !== this.hand, 'the floor and the hand are the same node');
     }
 }
 
 export function cut_walls(context: BaseAudioContext, { buffer, from, long }: Clip): AudioBuffer {
-    assert(context.sampleRate > 0, 'the sound has no speed');
-    assert(buffer.duration >= from + long, 'a clip ends inside its recording');
-    assert(from >= 0, 'a clip begins inside its recording');
-    assert(long > 0, 'the place has no walls');
+    assert(context.sampleRate > 0, 'the sample rate is not positive');
+    assert(buffer.duration >= from + long, 'the clip ends after the end of its buffer');
+    assert(from >= 0, 'the start time of the clip is negative');
+    assert(long > 0, 'the duration of the clip is not positive');
 
     const { numberOfChannels: sides, sampleRate: rate } = buffer;
     const count = Math.floor(long * rate);
@@ -79,7 +79,7 @@ export function cut_walls(context: BaseAudioContext, { buffer, from, long }: Cli
     for (const [side, wall] of samples.entries()) buffer.copyFromChannel(wall, side, first);
 
     const power = samples.reduce((sum, wall) => sum + find_power(wall), 0) / sides;
-    assert(power > 0, 'the walls give nothing back');
+    assert(power > 0, 'the power of the impulse response is not positive');
 
     const loud = Math.sqrt(power);
     const walls = context.createBuffer(sides, count, rate);
@@ -93,20 +93,20 @@ export function cut_walls(context: BaseAudioContext, { buffer, from, long }: Cli
 }
 
 function find_power(samples: Float32Array): number {
-    assert(samples.length > 0, 'there is nothing to hear');
+    assert(samples.length > 0, 'the list of samples is empty');
 
     let power = 0;
 
     for (let index = 0; index < samples.length; index += 1) power += (samples[index] ?? 0) ** 2;
 
-    assert(Number.isFinite(power), 'a sample is not a number');
+    assert(Number.isFinite(power), 'the power of the samples is not finite');
 
     return power;
 }
 
 function soften(samples: Float32Array, loud: number): void {
-    assert(samples.length > 0, 'there is nothing to hear');
-    assert(loud > 0, 'the walls give nothing back');
+    assert(samples.length > 0, 'the list of samples is empty');
+    assert(loud > 0, 'the loudness of the impulse response is not positive');
 
     for (let index = 0; index < samples.length; index += 1) {
         samples[index] = (samples[index] ?? 0) / loud;

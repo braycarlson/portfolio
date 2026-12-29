@@ -90,11 +90,11 @@ function create_set(
     { gobo, shade, smokes }: Props,
     { height, width }: TargetSize,
 ): Set {
-    assert(picture.casts.length > 0, 'there is nobody to draw');
-    assert(shade.handle !== null, 'the lamp casts no shadows');
-    assert(gobo.handle !== null, 'the lamp has no fan');
-    assert(smokes.length > 0, 'the stage has no smoke');
-    assert(Math.min(height, width) > 0, 'the picture has no size');
+    assert(picture.casts.length > 0, 'the list of casts is empty');
+    assert(shade.handle !== null, 'the handle of the shadow texture is null');
+    assert(gobo.handle !== null, 'the handle of the gobo texture is null');
+    assert(smokes.length > 0, 'the list of smoke ribbons is empty');
+    assert(Math.min(height, width) > 0, 'the picture size is not positive');
 
     const { blades, cone, fan, fill, lamp, lamp_goal, shade_angle, shade_goal } = picture.look;
     const lamp_shot = { angle: shade_angle, eye: lamp, goal: shade_goal, shift: [0, 0] as const };
@@ -137,10 +137,10 @@ function find_players(
     flip: number,
     rows: number,
 ): readonly Player[] {
-    assert(casts.length > 0, 'there is nobody to draw');
-    assert(Math.abs(flip) === 1, 'a picture is upright or mirrored');
-    assert(rows >= 0, 'the rows are counted from zero');
-    assert(view.lens[1] > 0, 'the view has no height');
+    assert(casts.length > 0, 'the list of casts is empty');
+    assert(Math.abs(flip) === 1, 'the flip factor is not 1 or -1');
+    assert(rows >= 0, 'the number of pixel rows is negative');
+    assert(view.lens[1] > 0, 'the view height is not positive');
 
     const planes = read_planes(view, flip);
 
@@ -154,8 +154,8 @@ function find_players(
 }
 
 function is_floor_seen(view: View, look: Look): boolean {
-    assert(look.floor >= 0, 'the floor is never darker than black');
-    assert(view.lens[1] > 0, 'the view has no height');
+    assert(look.floor >= 0, 'the strength of the floor reflection is negative');
+    assert(view.lens[1] > 0, 'the view height is not positive');
 
     const { ahead, lens, up } = view;
 
@@ -163,10 +163,10 @@ function is_floor_seen(view: View, look: Look): boolean {
 }
 
 function read_glow({ halo, place, size }: Glow, view: View): readonly number[] {
-    assert(is_vector(place), 'a glow is somewhere');
-    assert(size > 0, 'a glow has a size');
-    assert(halo >= 0, 'a halo is never negative');
-    assert(view.lens[1] > 0, 'the view has no height');
+    assert(is_vector(place), 'the position of the glow is not a valid vector');
+    assert(size > 0, 'the size of the glow is not positive');
+    assert(halo >= 0, 'the strength of the halo is negative');
+    assert(view.lens[1] > 0, 'the view height is not positive');
 
     const { ahead, eye, lens, right, up } = view;
     const path = subtract(place, eye);
@@ -191,9 +191,9 @@ export class Stage {
     private targets: Targets | null = null;
 
     constructor(gpu: Gpu, programs: Programs, handheld = false) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(programs.paint.slots.length > 0, 'the paint program is missing');
-        assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(programs.paint.slots.length > 0, 'the paint program has no uniforms');
+        assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
         const { gl } = gpu;
         const drawn = { format: gl.RGBA16F, kind: gl.TEXTURE_3D };
@@ -218,10 +218,10 @@ export class Stage {
     }
 
     public advance({ passed, smokes, time }: Picture, stir: Stir): void {
-        assert(passed >= 0, 'time ran backwards');
-        assert(smokes.length <= this.smokes.length, 'there is too much smoke');
-        assert(Number.isFinite(time), 'the time is not a number');
-        assert(stir.strength >= 0, 'a stir is never negative');
+        assert(passed >= 0, 'the elapsed time is negative');
+        assert(smokes.length <= this.smokes.length, 'the picture has too many smoke sources');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(stir.strength >= 0, 'the strength of the stir is negative');
 
         if (passed === 0) return;
 
@@ -242,8 +242,8 @@ export class Stage {
     }
 
     public draw(picture: Picture, fade: number): void {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(fade >= 0, 'the picture is darker than black');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(fade >= 0, 'the fade is negative');
 
         const targets = this.read_targets();
         const props = { gobo: this.gobo.image, shade: this.shade.image, smokes: this.smokes };
@@ -315,7 +315,7 @@ export class Stage {
     }
 
     private create_targets({ height, width }: TargetSize): Targets {
-        assert(Math.min(height, width) > 0, 'there is nothing to draw into');
+        assert(Math.min(height, width) > 0, 'the target size is not positive');
 
         const half = { height: Math.ceil(height / 2), width: Math.ceil(width / 2) };
         const share = Math.min(HAZE_SHARE, Math.sqrt(HAZE_PIXELS / (width * height)));
@@ -339,9 +339,9 @@ export class Stage {
     }
 
     private draw_bodies(set: Set, target: Target | TargetDeep, flip: number): void {
-        assert(set.view.lens[1] > 0, 'the view has no height');
-        assert(target.width > 0, 'there is nothing to draw into');
-        assert(Math.abs(flip) === 1, 'a picture is upright or mirrored');
+        assert(set.view.lens[1] > 0, 'the view height is not positive');
+        assert(target.width > 0, 'the target width is not positive');
+        assert(Math.abs(flip) === 1, 'the flip factor is not 1 or -1');
 
         const { gl } = this.gpu;
         const players = flip > 0 ? set.players : set.mirrored;
@@ -360,7 +360,7 @@ export class Stage {
     }
 
     private draw_gobo({ gobo }: Set): void {
-        assert('u_fan' in gobo, 'the lamp has no fan');
+        assert('u_fan' in gobo, 'the uniform u_fan is missing');
 
         const { gl } = this.gpu;
         gl.disable(gl.BLEND);
@@ -371,9 +371,9 @@ export class Stage {
     }
 
     private draw_grade({ picture }: Set, { glow, light, soft }: Targets): void {
-        assert(picture.look.glow >= 0, 'the glow is never negative');
-        assert(light.width > 0, 'there is no light to grade');
-        assert(soft.width === glow.width, 'the glow is blurred at one size');
+        assert(picture.look.glow >= 0, 'the strength of the glow is negative');
+        assert(light.width > 0, 'the width of the light target is not positive');
+        assert(soft.width === glow.width, 'the widths of the soft and glow targets differ');
 
         this.gpu.draw_over(soft);
         this.gpu.use(this.programs.shrink, { u_picture: light.image });
@@ -394,10 +394,10 @@ export class Stage {
     }
 
     private draw_haze({ lit, picture, view }: Set, { calm, haze }: Targets): void {
-        assert('u_lamp' in lit, 'the haze has no lamp');
-        assert(picture.look.floor >= 0, 'the floor is never darker than black');
-        assert(view.lens[1] > 0, 'the view has no height');
-        assert(calm.width === haze.width, 'the two haze targets differ');
+        assert('u_lamp' in lit, 'the uniform u_lamp is missing');
+        assert(picture.look.floor >= 0, 'the strength of the floor reflection is negative');
+        assert(view.lens[1] > 0, 'the view height is not positive');
+        assert(calm.width === haze.width, 'the widths of the calm and haze targets differ');
 
         const { gl } = this.gpu;
         gl.disable(gl.BLEND);
@@ -421,9 +421,9 @@ export class Stage {
     }
 
     private draw_light(set: Set, targets: Targets): void {
-        assert(set.picture.glows.length <= GLOWS_MAX, 'there are too many glows');
-        assert(set.view.lens[1] > 0, 'the view has no height');
-        assert(targets.light.width > 0, 'there is nothing to light');
+        assert(set.picture.glows.length <= GLOWS_MAX, 'the picture has too many glows');
+        assert(set.view.lens[1] > 0, 'the view height is not positive');
+        assert(targets.light.width > 0, 'the width of the light target is not positive');
 
         const { mirrors, picture, smokes, view } = set;
         const { look } = picture;
@@ -454,17 +454,17 @@ export class Stage {
     }
 
     private draw_picture(set: Set, targets: Targets): void {
-        assert(set.picture.casts.length > 0, 'there is nobody to draw');
-        assert(targets.deep.width > 0, 'there is nothing to draw into');
+        assert(set.picture.casts.length > 0, 'the list of casts is empty');
+        assert(targets.deep.width > 0, 'the width of the deep target is not positive');
 
         this.draw_players(set, targets.deep, 1);
         this.gpu.resolve(targets.deep, targets.picture);
     }
 
     private draw_players(set: Set, target: TargetDeep, flip: number): void {
-        assert(set.view.lens[1] > 0, 'the view has no height');
-        assert(target.width > 0, 'there is nothing to draw into');
-        assert(Math.abs(flip) === 1, 'a picture is upright or mirrored');
+        assert(set.view.lens[1] > 0, 'the view height is not positive');
+        assert(target.width > 0, 'the target width is not positive');
+        assert(Math.abs(flip) === 1, 'the flip factor is not 1 or -1');
 
         const { gl } = this.gpu;
         const { picture, view } = set;
@@ -499,8 +499,8 @@ export class Stage {
     }
 
     private draw_shade(set: Set): void {
-        assert(set.lamp_view.lens[1] > 0, 'the lamp sees nothing');
-        assert(this.shade.image.handle !== null, 'the lamp casts no shadows');
+        assert(set.lamp_view.lens[1] > 0, 'the view height of the lamp is not positive');
+        assert(this.shade.image.handle !== null, 'the handle of the shadow texture is null');
 
         const { gl } = this.gpu;
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.shade.buffer);
@@ -516,8 +516,8 @@ export class Stage {
     }
 
     private draw_smoke(set: Set, { smoke }: Targets): void {
-        assert(set.smokes.length > 0, 'there is no smoke to draw');
-        assert(smoke.depth !== null, 'the smoke is never behind anybody');
+        assert(set.smokes.length > 0, 'the list of smoke ribbons is empty');
+        assert(smoke.depth !== null, 'the smoke target has no depth buffer');
 
         const { gl } = this.gpu;
         const { eye, matrix } = set.view;
@@ -533,8 +533,8 @@ export class Stage {
     }
 
     private draw_under(set: Set, { under, under_deep }: Targets): void {
-        assert(set.picture.casts.length > 0, 'there is nobody to draw');
-        assert(under.width === under_deep.width, 'the two reflections differ');
+        assert(set.picture.casts.length > 0, 'the list of casts is empty');
+        assert(under.width === under_deep.width, 'the widths of the reflection targets differ');
 
         this.draw_players(set, under_deep, -1);
         this.gpu.resolve(under_deep, under);
@@ -542,7 +542,7 @@ export class Stage {
     }
 
     private drop_targets(targets: Targets): void {
-        assert(targets.picture.width > 0, 'there are no targets to drop');
+        assert(targets.picture.width > 0, 'the width of the picture target is not positive');
 
         const { calm, deep, glow, haze, light, picture, smoke, soft, under, under_deep } = targets;
 

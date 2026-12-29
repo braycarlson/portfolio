@@ -36,12 +36,12 @@ export function add_bubble(
     { gain, radius, rise, start }: Bubble,
     wraps = false,
 ): void {
-    assert(target.length > 0, 'there is nothing to mix into');
-    assert(gain > 0, 'a bubble can be heard');
-    assert(radius > 0, 'a bubble has a size');
-    assert(rise >= 0, 'a bubble rises');
-    assert(start >= 0, 'nothing sounds before the start');
-    assert(typeof wraps === 'boolean', 'a loop goes on at its start or it is no loop');
+    assert(target.length > 0, 'the target buffer is empty');
+    assert(gain > 0, 'the gain is not positive');
+    assert(radius > 0, 'the radius is not positive');
+    assert(rise >= 0, 'the rise is negative');
+    assert(start >= 0, 'the start time is negative');
+    assert(typeof wraps === 'boolean', 'the wraps flag is not a boolean');
 
     const drag = DRAG_WAVES / radius + DRAG_HEAT * radius ** -1.5;
     const hertz = HERTZ_METRES / radius;
@@ -66,12 +66,12 @@ export function add_bubble(
 }
 
 export function add_bubbles(target: Float32Array, random: Random, bubbling: Bubbling): void {
-    assert(target.length > 0, 'there is nothing to mix into');
-    assert(typeof random === 'function', 'bubbles need a source of chance');
-    assert(bubbling.per_second * bubbling.seconds >= 1, 'there is not even one bubble');
+    assert(target.length > 0, 'the target buffer is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(bubbling.per_second * bubbling.seconds >= 1, 'the number of bubbles is less than 1');
 
     const { fade, gain, per_second, radii, rises, seconds, start = 0, wraps } = bubbling;
-    assert(Math.min(...radii, ...rises) > 0, 'a bubble has a size and rises');
+    assert(Math.min(...radii, ...rises) > 0, 'a radius or a rise is not positive');
 
     const [small, large] = radii.map(Math.log) as [number, number];
 

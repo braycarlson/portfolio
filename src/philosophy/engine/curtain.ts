@@ -25,11 +25,11 @@ interface Fade {
 }
 
 function fade_element(canvas: HTMLCanvasElement, { easing, goal, seconds }: Fade): Animation {
-    assert(canvas !== null, 'there is no picture to fade');
-    assert(easing.length > 0, 'the fade has no pace');
-    assert(goal >= 0, 'the picture can not be darker than dark');
-    assert(goal <= 1, 'the picture can not be more than fully shown');
-    assert(seconds >= 0, 'a fade does not run backwards');
+    assert(canvas !== null, 'the canvas is null');
+    assert(easing.length > 0, 'the easing of the fade is empty');
+    assert(goal >= 0, 'the target opacity is negative');
+    assert(goal <= 1, 'the target opacity is greater than 1');
+    assert(seconds >= 0, 'the fade time is negative');
 
     const opacity = Number(getComputedStyle(canvas).opacity);
     const duration = 1000 * seconds * Math.abs(goal - opacity);
@@ -45,14 +45,14 @@ export class ElementCurtain implements Curtain {
     public readonly light = 1;
 
     constructor(canvas: HTMLCanvasElement) {
-        assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(canvas.isConnected, 'the canvas is not in the document');
 
         this.canvas = canvas;
         this.fade = fade_element(canvas, { easing: 'linear', goal: 0, seconds: 0 });
     }
 
     private move(fade: Fade): void {
-        assert(fade.easing.length > 0, 'a fade runs evenly or it does not');
+        assert(fade.easing.length > 0, 'the easing of the fade is empty');
 
         const { canvas, fade: before } = this;
         this.fade = fade_element(canvas, fade);
@@ -80,7 +80,7 @@ export class ElementCurtain implements Curtain {
     }
 
     public prepare(): void {
-        assert(this.settled, 'the picture before this one is still seen');
+        assert(this.settled, 'the previous fade has not ended');
     }
 }
 
@@ -93,14 +93,14 @@ export class PictureCurtain implements Curtain {
     private shown = 0;
 
     constructor(canvas: HTMLCanvasElement) {
-        assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(canvas.isConnected, 'the canvas is not in the document');
 
         this.canvas = canvas;
         this.cover = fade_element(canvas, { easing: 'linear', goal: 0, seconds: 0 });
     }
 
     private hide(hidden: boolean): void {
-        assert(typeof hidden === 'boolean', 'the canvas is hidden or it is not');
+        assert(typeof hidden === 'boolean', 'the hidden flag is not a boolean');
 
         if (this.hidden === hidden) return;
 
@@ -119,8 +119,8 @@ export class PictureCurtain implements Curtain {
     }
 
     public advance(seconds: number): boolean {
-        assert(seconds >= 0, 'time ran backwards');
-        assert(this.seconds > 0, 'a fade takes time');
+        assert(seconds >= 0, 'the number of seconds is negative');
+        assert(this.seconds > 0, 'the fade time is not positive');
 
         if (this.settled) return false;
 
@@ -132,7 +132,7 @@ export class PictureCurtain implements Curtain {
     }
 
     public close(sudden: boolean): void {
-        assert(typeof sudden === 'boolean', 'the picture fades or it is gone at once');
+        assert(typeof sudden === 'boolean', 'the sudden flag is not a boolean');
 
         this.goal = 0;
         this.seconds = DOWN_SECONDS;
@@ -141,11 +141,11 @@ export class PictureCurtain implements Curtain {
     }
 
     public dawn(): void {
-        assert(this.shown === 0, 'only a dark picture waits for its programs');
+        assert(this.shown === 0, 'the picture is already visible');
     }
 
     public open(sudden: boolean): void {
-        assert(typeof sudden === 'boolean', 'the picture fades or it is there at once');
+        assert(typeof sudden === 'boolean', 'the sudden flag is not a boolean');
 
         this.goal = 1;
         this.seconds = sudden ? SUDDEN_SECONDS : UP_SECONDS;
@@ -153,7 +153,7 @@ export class PictureCurtain implements Curtain {
     }
 
     public prepare(sudden: boolean): void {
-        assert(this.settled, 'the picture before this one is still seen');
+        assert(this.settled, 'the previous fade has not ended');
 
         if (sudden) this.hide(true);
 

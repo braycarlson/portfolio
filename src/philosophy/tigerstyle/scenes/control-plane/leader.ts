@@ -89,8 +89,8 @@ const WAVE_READY: Wave = Object.freeze({
 });
 
 export function mix_curl(from: Curl, to: Curl, share: number): Curl {
-    assert(from.length === to.length, 'both fingers have as many joints');
-    assert(Number.isFinite(share), 'a mix needs a share');
+    assert(from.length === to.length, 'the numbers of finger joints differ');
+    assert(Number.isFinite(share), 'the share is not finite');
 
     return [
         mix(from[0], to[0], share),
@@ -101,10 +101,10 @@ export function mix_curl(from: Curl, to: Curl, share: number): Curl {
 }
 
 export function read_sheet(share: number, shown = 1): Sheet {
-    assert(share >= 0, 'the page is up or down');
-    assert(share <= 1.01, 'the page is up or down');
-    assert(shown >= 0, 'the page is out or behind the coat');
-    assert(shown <= 1, 'the page is out or behind the coat');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1.01, 'the share is greater than 1.01');
+    assert(shown >= 0, 'the visible share of the sheet is negative');
+    assert(shown <= 1, 'the visible share of the sheet is greater than 1');
 
     const place = mix_vector(SHEET_LOW.place, SHEET_HIGH.place, share);
     const turned = blend(SHEET_LOW.turned, SHEET_HIGH.turned, Math.min(1, share));
@@ -116,9 +116,9 @@ export function read_sheet(share: number, shown = 1): Sheet {
 }
 
 export function read_swing(score: Score, shoulder: Vector, goals: readonly Vector[]): Swing {
-    assert(score.strikes.length === 2, 'a leader has two hands');
-    assert(shoulder.length === 3, 'a shoulder is somewhere');
-    assert(goals.length > 0, 'there is nobody to lead');
+    assert(score.strikes.length === 2, 'the score does not have strikes for 2 hands');
+    assert(shoulder.length === 3, 'the shoulder position does not have 3 coordinates');
+    assert(goals.length > 0, 'the list of goals is empty');
 
     const { checking, high, rest, struck } = score;
     const { player, strength } = at(score.strikes, 0);
@@ -135,9 +135,9 @@ export function read_swing(score: Score, shoulder: Vector, goals: readonly Vecto
 }
 
 export function read_wave(score: Score, shoulder: Vector, goals: readonly Vector[]): Wave {
-    assert(score.strikes.length === 2, 'a leader has two hands');
-    assert(shoulder.length === 3, 'a shoulder is somewhere');
-    assert(goals.length > 0, 'there is nobody to lead');
+    assert(score.strikes.length === 2, 'the score does not have strikes for 2 hands');
+    assert(shoulder.length === 3, 'the shoulder position does not have 3 coordinates');
+    assert(goals.length > 0, 'the list of goals is empty');
 
     const { player, strength } = at(score.strikes, 1);
     const way = normalize(subtract(at(goals, player), shoulder));
@@ -154,9 +154,9 @@ export function read_wave(score: Score, shoulder: Vector, goals: readonly Vector
 }
 
 function mix_swing(from: Swing, to: Swing, share: number): Swing {
-    assert(from.place.length === 3, 'a hand is somewhere');
-    assert(to.place.length === 3, 'a hand is somewhere');
-    assert(share >= 0, 'a share is never negative');
+    assert(from.place.length === 3, 'the start position does not have 3 coordinates');
+    assert(to.place.length === 3, 'the end position does not have 3 coordinates');
+    assert(share >= 0, 'the share is negative');
 
     return {
         inward: mix_vector(from.inward, to.inward, share),
@@ -166,9 +166,9 @@ function mix_swing(from: Swing, to: Swing, share: number): Swing {
 }
 
 function read_tick({ along, sheet, staff }: Score): Swing {
-    assert(along >= 0, 'a line is read forwards');
-    assert(sheet >= 0, 'the page is up or down');
-    assert(staff >= 0, 'the lines are counted from zero');
+    assert(along >= 0, 'the position along the staff is negative');
+    assert(sheet >= 0, 'the lift of the sheet is negative');
+    assert(staff >= 0, 'the staff index is negative');
 
     const { place, turned } = read_sheet(Math.min(1, sheet));
     const { staffs, tick } = layout.page;

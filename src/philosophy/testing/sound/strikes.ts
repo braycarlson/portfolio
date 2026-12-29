@@ -78,11 +78,11 @@ export function strike(
     level = 1,
     note: number | null = null,
 ): Strike {
-    assert(name.length > 0, 'a sound has a name');
-    assert(Math.abs(pan) <= 1, 'the sound comes from outside of the picture');
-    assert(level > 0, 'nobody hears a silent sound');
-    assert(level <= 1, 'the sound is too loud');
-    assert(note === null || note >= 0, 'the notes are counted from zero');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+    assert(level > 0, 'the level is not positive');
+    assert(level <= 1, 'the level is greater than 1');
+    assert(note === null || note >= 0, 'the note index is negative');
 
     return { level, name, note, pan };
 }

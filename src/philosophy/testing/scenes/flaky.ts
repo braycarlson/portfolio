@@ -43,13 +43,13 @@ export const SCENE = direct({
 });
 
 function wonder(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return brave(now, undefined, at(GESTURES, now.step));
 }
 
 function change(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const turn = TURNS.filter((start) => start <= clock % TURNS_SECONDS).length;
@@ -63,7 +63,7 @@ function change(now: Now): Part[] {
 }
 
 function ignore(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const x = at(BURROWS, FLAKY);
@@ -78,7 +78,7 @@ function ignore(now: Now): Part[] {
 }
 
 function light_row(color: Color): Light[] {
-    assert(color !== 'grey', 'this lantern always gives some light');
+    assert(color !== 'grey', 'the color of the lantern is grey, not red or warm');
 
     return BURROWS.map((_, index) => ({ color: index === FLAKY ? color : 'warm', share: 1 }));
 }

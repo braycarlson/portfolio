@@ -85,31 +85,31 @@ interface Seen {
 }
 
 function list_beats({ beats }: Tune, steps: number): readonly number[] {
-    assert(beats > 0, 'the music lasts');
-    assert(steps > 0, 'a beat is looked at more than once');
+    assert(beats > 0, 'the number of beats is not positive');
+    assert(steps > 0, 'the number of steps per beat is not positive');
 
     return Array.from({ length: beats * steps }, (_, index) => index / steps);
 }
 
 function play(tune: Tune, beat: number, tread = 1): void {
-    assert(tune.beats > 0, 'the music lasts');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(tread >= 0, 'a foot stands on the floor or on the pedal');
+    assert(tune.beats > 0, 'the number of beats is not positive');
+    assert(beat >= 0, 'the beat is negative');
+    assert(tread >= 0, 'the tread is negative');
 
     const music = { beat, energy: 1, grown: 1, light: 1, time: beat / 2 };
     player.play(music, { hands: 1, look: 0, raised: 0, tread, tune });
 }
 
 function read_board(cast: Cast, place: Vector): Vector {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(place.length === 3, 'a place is somewhere');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(place.length === 3, 'the position does not have 3 coordinates');
 
     return find_within(cast, read_fixed(cast, 'pedal_hats', add(HINGE, rotate(RISE, place))));
 }
 
 function read_drum(name: keyof typeof KIT, place: Vector): Seen {
-    assert(name.length > 0, 'a drum has a name');
-    assert(place.length === 3, 'a place is somewhere');
+    assert(name.length > 0, 'the drum name is empty');
+    assert(place.length === 3, 'the position does not have 3 coordinates');
 
     const { axis, size, top } = KIT[name];
     const up: Vector = [at(axis, 0), at(axis, 1), at(axis, 2)];
@@ -120,38 +120,38 @@ function read_drum(name: keyof typeof KIT, place: Vector): Seen {
 }
 
 function read_hits(tune: Tune, side: Side): readonly Hit[] {
-    assert(tune.beats > 0, 'the music lasts');
-    assert(side.length > 0, 'a hand is left or right');
+    assert(tune.beats > 0, 'the number of beats is not positive');
+    assert(side.length > 0, 'the side is empty');
 
     return side === 'Left' ? tune.left : tune.right;
 }
 
 function find_drummer({ casts }: Picture): Cast {
-    assert(casts.length > 0, 'nobody is on stage');
+    assert(casts.length > 0, 'the list of casts is empty');
 
     const cast = casts.find(({ layout: { bones } }) => bones.includes('stick_Left'));
-    assert(cast !== undefined, 'the drummer is on stage');
+    assert(cast !== undefined, 'the cast of the drummer is missing');
 
     return cast;
 }
 
 function find_stand_room(picture: Picture): number {
-    assert(picture.casts.length > 0, 'nobody is on stage');
+    assert(picture.casts.length > 0, 'the list of casts is empty');
 
     const cast = find_drummer(picture);
     const places = read_places(cast, skin);
     const leg = pick_solid(skin, places, (lead) => SHOE_LEG.includes(lead));
     const stand = pick_solid(skin, places, (lead) => lead === 'stem_hats');
     const room = find_room(leg, stand, 0.5);
-    assert(room >= 0, 'two things are never closer than touching');
+    assert(room >= 0, 'the distance between the solids is negative');
 
     return room;
 }
 
 function read_gap(cast: Cast, side: Side, name: Pad): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(side.length > 0, 'a hand is left or right');
-    assert(name.length > 0, 'a drum has a name');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(side.length > 0, 'the side is empty');
+    assert(name.length > 0, 'the drum name is empty');
 
     const home = KIT[name].top;
     const top: Vector = [at(home, 0), at(home, 1), at(home, 2)];
@@ -167,12 +167,12 @@ function read_gap(cast: Cast, side: Side, name: Pad): number {
 }
 
 function read_near(cast: Cast, name: string): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(name.length > 0, 'a drum has a name');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(name.length > 0, 'the drum name is empty');
 
     if (name === 'hat') {
         const high = read_board(cast, [0, 0, layout.pedal.long])[1];
-        assert(high > 0, 'a pedal stays above the floor');
+        assert(high > 0, 'the height of the pedal is not positive');
 
         return high - BOARD_DOWN;
     }
@@ -183,27 +183,27 @@ function read_near(cast: Cast, name: string): number {
 }
 
 function read_pad({ name }: Heard): string {
-    assert(String(name).length > 0, 'a drum has a name');
+    assert(String(name).length > 0, 'the drum name is empty');
 
     return name === 'flat' ? 'ride' : String(name);
 }
 
 function read_sole(cast: Cast, side: Side): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(side.length > 0, 'a foot is left or right');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(side.length > 0, 'the side is empty');
 
     const [ankle, toes] = [`${side}Foot`, `${side}ToeBase`].map((name) => (
         find_within(cast, read_joint(cast, '', name))
     ));
-    assert(ankle !== undefined, 'a foot has an ankle');
-    assert(toes !== undefined, 'a foot has toes');
+    assert(ankle !== undefined, 'the position of the ankle is missing');
+    assert(toes !== undefined, 'the position of the toes is missing');
 
     return toes[1] - ankle[1] + PEDAL_DEEP;
 }
 
 function read_stick(side: Side, cast = player.cast): Rod {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(side.length > 0, 'a hand is left or right');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(side.length > 0, 'the side is empty');
 
     const name = `stick_${side}`;
 
@@ -211,8 +211,8 @@ function read_stick(side: Side, cast = player.cast): Rod {
 }
 
 function read_turn(one: Rod, other: Rod): number {
-    assert(distance(...one) > 0, 'a stick has a length');
-    assert(distance(...other) > 0, 'a stick has a length');
+    assert(distance(...one) > 0, 'the length of the first stick is not positive');
+    assert(distance(...other) > 0, 'the length of the second stick is not positive');
 
     const [along, across] = [subtract(one[1], one[0]), subtract(other[1], other[0])];
     const gap = subtract(other[0], one[0]);
@@ -224,10 +224,10 @@ function read_turn(one: Rod, other: Rod): number {
     return crossed ? Math.sign(dot(gap, apart)) : 0;
 }
 
-describe.each(SONGS)('while he plays the %s', (_, song) => {
+describe.each(SONGS)('the drummer during the tune %s', (_, song) => {
     const tune = at(TUNES, song);
 
-    test.each(SIDES)('the %s arm bends only the way an arm can', (side) => {
+    test.each(SIDES)('the angles of the %s arm are within their limits', (side) => {
         const strains = list_beats(tune, 24).flatMap((beat) => {
             play(tune, beat);
 
@@ -237,7 +237,7 @@ describe.each(SONGS)('while he plays the %s', (_, song) => {
         expect(strains).toEqual([]);
     });
 
-    test.each(SIDES)('the %s fingers stay closed around the stick', (side) => {
+    test.each(SIDES)('the fingers of the %s hand are closed around the stick', (side) => {
         for (const beat of list_beats(tune, 8)) {
             play(tune, beat);
             const stick = read_stick(side);
@@ -256,14 +256,14 @@ describe.each(SONGS)('while he plays the %s', (_, song) => {
 
                 return subtract(off, scale(along, dot(off, along)));
             });
-            assert(thumb !== undefined, 'a hand has a thumb');
-            assert(index !== undefined, 'a hand has an index finger');
+            assert(thumb !== undefined, 'the position of the thumb is missing');
+            assert(index !== undefined, 'the position of the index finger is missing');
 
             expect(dot(thumb, index)).toBeLessThan(0);
         }
     });
 
-    test('no stick goes through a drum or a cymbal', () => {
+    test('no stick passes through a drum or a cymbal', () => {
         const before = new Map<string, number>();
 
         for (const beat of list_beats(tune, 48)) {
@@ -293,7 +293,7 @@ describe.each(SONGS)('while he plays the %s', (_, song) => {
         }
     }, LONG);
 
-    test('the sticks never pass through each other', () => {
+    test('the sticks do not pass through each other', () => {
         let before = 0;
 
         for (const beat of list_beats(tune, 60)) {
@@ -305,12 +305,12 @@ describe.each(SONGS)('while he plays the %s', (_, song) => {
     }, LONG);
 });
 
-describe.each([['fetch', 1], ['play', 2]] as const)('every hit of the %s', (_, song) => {
+describe.each([['fetch', 1], ['play', 2]] as const)('the hits of the tune %s', (_, song) => {
     const tune = at(TUNES, song);
 
-    test.each(SIDES)('comes down on its drum on the beat with the %s hand', (side) => {
+    test.each(SIDES)('the %s hand hits the drum from above on the beat', (side) => {
         for (const { beat, place } of read_hits(tune, side)) {
-            assert(place !== 'click', 'nobody counts while the music plays');
+            assert(place !== 'click', 'the hit is not on a drum');
             play(tune, (beat + tune.beats - 0.12) % tune.beats);
             const above = read_drum(place, read_stick(side)[1]).high;
             play(tune, beat);
@@ -329,8 +329,8 @@ describe.each([['fetch', 1], ['play', 2]] as const)('every hit of the %s', (_, s
     });
 });
 
-describe('the count before the song', () => {
-    test('the sticks touch on every beat', () => {
+describe('the count-in before the song', () => {
+    test('the sticks touch on each beat', () => {
         for (const { beat } of CLICKS.right) {
             play(CLICKS, beat);
             const gap = find_rod_gap(read_stick('Left'), read_stick('Right'));
@@ -339,7 +339,7 @@ describe('the count before the song', () => {
         }
     });
 
-    test('the sticks part between two beats', () => {
+    test('the sticks are apart between two beats', () => {
         for (const { beat } of CLICKS.right.slice(1)) {
             play(CLICKS, beat - 0.5);
 
@@ -348,14 +348,14 @@ describe('the count before the song', () => {
     });
 });
 
-describe.each([[0, 16], [1, 14], [2, 9]])('on step %d of his page', (step, seconds) => {
-    test('neither arm is ever strained', async () => {
+describe.each([[0, 16], [1, 14], [2, 9]])('the drummer on step %d', (step, seconds) => {
+    test('the angles of both arms are within their limits', async () => {
         const scene = await load_scene('static-memory-allocation', library);
         const strains: string[] = [];
 
         play_run(scene, { frame: 1 / 30, seconds, started: 0, step }, ({ casts }) => {
             const cast = casts.find(({ layout: { bones } }) => bones.includes('stick_Left'));
-            assert(cast !== undefined, 'the drummer is on stage');
+            assert(cast !== undefined, 'the cast of the drummer is missing');
 
             for (const side of SIDES) strains.push(...list_strains(read_bends(cast, '', side)));
         });
@@ -372,7 +372,7 @@ describe.each([
     ['static-memory-allocation', 1, count],
     ['static-memory-allocation', 2, count],
 ] as const)('the drums on %s, step %d', (page, step, notes) => {
-    test('are hit when they are heard and at no other time', async () => {
+    test('each audible hit is visible and each visible hit is audible', async () => {
         const show = { frame: FRAME, notes, page, step, voices: ['drums'] };
         const wrong: string[] = [];
         const before = new Map<string, readonly number[]>();
@@ -417,7 +417,7 @@ describe.each([
     }, LONG);
 });
 
-describe('the kit', () => {
+describe('the drum kit', () => {
     const parts = [
         'crash',
         'floor',
@@ -431,7 +431,7 @@ describe('the kit', () => {
         'stool',
     ] as const;
 
-    test('nothing cuts into anything else', () => {
+    test('the parts are more than 0.1 apart', () => {
         play(at(TUNES, 2), 0.5);
         const places = read_places(player.cast, skin);
         const tom = pick_solid(skin, places, (lead, place) => (
@@ -464,7 +464,7 @@ describe('the pedal of the hi-hat', () => {
     const { long, wide } = layout.pedal;
     const tune = at(TUNES, 2);
 
-    test('carries his shoe and never lets it through', () => {
+    test('the sole of the shoe rests on the pedal and does not pass through it', () => {
         for (const beat of list_beats(tune, 8)) {
             play(tune, beat);
 
@@ -485,7 +485,7 @@ describe('the pedal of the hi-hat', () => {
         }
     });
 
-    test('is stepped on from above and never through its edge', () => {
+    test('the foot reaches the pedal from above without crossing its edge', () => {
         const lifts: number[] = [];
         let crossed = 0;
 
@@ -522,7 +522,7 @@ describe('the pedal of the hi-hat', () => {
         expect(Math.max(...lifts)).toBeWithin(0.3, 0.9);
     });
 
-    test('is stepped on with the knee around the snare', () => {
+    test('the leg does not touch the snare while the foot moves to the pedal', () => {
         for (let tread = 0; tread <= 1; tread += 0.025) {
             play(tune, 0.5, tread);
             const places = read_places(player.cast, skin);
@@ -533,7 +533,7 @@ describe('the pedal of the hi-hat', () => {
         }
     });
 
-    test('is up and the cymbals are apart while his foot is on the floor', () => {
+    test('is up and the cymbals are open while the foot is on the floor', () => {
         const [x, y, z] = [0, 1, 2].map((axis) => at(KIT.hats.top, axis));
 
         for (const beat of list_beats(tune, 4)) {
@@ -548,7 +548,7 @@ describe('the pedal of the hi-hat', () => {
         }
     });
 
-    test('is down while the two cymbals touch and up while they are apart', () => {
+    test('the rise of the pedal is proportional to the gap between the cymbals', () => {
         const [x, y, z] = [0, 1, 2].map((axis) => at(KIT.hats.top, axis));
         const seen = list_beats(tune, 16).map((beat) => {
             play(tune, beat);
@@ -572,7 +572,7 @@ describe('the pedal of the hi-hat', () => {
         }
     });
 
-    test('leaves his leg clear of the stand and of the snare', () => {
+    test('the leg does not touch the stand or the snare', () => {
         for (const beat of [0.5, 1]) {
             play(tune, beat);
             const places = read_places(player.cast, skin);
@@ -588,7 +588,7 @@ describe('the pedal of the hi-hat', () => {
         }
     });
 
-    test('is stepped on after the stand has arrived', async () => {
+    test('the foot is on the floor until the stand has arrived', async () => {
         const scene = await load_scene('static-memory-allocation', library);
         const soles: number[] = [];
         const steps: number[] = [];
@@ -610,7 +610,7 @@ describe('the pedal of the hi-hat', () => {
     }, LONG);
 });
 
-test('the stand of the hi-hat rides in and out without running into his leg', async () => {
+test('the stand of the hi-hat moves in and out without touching the leg', async () => {
     const scene = await load_scene('static-memory-allocation', library);
     const rooms: number[] = [];
     let started = 0;
@@ -631,7 +631,7 @@ test('the stand of the hi-hat rides in and out without running into his leg', as
     expect(Math.min(...rooms)).toBeWithin(TOUCHES, 0.3);
 }, LONG);
 
-test('his foot is back on the floor before the stand of the hi-hat is gone', async () => {
+test('the foot is on the floor when the stand of the hi-hat has moved away', async () => {
     const scene = await load_scene('static-memory-allocation', library);
     const soles: number[] = [];
     let started = 0;
@@ -651,7 +651,7 @@ test('his foot is back on the floor before the stand of the hi-hat is gone', asy
     expect(Math.max(...soles)).toBeWithin(0.92, 0.94);
 }, LONG);
 
-test('the drum with the title stays where it is when the page goes back', async () => {
+test('the kick drum with the title does not move when the page returns to step 0', async () => {
     const scene = await load_scene('static-memory-allocation', library);
     const home: Vector = [0, 3, 3];
     const moved: number[] = [];
@@ -670,10 +670,10 @@ test('the drum with the title stays where it is when the page goes back', async 
     expect(Math.max(...moved)).toBeLessThan(APART);
 }, LONG);
 
-describe('a stroke', () => {
+describe('read_stroke', () => {
     const hit = { beat: 0, hard: 1, place: 'snare' } as const;
 
-    test('starts and ends on the drum', () => {
+    test('lift, bend and tilt are 0 at the start and at the end', () => {
         for (const share of [0, 1]) {
             const { bent, lift, tipped } = read_stroke({ from: hit, gap: 1, share, to: hit }, 2);
 
@@ -683,7 +683,7 @@ describe('a stroke', () => {
         }
     });
 
-    test('is refused outside the time between two hits', () => {
+    test('throws for a share outside 0 to 1, a gap of 0 or a negative distance', () => {
         for (const share of [-0.1, 1.1, Number.NaN]) {
             expect(() => read_stroke({ from: hit, gap: 1, share, to: hit }, 2)).toThrow();
         }

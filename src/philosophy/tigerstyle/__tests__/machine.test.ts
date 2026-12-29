@@ -8,7 +8,7 @@ const NIGHTS = Object.freeze([[0, 16], [1, 15.4], [2, 18.6]] as const);
 describe.each(NIGHTS)('the jukebox on step %d', (step, long) => {
     const frames = list_frames(long);
 
-    test('lowers the needle only onto a record that lies there', () => {
+    test('lowers the needle only when the record is in position', () => {
         for (const clock of frames) {
             const { lift, needle, tray } = read_machine(step, clock);
 
@@ -24,7 +24,7 @@ describe.each(NIGHTS)('the jukebox on step %d', (step, long) => {
         for (const clock of played) expect(read_machine(step, clock).needle).toBeGreaterThan(0.95);
     });
 
-    test('plays the song whose button was pushed', () => {
+    test('plays the song of the button that was pressed', () => {
         for (let index = 1; index < frames.length; index += 1) {
             const [before, now] = [at(frames, index - 1), at(frames, index)];
             const [last, next] = [read_machine(step, before).late, read_machine(step, now).late];
@@ -45,7 +45,7 @@ describe.each(NIGHTS)('the jukebox on step %d', (step, long) => {
         }
     });
 
-    test('never jumps from one moment to the next', () => {
+    test('changes by less than 0.21 between two frames', () => {
         const jump = find_jump(long * 2, (clock) => {
             const { down, finder, lift, needle, tray } = read_machine(step, clock);
             const { near, push } = read_press(step, clock);
@@ -57,7 +57,7 @@ describe.each(NIGHTS)('the jukebox on step %d', (step, long) => {
     });
 });
 
-test('a cracked record is refused and never heard', () => {
+test('the jukebox does not play a cracked record', () => {
     const refused = list_frames(18.6).map((clock) => read_machine(2, clock));
 
     expect(refused.some(({ cracked }) => cracked)).toBe(true);

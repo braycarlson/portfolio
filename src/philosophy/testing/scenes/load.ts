@@ -88,7 +88,7 @@ export const SCENE = direct({
 });
 
 function double(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -113,8 +113,8 @@ function double(now: Now): Part[] {
 }
 
 function find_places(now: Now): Places {
-    assert(now.aspect > 0, 'the picture has no width');
-    assert(MAMAS[1] === 0, 'she sits on the ground');
+    assert(now.aspect > 0, 'the aspect ratio is not positive');
+    assert(MAMAS[1] === 0, 'the y coordinate of Mamas is not 0');
 
     return {
         angela: [0, 0, 0],
@@ -126,20 +126,17 @@ function find_places(now: Now): Places {
 function find_stays(): Stay[] {
     const random = create_random(29);
     const count = Math.floor(DAY_SECONDS / LINE_GAP / STAY_EVERY);
+    assert(count > 0, 'the number of stop positions is not positive');
 
-    const stays = Array.from({ length: count }, (): Stay => ({
+    return Array.from({ length: count }, (): Stay => ({
         x: mix(-330, 380, random()),
         z: random() > 0.5 ? mix(66, 104, random()) : mix(-112, -34, random()),
     }));
-
-    assert(stays.length === count, 'some beetles have no place');
-
-    return stays;
 }
 
 function light_row(lights: readonly Light[], time: number): Part[] {
-    assert(lights.length === LANTERNS.length, 'every lantern is on or off');
-    assert(time >= 0, 'time ran backwards');
+    assert(lights.length === LANTERNS.length, 'the numbers of lights and lanterns differ');
+    assert(time >= 0, 'the time is negative');
 
     return lights.map((light, index) => (
         hang_on(ROPE, { ...light, kind: at(KINDS, index), x: at(LANTERNS, index) }, time)
@@ -158,19 +155,20 @@ function line_up(): Runner[] {
         }))
     ));
 
-    assert(waves.length === WAVES, 'one wave is missing');
+    const runners = waves.flat();
+    assert(runners.length === 2 ** WAVES - 1, 'the number of beetles is incorrect');
 
-    return waves.flat();
+    return runners;
 }
 
 function pass_day({ clock }: Now): Mood {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     return mix_moods(MORNING, SUNSET, smooth(DAY_SECONDS * 0.3, DAY_SECONDS * 0.85, clock));
 }
 
 function run_all_day(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const count = Math.ceil(clock / LINE_GAP);
@@ -210,7 +208,7 @@ function run_all_day(now: Now): Part[] {
 }
 
 function stand_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { angela, ellie } = find_places(now);

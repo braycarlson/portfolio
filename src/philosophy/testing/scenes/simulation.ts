@@ -84,7 +84,7 @@ export const SCENE = direct({
 });
 
 function gather_round(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { angela, ellie, mamas } = find_places(now);
@@ -99,8 +99,8 @@ function gather_round(now: Now): Part[] {
 }
 
 function light_row(lights: readonly Light[], time: number): Part[] {
-    assert(lights.length === LANTERNS.length, 'every lantern is on or off');
-    assert(time >= 0, 'time ran backwards');
+    assert(lights.length === LANTERNS.length, 'the numbers of lights and lanterns differ');
+    assert(time >= 0, 'the time is negative');
 
     return lights.map((light, index) => (
         hang_on(ROPE, { ...light, kind: at(KINDS, index), x: at(LANTERNS, index) }, time)
@@ -108,7 +108,7 @@ function light_row(lights: readonly Light[], time: number): Part[] {
 }
 
 function run_again(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const inside = clock < AGAIN
@@ -139,8 +139,8 @@ function run_again(now: Now): Part[] {
 }
 
 function find_places(now: Now): Places {
-    assert(now.aspect > 0, 'the picture has no width');
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.aspect > 0, 'the aspect ratio is not positive');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return {
         angela: choose_place(now, [-210, 0, 0], [-70, 0, -20]),
@@ -150,17 +150,17 @@ function find_places(now: Now): Places {
 }
 
 function find_tick(second: number): number {
-    assert(second >= 0, 'time ran backwards');
+    assert(second >= 0, 'the number of seconds is negative');
 
     const whole = Math.floor(second / TICK);
     const tick = whole + smooth(0, 0.35, second / TICK - whole);
-    assert(tick >= whole, 'the clock ran backwards');
+    assert(tick >= whole, 'the tick is less than the number of completed ticks');
 
     return tick;
 }
 
 function run_clock(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -171,7 +171,7 @@ function run_clock(now: Now): Part[] {
 }
 
 function run_fast(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const posts = give_room(find_places(now));
@@ -199,7 +199,7 @@ function run_fast(now: Now): Part[] {
 }
 
 function show_clock(ticks: number): Part[] {
-    assert(ticks >= 0, 'the clock stands still before it begins');
+    assert(ticks >= 0, 'the number of ticks is negative');
 
     const [x, y, z] = AXLE;
     const wheel = ticks * TICK_TURN;
@@ -227,7 +227,7 @@ function show_clock(ticks: number): Part[] {
 }
 
 function turn_days({ clock }: Now): Mood {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     const day = 0.5 - 0.5 * Math.cos(clock / DAY_SECONDS * Math.PI * 2);
 

@@ -75,7 +75,7 @@ class FunctionLengthScene extends Scene {
         const moving = folded === this.folded ? stones.remaining : FOLD_SECONDS + 0.8;
         const wait = delay + moving;
         const places = folded ? FOLDED : LONG;
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         this.folded = folded;
         this.mend_seconds = 0;
@@ -101,8 +101,8 @@ class FunctionLengthScene extends Scene {
     }
 
     private leap_to(ball: Mover, to: number): readonly Leg[] {
-        assert(ball.size >= 0, 'the ball has no size');
-        assert(to > 0, 'a leap starts from the stone before');
+        assert(ball.size >= 0, 'the size of the ball is negative');
+        assert(to > 0, 'the stone index is not positive');
 
         const { world } = this;
         const far = distance(world.standing(to - 1, BALL_SIZE), world.standing(to, BALL_SIZE));
@@ -175,7 +175,7 @@ class FunctionLengthScene extends Scene {
     }
 
     private with_gap(places: readonly StonePlace[]): readonly (StonePlace | null)[] {
-        assert(places.length === STONE_COUNT, 'a stone went missing');
+        assert(places.length === STONE_COUNT, 'the number of stones is incorrect');
 
         return places.map((place, index) => (index === GAP ? null : place));
     }
@@ -191,8 +191,8 @@ class FunctionLengthScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (this.mend_seconds <= 0) return;
 

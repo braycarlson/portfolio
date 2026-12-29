@@ -75,7 +75,7 @@ function find_lines(shown: HTMLElement): readonly Text[] {
 }
 
 function place({ leading, size, top }: Block): CSSProperties {
-    assert(leading >= size, 'the lines lie on one another');
+    assert(leading >= size, 'the line height is less than the font size');
 
     return { fontSize: `${size}px`, lineHeight: `${leading}px`, top: `${top}px` };
 }

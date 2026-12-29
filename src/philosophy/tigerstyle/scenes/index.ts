@@ -3,20 +3,20 @@ import type { Library } from '../engine/library';
 import type { Scene } from '../engine/scene';
 
 export async function load_scene(id: string, library: Library): Promise<Scene> {
-    assert(id.length > 0, 'a scene has a name');
-    assert(library !== null, 'a scene takes its props from the library');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(library !== null, 'the library is null');
 
     const scene = await load_safety(id, library)
         ?? await load_performance(id, library)
         ?? await load_experience(id, library);
-    assert(scene !== null, `there is no scene called ${id}`);
+    assert(scene !== null, `the scene ${id} does not exist`);
 
     return scene;
 }
 
 async function load_experience(id: string, library: Library): Promise<Scene | null> {
-    assert(id.length > 0, 'a scene has a name');
-    assert(library !== null, 'a scene takes its props from the library');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(library !== null, 'the library is null');
 
     switch (id) {
         case 'biodigital-jazz': {
@@ -45,8 +45,8 @@ async function load_experience(id: string, library: Library): Promise<Scene | nu
 }
 
 async function load_performance(id: string, library: Library): Promise<Scene | null> {
-    assert(id.length > 0, 'a scene has a name');
-    assert(library !== null, 'a scene takes its props from the library');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(library !== null, 'the library is null');
 
     switch (id) {
         case 'control-plane': {
@@ -75,8 +75,8 @@ async function load_performance(id: string, library: Library): Promise<Scene | n
 }
 
 async function load_safety(id: string, library: Library): Promise<Scene | null> {
-    assert(id.length > 0, 'a scene has a name');
-    assert(library !== null, 'a scene takes its props from the library');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(library !== null, 'the library is null');
 
     switch (id) {
         case 'assertions': {

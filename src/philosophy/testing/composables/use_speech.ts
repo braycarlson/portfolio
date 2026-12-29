@@ -24,8 +24,8 @@ export function use_speech(
     words: Readonly<Ref<string>>,
     is_still: Readonly<Ref<boolean>>,
 ): Talk {
-    assert(words.value.length > 0, 'nobody says nothing');
-    assert(typeof is_still.value === 'boolean', 'he moves or he does not');
+    assert(words.value.length > 0, 'the text of the speech is empty');
+    assert(typeof is_still.value === 'boolean', 'the still flag is not a boolean');
 
     const speech = computed(() => plan_speech(words.value));
     const clock = shallowRef(-LEAD);
@@ -34,7 +34,7 @@ export function use_speech(
     const is_over = computed(() => said.value >= speech.value.end);
 
     function advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (is_still.value) return;
 
@@ -45,7 +45,7 @@ export function use_speech(
     function finish(): boolean {
         const was_over = is_over.value;
         clock.value = speech.value.end;
-        assert(is_over.value, 'he goes on talking');
+        assert(is_over.value, 'the speech is not over');
 
         return !was_over;
     }

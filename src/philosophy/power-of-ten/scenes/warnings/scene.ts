@@ -76,8 +76,8 @@ class WarningsScene extends Scene {
     ]);
 
     private crack(ball: Mover, stage: number): void {
-        assert(ball.size > 0, 'whoever stands on the stone can be seen');
-        assert(stage < CRACKS.length, 'the crack does not grow that far');
+        assert(ball.size > 0, 'the size of the ball is not positive');
+        assert(stage < CRACKS.length, 'the crack stage is out of range');
 
         this.stone.wear(at(CRACKS, stage));
         this.world.pond.cues.add('crack', ball.spot, (stage + 1) / CRACKS.length);
@@ -136,7 +136,7 @@ class WarningsScene extends Scene {
     }
 
     private pose_cracked(stage: number): void {
-        assert(stage < CRACKS.length, 'the crack does not grow that far');
+        assert(stage < CRACKS.length, 'the crack stage is out of range');
 
         this.near = true;
         this.stone.mend(at(CRACKS, stage));
@@ -156,7 +156,7 @@ class WarningsScene extends Scene {
         this.world.stones.send(CRACKED, null, { seconds: SINK_SECONDS });
 
         const wait = SINK_SECONDS + RISE_SECONDS;
-        assert(wait > 0, 'a stone takes time to sink and to rise');
+        assert(wait > 0, 'the wait time is not positive');
 
         return wait;
     }
@@ -178,8 +178,8 @@ class WarningsScene extends Scene {
     }
 
     private route(ball: Mover, stage: number): readonly Leg[] {
-        assert(ball.size >= 0, 'the ball has no size');
-        assert(stage < CRACKS.length, 'the crack does not grow that far');
+        assert(ball.size >= 0, 'the size of the ball is negative');
+        assert(stage < CRACKS.length, 'the crack stage is out of range');
 
         const { world } = this;
 
@@ -193,7 +193,7 @@ class WarningsScene extends Scene {
     }
 
     private start(stage_last: number): number {
-        assert(stage_last < CRACKS.length, 'the crack does not grow that far');
+        assert(stage_last < CRACKS.length, 'the crack stage is out of range');
 
         const { stone, world } = this;
         const leaving = world.restart();
@@ -239,8 +239,8 @@ class WarningsScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.stone.advance(paced);
 

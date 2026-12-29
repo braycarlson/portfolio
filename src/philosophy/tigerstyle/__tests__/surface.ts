@@ -18,12 +18,12 @@ export class Surface {
     private readonly reaches: Float64Array;
 
     constructor(corners: ArrayLike<number>, places: ArrayLike<number>) {
-        assert(corners.length > 0, 'a surface has triangles');
-        assert(corners.length % 3 === 0, 'a triangle has three corners');
-        assert(places.length > 0, 'a surface hangs on points');
+        assert(corners.length > 0, 'the surface has no triangles');
+        assert(corners.length % 3 === 0, 'the number of corners is not a multiple of 3');
+        assert(places.length > 0, 'the list of positions is empty');
 
         function read_corner(slot: number): Vector {
-            assert(slot < corners.length, 'a surface has no such corner');
+            assert(slot < corners.length, 'the corner index is out of range');
 
             const first = at(corners, slot) * 3;
 
@@ -40,8 +40,8 @@ export class Surface {
     }
 
     public measure(spot: Vector): number {
-        assert(spot.every(Number.isFinite), 'the spot is nowhere');
-        assert(this.faces.length > 0, 'a surface has triangles');
+        assert(spot.every(Number.isFinite), 'a coordinate of the spot is not finite');
+        assert(this.faces.length > 0, 'the surface has no triangles');
 
         let least = Infinity;
 
@@ -55,8 +55,8 @@ export class Surface {
     }
 
     public pick(random: () => number): Vector {
-        assert(this.faces.length > 0, 'a surface has triangles');
-        assert(typeof random === 'function', 'a spot is picked by chance');
+        assert(this.faces.length > 0, 'the surface has no triangles');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const [a, b, c] = at(this.faces, Math.floor(random() * this.faces.length));
         const [along, across] = [Math.sqrt(random()), random()];
@@ -67,8 +67,8 @@ export class Surface {
 }
 
 export function measure_edge(spot: Vector, from: Vector, to: Vector): number {
-    assert(spot.length === 3, 'a spot lies in space');
-    assert(from.length === to.length, 'an edge joins two corners');
+    assert(spot.length === 3, 'the spot does not have 3 coordinates');
+    assert(from.length === to.length, 'the dimensions of the edge ends differ');
 
     const [way, toward] = [subtract(to, from), subtract(spot, from)];
     const share = Math.min(1, Math.max(0, dot(way, toward) / Math.max(dot(way, way), 1e-12)));
@@ -77,8 +77,8 @@ export function measure_edge(spot: Vector, from: Vector, to: Vector): number {
 }
 
 function measure_face(spot: Vector, face: Face): number {
-    assert(face.length === 3, 'a triangle has three corners');
-    assert(spot.length === 3, 'a spot lies in space');
+    assert(face.length === 3, 'the triangle does not have 3 corners');
+    assert(spot.length === 3, 'the spot does not have 3 coordinates');
 
     const [a, b, c] = face;
     const facing = cross(subtract(b, a), subtract(c, a));
@@ -93,7 +93,7 @@ function measure_face(spot: Vector, face: Face): number {
         ? Math.abs(dot(subtract(spot, a), facing)) / size
         : Math.min(...edges.map(([from, to]) => measure_edge(spot, from, to)));
 
-    assert(far >= 0, 'a spot is some way off or none');
+    assert(far >= 0, 'the distance is negative');
 
     return far;
 }

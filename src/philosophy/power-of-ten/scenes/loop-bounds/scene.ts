@@ -43,8 +43,8 @@ const FRAMING: Framing = Object.freeze({
 });
 
 function place_around(angle: number, radius: number): StonePlace {
-    assert(Number.isFinite(angle), 'a stone lies in some direction');
-    assert(radius > MEASURES.glass_radius, 'a stone lies around the glass and not under it');
+    assert(Number.isFinite(angle), 'the angle is not finite');
+    assert(radius > MEASURES.glass_radius, 'the stone is not outside the glass');
 
     const [x, , z] = MEASURES.glass_center;
 
@@ -52,9 +52,9 @@ function place_around(angle: number, radius: number): StonePlace {
 }
 
 function create_winding(share: number, first: number): readonly StonePlace[] {
-    assert(share >= 0, 'the row can not wind outwards');
-    assert(share <= 1, 'the row can not wind in further than that');
-    assert(first < STONE_COUNT, 'there is no such stone');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
+    assert(first < STONE_COUNT, 'the stone index is out of range');
 
     let angle = ANGLE_FIRST - 2 * Math.PI * first / STONE_COUNT;
     let before = RADIUS_OUTER;
@@ -64,7 +64,7 @@ function create_winding(share: number, first: number): readonly StonePlace[] {
         const wound = smooth(early, early + 1 - WIND_LAG, share) * index / STONE_LAST;
         const radius = mix(RADIUS_OUTER, RADIUS_INNER, wound);
         const along = Math.sqrt(STONE_STRIDE ** 2 - (before - radius) ** 2);
-        assert(along > 0, 'the row winds in too steeply');
+        assert(along > 0, 'the distance along the spiral is not positive');
 
         if (index > 0) angle -= 2 * along / (before + radius);
 
@@ -77,7 +77,7 @@ function create_winding(share: number, first: number): readonly StonePlace[] {
 }
 
 function count_around(first: number): readonly number[] {
-    assert(first < STONE_COUNT, 'there is no such stone');
+    assert(first < STONE_COUNT, 'the stone index is out of range');
 
     return Array.from({ length: STONE_COUNT }, (_, index) => (first + index) % STONE_COUNT);
 }
@@ -101,9 +101,9 @@ class LoopBoundsScene extends Scene {
     ]);
 
     private arrange(wants: 'ring' | 'spiral', plan: Arrangement, spared: readonly Mover[]): number {
-        assert(wants.length > 0, 'the stones lie in a ring or in a spiral');
-        assert((plan.seconds ?? 0) > 0, 'a stone takes time to move');
-        assert(spared.length <= 1, 'only one ball can stay');
+        assert(wants.length > 0, 'the arrangement name is empty');
+        assert((plan.seconds ?? 0) > 0, 'the duration is not positive');
+        assert(spared.length <= 1, 'more than 1 ball is spared');
 
         const { stones } = this.world;
         const goal = wants === 'spiral' ? 1 : 0;
@@ -119,7 +119,7 @@ class LoopBoundsScene extends Scene {
 
         const moving = Math.max(winding, stones.remaining);
         const wait = moving > 0 ? moving + 0.3 : delay;
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         return wait;
     }
@@ -164,7 +164,7 @@ class LoopBoundsScene extends Scene {
 
     private lap(): readonly Leg[] {
         const { ball, first, world } = this;
-        assert(this.wants === 'ring', 'only a ring can be walked forever');
+        assert(this.wants === 'ring', 'the stones are not in a ring');
 
         return world.hops(ball, [...count_around(first), first]);
     }
@@ -198,14 +198,14 @@ class LoopBoundsScene extends Scene {
     }
 
     private sink(index: number): void {
-        assert(index <= STONE_LAST, 'there is no such stone');
+        assert(index <= STONE_LAST, 'the stone index is out of range');
 
         this.worn = true;
         this.world.stones.send(index, null, { seconds: SINK_SECONDS });
     }
 
     private wind(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const goal = this.wants === 'spiral' ? 1 : 0;
         const heading = this.winds_in > 0 ? 0 : Math.sign(goal - this.wound);
@@ -220,8 +220,8 @@ class LoopBoundsScene extends Scene {
     }
 
     private wind_in(rider: Mover | null, wait: number): void {
-        assert(rider === null || rider.size > 0, 'whoever waits can be seen');
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(rider === null || rider.size > 0, 'the size of the rider is not positive');
+        assert(wait >= 0, 'the wait time is negative');
 
         const { world } = this;
         const ball = rider ?? world.spare();
@@ -256,8 +256,8 @@ class LoopBoundsScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.wind(paced);
 

@@ -15,7 +15,7 @@ export interface Walk {
 }
 
 export function use_walk(plain: Readonly<Ref<boolean>>): Walk {
-    assert(typeof plain.value === 'boolean', 'the page has pictures or only words');
+    assert(typeof plain.value === 'boolean', 'the plain flag is not a boolean');
 
     const place = shallowRef<Place>(find_place(location.hash.slice(1)));
     const page = computed(() => at(PAGES, place.value.page));
@@ -23,8 +23,8 @@ export function use_walk(plain: Readonly<Ref<boolean>>): Walk {
     const surface = computed(() => (plain.value ? null : window));
 
     function go(wanted: number, step: number): void {
-        assert(wanted < PAGES.length, 'there is no such page');
-        assert(step < at(PAGES, wanted).steps.length, 'the page has no such step');
+        assert(wanted < PAGES.length, 'the page index is out of range');
+        assert(step < at(PAGES, wanted).steps.length, 'the step index is out of range');
 
         const moved = wanted !== place.value.page;
         place.value = { page: wanted, step };
@@ -33,7 +33,7 @@ export function use_walk(plain: Readonly<Ref<boolean>>): Walk {
     }
 
     function move(stride: number): void {
-        assert(Math.abs(stride) === 1, 'a move is one step forward or back');
+        assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
         const wanted = move_place(place.value, stride);
         go(wanted.page, wanted.step);

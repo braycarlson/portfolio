@@ -76,8 +76,8 @@ interface Past {
 }
 
 function create_mirrors(spots: readonly Vector[], random: Random): readonly Mirror[] {
-    assert(spots.length > 2, 'the light goes from the hole to a mirror and on');
-    assert(typeof random === 'function', 'a turn needs a source of chance');
+    assert(spots.length > 2, 'there are fewer than 3 positions');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return spots.slice(1, -1).map((spot, index) => {
         const aim = aim_between(at(spots, index), spot, at(spots, index + 2));
@@ -90,8 +90,8 @@ function create_mirrors(spots: readonly Vector[], random: Random): readonly Mirr
 }
 
 function create_surroundings(pond: Pond, random: Random): Surroundings {
-    assert(pond !== null, 'everything stands in water');
-    assert(typeof random === 'function', 'a place needs a source of chance');
+    assert(pond !== null, 'the pond is null');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const total = 2 + Math.floor(MIRROR_TOTAL * random());
     const spots: Vector[] = [OPENING.spot, [10 - 8 * random(), LIGHT_HEIGHT, 0]];
@@ -117,9 +117,9 @@ function create_surroundings(pond: Pond, random: Random): Surroundings {
 }
 
 function create_wall([x, , z]: Vector, pond: Pond, random: Random): Wall {
-    assert(Number.isFinite(x + z), 'the wall stands somewhere');
-    assert(pond !== null, 'the wall stands in water');
-    assert(typeof random === 'function', 'a wall needs a source of chance');
+    assert(Number.isFinite(x + z), 'the position of the wall is not finite');
+    assert(pond !== null, 'the pond is null');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const wall = new Wall({
         height: 0.4 + 1.8 * random(),
@@ -139,14 +139,14 @@ function create_wall([x, , z]: Vector, pond: Pond, random: Random): Wall {
 }
 
 function flat({ 0: x, 1: y, 2: z }: Row): Vector {
-    assert(Number.isFinite(x + y + z), 'a row holds numbers');
+    assert(Number.isFinite(x + y + z), 'a value of the row is not finite');
 
     return [x, y, z];
 }
 
 function follow(light: Light, beam: number, spot: Vector): readonly Past[] {
-    assert(beam < light.beams, 'there is no such beam');
-    assert(is_vector(spot), 'something is lit at a spot');
+    assert(beam < light.beams, 'the beam index is out of range');
+    assert(is_vector(spot), 'the position is not a valid vector');
 
     const found: Past[] = [];
     let from = spot;
@@ -171,7 +171,7 @@ function follow(light: Light, beam: number, spot: Vector): readonly Past[] {
         from = meeting.met;
     }
 
-    assert(found.length > 0, 'the light meets nothing at all');
+    assert(found.length > 0, 'the list of objects on the light path is empty');
 
     return found;
 }
@@ -183,9 +183,9 @@ function list_past(
     spared: number,
     row: Row,
 ): readonly Omit<Past, 'inner'>[] {
-    assert(is_vector(from, to), 'light goes from one spot to another');
-    assert(row.every((value) => value >= 0), 'the shader counts up');
-    assert(spared < light.mirrors.length, 'the light comes from no such mirror');
+    assert(is_vector(from, to), 'an end point of the light path is not a valid vector');
+    assert(row.every((value) => value >= 0), 'the row contains a negative value');
+    assert(spared < light.mirrors.length, 'the index of the spared mirror is out of range');
 
     const [balls_end, mirrors_first, mirrors_end, walls] = row;
 
@@ -207,7 +207,7 @@ function list_past(
 }
 
 function meet_hole(spot: Vector): Meeting {
-    assert(is_vector(spot), 'something is lit at a spot');
+    assert(is_vector(spot), 'the position is not a valid vector');
 
     const { glass_center } = MEASURES;
     const share = (OPENING.spot[0] - spot[0]) / (glass_center[0] - spot[0]);
@@ -224,9 +224,9 @@ function meet_hole(spot: Vector): Meeting {
 }
 
 function meet_mirror(light: Light, beam: number, spot: Vector): Meeting {
-    assert(beam > 0, 'the first beam comes through the hole');
-    assert(beam < light.beams, 'there is no such beam');
-    assert(is_vector(spot), 'something is lit at a spot');
+    assert(beam > 0, 'the beam index is not positive');
+    assert(beam < light.beams, 'the beam index is out of range');
+    assert(is_vector(spot), 'the position is not a valid vector');
 
     const { faces, mirrors, ways } = light;
     const center = flat(at(mirrors, beam - 1));
@@ -244,8 +244,8 @@ function meet_mirror(light: Light, beam: number, spot: Vector): Meeting {
 }
 
 function past_ball(from: Vector, to: Vector, { size, spot }: Shade): number {
-    assert(is_vector(from, to, spot), 'light passes a spot on its way');
-    assert(size > 0, 'whatever has no size has no shade');
+    assert(is_vector(from, to, spot), 'a position is not a valid vector');
+    assert(size > 0, 'the size of the ball is not positive');
 
     const way = subtract(to, from);
     const share = dot(subtract(spot, from), way) / dot(way, way);
@@ -259,8 +259,8 @@ function past_ball(from: Vector, to: Vector, { size, spot }: Shade): number {
 }
 
 function past_mirror(from: Vector, to: Vector, mirror: Row, face: Row): number {
-    assert(is_vector(from, to), 'light passes a mirror on its way');
-    assert(face.length === mirror.length, 'a mirror has a middle and a face');
+    assert(is_vector(from, to), 'an end point of the light path is not a valid vector');
+    assert(face.length === mirror.length, 'the lengths of the mirror and face rows differ');
 
     if (mirror[3] < 0.5) return 1;
 
@@ -279,8 +279,8 @@ function past_mirror(from: Vector, to: Vector, mirror: Row, face: Row): number {
 }
 
 function past_wall(from: Vector, to: Vector, [place, size]: RowPair): number {
-    assert(is_vector(from, to), 'light passes the wall on its way');
-    assert(place.length === size.length, 'the wall has a place and a size');
+    assert(is_vector(from, to), 'an end point of the light path is not a valid vector');
+    assert(place.length === size.length, 'the lengths of the place and size rows differ');
 
     if (place[2] >= 2 * size[1]) return 1;
 
@@ -308,8 +308,8 @@ function past_wall(from: Vector, to: Vector, [place, size]: RowPair): number {
 }
 
 function pick_beside([from, to]: VectorPair, random: Random): Vector {
-    assert(is_vector(from, to), 'the light goes from one spot to another');
-    assert(typeof random === 'function', 'a spot needs a source of chance');
+    assert(is_vector(from, to), 'an end point of the light path is not a valid vector');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const along = mix_vector(from, to, 1.3 * random());
     const off = 2.4 * random();
@@ -319,9 +319,9 @@ function pick_beside([from, to]: VectorPair, random: Random): Vector {
 }
 
 function pick_spot(light: Light, beam: number, random: Random): Vector {
-    assert(beam >= 0, 'the beams are counted from zero');
-    assert(beam < light.beams, 'there is no such beam');
-    assert(typeof random === 'function', 'a spot needs a source of chance');
+    assert(beam >= 0, 'the beam index is negative');
+    assert(beam < light.beams, 'the beam index is out of range');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { faces, mirrors, ways } = light;
     const far = 2 * BEAM_LONG * random() ** 2;
@@ -340,15 +340,15 @@ function pick_spot(light: Light, beam: number, random: Random): Vector {
 }
 
 function read_light(values: Uniforms, balls: readonly Shade[]): Light {
-    assert(balls.every(({ size }) => size > 0), 'only what can be seen has a shade');
-    assert(values !== null, 'the picture is not described');
-    assert(typeof values['u_beam_count'] === 'number', 'the beams are counted');
-    assert(typeof values['u_beam_turns'] === 'number', 'the looked at legs are counted');
+    assert(balls.every(({ size }) => size > 0), 'the size of a ball is not positive');
+    assert(values !== null, 'the list of values is null');
+    assert(typeof values['u_beam_count'] === 'number', 'u_beam_count is not a number');
+    assert(typeof values['u_beam_turns'] === 'number', 'u_beam_turns is not a number');
 
     const [place] = read_rows(values, 'u_wall_places');
     const [size] = read_rows(values, 'u_wall_sizes');
-    assert(place !== undefined, 'the wall stands nowhere');
-    assert(size !== undefined, 'the wall has no size');
+    assert(place !== undefined, 'the position of the wall is missing');
+    assert(size !== undefined, 'the size of the wall is missing');
 
     return {
         balls,
@@ -363,14 +363,14 @@ function read_light(values: Uniforms, balls: readonly Shade[]): Light {
 }
 
 function read_rows(values: Uniforms, name: string): readonly Row[] {
-    assert(name.startsWith('u_'), 'the shader reads no such value');
-    assert(values !== null, 'the picture is not described');
+    assert(name.startsWith('u_'), 'the uniform name does not start with u_');
+    assert(values !== null, 'the list of values is null');
 
     const value = values[name];
-    assert(typeof value === 'object', 'the value is a list');
+    assert(typeof value === 'object', 'the value of the uniform is not a list');
 
     const numbers = Array.from(value as ArrayLike<number>);
-    assert(numbers.length % 4 === 0, 'the rows have four numbers each');
+    assert(numbers.length % 4 === 0, 'the number of values is not a multiple of 4');
 
     return Array.from({ length: numbers.length / 4 }, (_, row) => (
         numbers.slice(4 * row, 4 * row + 4) as unknown as Row
@@ -378,8 +378,8 @@ function read_rows(values: Uniforms, name: string): readonly Row[] {
 }
 
 function sample(light: Light, random: Random): readonly Past[] {
-    assert(light.beams > 0, 'no light comes through the hole');
-    assert(typeof random === 'function', 'a spot needs a source of chance');
+    assert(light.beams > 0, 'the number of beams is not positive');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const turns = Array.from({ length: SPOTS_EACH * light.beams }, (_, turn) => turn);
 
@@ -389,27 +389,27 @@ function sample(light: Light, random: Random): readonly Past[] {
 }
 
 function smoothstep(low: number, high: number, value: number): number {
-    assert(low < high, 'the step has no width');
-    assert(Number.isFinite(value), 'the value is a number');
+    assert(low < high, 'the lower edge is not less than the upper edge');
+    assert(Number.isFinite(value), 'the value is not finite');
 
     const share = clamp((value - low) / (high - low), 0, 1);
     const step = share * share * (3 - 2 * share);
-    assert(step <= 1, 'the step goes too far');
+    assert(step <= 1, 'the result is greater than 1');
 
     return step;
 }
 
 function to_wall(spot: Vector, turned: boolean): Vector {
-    assert(is_vector(spot), 'a spot has three numbers');
-    assert(typeof turned === 'boolean', 'the wall is turned or not');
+    assert(is_vector(spot), 'the position is not a valid vector');
+    assert(typeof turned === 'boolean', 'the turned flag is not a boolean');
 
     const [x, y, z] = spot;
 
     return turned ? [z, y, x] : spot;
 }
 
-describe('what is left out of the way of the light', () => {
-    test('lets all of it past, at every moment and every lit spot', () => {
+describe('describe_shades', () => {
+    test('omits only objects that do not block the light in the scene', () => {
         const world = new World();
         const scene = new POINTERS.scene(world);
         const random = create_random(11);
@@ -444,7 +444,7 @@ describe('what is left out of the way of the light', () => {
         expect(left).toBeGreaterThan(4 * named);
     }, TIMEOUT_MS);
 
-    test('lets all of it past, wherever the mirrors, the balls, and the wall are', () => {
+    test('omits only objects that do not block the light in random layouts', () => {
         const pond = new Pond();
         const random = create_random(23);
 

@@ -44,9 +44,9 @@ interface Gait {
 type Seat = Pick<Now, 'aspect' | 'left'>;
 
 function carries(thing: Sprite, foot: Vector, eye: Vector): boolean {
-    assert(thing.sheet in PAGES, 'this sheet was not read');
-    assert(foot.every(Number.isFinite), 'the foot is nowhere');
-    assert(eye[2] > foot[2], 'the eye is behind the foot');
+    assert(thing.sheet in PAGES, 'the sprite sheet was not read');
+    assert(foot.every(Number.isFinite), 'the position of the foot is not finite');
+    assert(eye[2] > foot[2], 'the eye is not in front of the foot');
 
     const { ahead = 0, flip = false, frame, lies = false, place, sheet, size = 1 } = thing;
 
@@ -58,13 +58,13 @@ function carries(thing: Sprite, foot: Vector, eye: Vector): boolean {
     const across = (eye[0] + (foot[0] - eye[0]) * share - place[0]) / size;
     const column = Math.floor((flip ? -across : across) - left);
     const row = Math.floor(top - (eye[1] + (foot[1] - eye[1]) * share - place[1]) / size);
-    assert(cell[2] > 0, 'the thing is not drawn');
+    assert(cell[2] > 0, 'the width of the frame is not positive');
 
     return is_drawn(PAGES, sheet, frame, [column, row]);
 }
 
 function find_daring(moment: Moment): string[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
 
     const { sprites, water } = moment;
     const [middle, half]: Pair = water?.canal ?? [0, 0];
@@ -81,17 +81,17 @@ function find_daring(moment: Moment): string[] {
 }
 
 function find_edge(matrix: Float32Array): number {
-    assert(matrix.length === 16, 'a view is a matrix of four by four');
+    assert(matrix.length === 16, 'the view matrix does not have 16 elements');
 
     const edge = -(at(matrix, 13) + at(matrix, 15)) / (at(matrix, 9) + at(matrix, 11));
-    assert(Number.isFinite(edge), 'the lower edge of the picture shows no ground');
+    assert(Number.isFinite(edge), 'the depth at the lower edge is not finite');
 
     return edge;
 }
 
 function find_feet(figure: Sprite): Vector[] {
-    assert(figure.place.every(Number.isFinite), 'nobody stands there');
-    assert(is_party(figure.sheet), 'only the three have feet');
+    assert(figure.place.every(Number.isFinite), 'the position of the figure is not finite');
+    assert(is_party(figure.sheet), 'the sprite is not one of the 3 characters');
 
     const { flip = false, frame, place, sheet } = figure;
     const runs: number[][] = [];
@@ -115,8 +115,8 @@ function find_feet(figure: Sprite): Vector[] {
 }
 
 function find_slide({ name, sheet }: Gait): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(name.length > 0, 'a film has a name');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(name.length > 0, 'the film name is empty');
 
     const { frames, stride, travel } = find_film(sheet, name);
     const count = frames.length;
@@ -136,14 +136,14 @@ function find_slide({ name, sheet }: Gait): number {
     ));
 
     const best = Math.max(...fits);
-    assert(best > 0, 'nobody touches the ground');
+    assert(best > 0, 'the best overlap of the soles is not positive');
 
     return fits.indexOf(best) - OFF_MOST;
 }
 
 function find_soles(sheet: SheetName, frame: number): Set<number> {
-    assert(sheet in PAGES, 'this sheet was not read');
-    assert(frame >= 0, 'the drawings are counted from zero');
+    assert(sheet in PAGES, 'the sprite sheet was not read');
+    assert(frame >= 0, 'the frame index is negative');
 
     const { cell: [, , wide], left, top } = at(SHEETS[sheet].frames, frame);
     const columns = Array.from({ length: wide }, (_, column) => column);
@@ -155,9 +155,9 @@ function find_soles(sheet: SheetName, frame: number): Set<number> {
 }
 
 function find_unsupported(moment: Moment, { aspect, left }: Seat): string[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(aspect > 0, 'the picture has no width');
-    assert(left >= 0, 'the words cover less than nothing');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(left >= 0, 'the share covered by the text is negative');
 
     const { eye } = create_view(moment.camera, { aspect, center: [left, 0], lean: [0, 0] });
     const [middle, half]: Pair = moment.water?.canal ?? [0, 0];
@@ -186,28 +186,28 @@ function find_unsupported(moment: Moment, { aspect, left }: Seat): string[] {
 }
 
 function is_party(sheet: SheetName): boolean {
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
 
     return PARTY.some((name) => name === sheet);
 }
 
 function is_solid(thing: Sprite): boolean {
-    assert(thing.frame >= 0, 'the drawings are counted from zero');
-    assert(thing.sheet in SHEETS, 'nothing is drawn on this sheet');
+    assert(thing.frame >= 0, 'the frame index is negative');
+    assert(thing.sheet in SHEETS, 'the sprite sheet does not exist');
 
     return !thing.reflection && !is_party(thing.sheet) && thing.sheet in PAGES;
 }
 
 function spans({ frame, sheet }: Sprite): boolean {
-    assert(frame >= 0, 'the drawings are counted from zero');
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
+    assert(frame >= 0, 'the frame index is negative');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
 
     return sheet === 'bridge' || (sheet === 'props' && PIERS.includes(frame));
 }
 
 function* watch(scene: Scene, seat: Seat): Generator<Moment> {
-    assert(scene.stills.length > 0, 'the scene has no step');
-    assert(seat.aspect > 0, 'the picture has no width');
+    assert(scene.stills.length > 0, 'the scene has no steps');
+    assert(seat.aspect > 0, 'the aspect ratio is not positive');
 
     for (const [step, lasts] of scene.lasts.entries()) {
         for (let clock = 0; clock < Math.min(lasts, WATCHED); clock += TICK) {
@@ -217,13 +217,13 @@ function* watch(scene: Scene, seat: Seat): Generator<Moment> {
 }
 
 describe.each([...GAITS])('$sheet in the film $name', (gait) => {
-    test('keeps the feet where they were set down', () => {
+    test('the feet slide at most 1 pixel on the ground', () => {
         expect(Math.abs(find_slide(gait))).toBeLessThanOrEqual(1);
     });
 });
 
-describe('a half of the bridge that is up', () => {
-    test('has nobody on it', () => {
+describe('a raised half of the bridge', () => {
+    test('no character stands on it', () => {
         for (const seat of SEATS) {
             for (const moment of watch(integration, seat)) {
                 expect(find_daring(moment)).toEqual([]);
@@ -233,7 +233,7 @@ describe('a half of the bridge that is up', () => {
 });
 
 describe.each(ROWS)('the scene $id', ({ scene }) => {
-    test('has ground down to the lower edge of a picture of any shape', () => {
+    test('the ground reaches the lower edge of the picture at each aspect ratio', () => {
         for (const aspect of SHAPES) {
             const seat = { aspect, center: [0, GROUND_HIGH], lean: [0, -LEAN_MOST[1]] } as const;
 
@@ -245,7 +245,7 @@ describe.each(ROWS)('the scene $id', ({ scene }) => {
         }
     });
 
-    test('has something under everybody who is not on the ground', () => {
+    test('each foot is on the ground or on a solid sprite', () => {
         for (const seat of SEATS) {
             for (const moment of watch(scene, seat)) {
                 expect(find_unsupported(moment, seat)).toEqual([]);

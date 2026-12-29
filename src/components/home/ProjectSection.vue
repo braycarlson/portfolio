@@ -187,8 +187,8 @@ const {
 .projects-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: 200px;
-    min-height: calc(2 * 200px + 1 * 6px);
+    grid-auto-rows: 216px;
+    min-height: calc(2 * 216px + 1 * 6px);
     gap: 6px;
     overflow-anchor: none;
 }
@@ -285,8 +285,8 @@ const {
 
     .projects-grid {
         grid-template-columns: repeat(2, 1fr);
-        grid-auto-rows: 200px;
-        min-height: calc(3 * 200px + 2 * 6px);
+        grid-auto-rows: 216px;
+        min-height: calc(3 * 216px + 2 * 6px);
     }
 }
 
@@ -298,8 +298,8 @@ const {
 
     .projects-grid {
         grid-template-columns: 1fr;
-        grid-auto-rows: 200px;
-        min-height: calc(6 * 200px + 5 * 6px);
+        grid-auto-rows: 216px;
+        min-height: calc(6 * 216px + 5 * 6px);
     }
 }
 

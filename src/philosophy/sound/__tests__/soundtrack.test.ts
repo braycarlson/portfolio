@@ -30,12 +30,12 @@ class Stand {
         this.soundtrack = new Soundtrack(context, fill_library(), 0);
         this.soundtrack.turn({ chord: 'wide', tune: 0 }, 0);
         this.known = this.context.find('source').length;
-        assert(this.known > 0, 'the water and the chord go on all the time');
+        assert(this.known > 0, 'the soundtrack has no sources');
     }
 
     public hear(heard: Partial<Heard>, time: number): readonly Played[] {
-        assert((heard.pace ?? 1) > 0, 'time never stops');
-        assert(time >= 0, 'time starts at zero');
+        assert((heard.pace ?? 1) > 0, 'the pace is not positive');
+        assert(time >= 0, 'the time is negative');
 
         this.soundtrack.hear({ ...HEARD_NOTHING, ...heard }, time);
         const sources = this.context.find('source').slice(this.known);
@@ -46,14 +46,14 @@ class Stand {
 }
 
 function create_cue(kind: CueKind, detail: Partial<Cue> = {}): Cue {
-    assert(kind.length > 0, 'whatever is heard has a kind');
-    assert(detail.kind === undefined, 'a cue has one kind');
+    assert(kind.length > 0, 'the sound kind is empty');
+    assert(detail.kind === undefined, 'the cue detail contains a duplicate kind');
 
     return { force: 1, kind, late: 0, spot: [0, 0, 0], stone: null, worn: 0, ...detail };
 }
 
 function describe_played(source: FakeNode): Played {
-    assert(source.started !== null, 'nothing is played');
+    assert(source.started !== null, 'the source has not started');
 
     const value = source.buffer?.getChannelData(0)[0] ?? 0;
     const { index, name } = at(SOUNDS, value - 1);
@@ -68,14 +68,14 @@ function describe_played(source: FakeNode): Played {
 }
 
 function find_named(played: readonly Played[], wanted: SoundName): Played {
-    assert(played.length > 0, 'nothing is heard');
-    assert(wanted.length > 0, 'a sound has a name');
+    assert(played.length > 0, 'the list of played sounds is empty');
+    assert(wanted.length > 0, 'the sound name is empty');
 
     return at(played.filter(({ name }) => name === wanted), 0);
 }
 
-describe('the soundtrack', () => {
-    test('plays the note of the stone that was hit, when it was hit', () => {
+describe('Soundtrack', () => {
+    test('plays the note of the stone with a fixed delay after the hit', () => {
         const stand = new Stand();
 
         for (const [stone, late] of [[2, 0], [3, 0.004], [4, 0.012]] as const) {
@@ -87,7 +87,7 @@ describe('the soundtrack', () => {
         }
     });
 
-    test('is softer when the same stone is hit again, and forgets it after a while', () => {
+    test('plays repeated hits of a stone more quietly until a long pause', () => {
         const stand = new Stand();
 
         const [first, second, third, other, later] = [
@@ -108,7 +108,7 @@ describe('the soundtrack', () => {
         expect(later / first).toBeGreaterThan(0.75);
     });
 
-    test('never plays the same recording twice in a row', () => {
+    test('does not play the same recording twice in a row', () => {
         const stand = new Stand();
         const cues = [create_cue('drop')];
 
@@ -125,7 +125,7 @@ describe('the soundtrack', () => {
         expect(new Set(drops.map(({ rate }) => rate)).size).toBeGreaterThan(50);
     });
 
-    test('comes from where it happens', () => {
+    test('pans a sound to its position in the picture', () => {
         const stand = new Stand();
 
         for (const spot of [[-6, 0, 0], [0, 0, 0], [6, 0, 0]] as const) {
@@ -139,7 +139,7 @@ describe('the soundtrack', () => {
         }
     });
 
-    test('lowers what is slowed down, but never the notes', () => {
+    test('a slow pace lowers the pitch of sounds but not of notes', () => {
         const [plain, slow] = [1, 0.3].map((pace) => {
             const cues = [create_cue('stone', { stone: 4 }), create_cue('plunge')];
 
@@ -153,7 +153,7 @@ describe('the soundtrack', () => {
         expect(fall_slow).toBeLessThan(0.8 * Number(fall));
     });
 
-    test('lets the chord sink when nothing happens, and brings it back', () => {
+    test('reduces the chord level without cues and restores it at the next cue', () => {
         const stand = new Stand();
         const chord = next_of(at(stand.context.find('filter'), 0));
         stand.hear({}, 0.1);
@@ -169,7 +169,7 @@ describe('the soundtrack', () => {
         expect(chord.gain.value).toBeCloseTo(full, 9);
     });
 
-    test('lets the chord go out with the lamp', () => {
+    test('the chord is silent when the lamp is off', () => {
         const stand = new Stand();
         const chord = next_of(at(stand.context.find('filter'), 0));
         stand.hear({ lamp: 0 }, 1);
@@ -177,7 +177,7 @@ describe('the soundtrack', () => {
         expect(chord.gain.value).toBe(0);
     });
 
-    test('goes from one chord to the next without a gap', () => {
+    test('crossfades to the next chord', () => {
         const stand = new Stand();
         const before = stand.context.find('source').filter(({ started }) => started === 0);
         stand.soundtrack.turn({ chord: 'home', tune: 0 }, 5);
@@ -189,7 +189,7 @@ describe('the soundtrack', () => {
         expect(ended.every(({ stopped }) => Number(stopped) > 8)).toBe(true);
     });
 
-    test('is not touched by a step that keeps the chord', () => {
+    test('does not create nodes when the chord is the same', () => {
         const stand = new Stand();
         const before = stand.context.nodes.length;
         stand.soundtrack.turn({ chord: 'wide', tune: 0 }, 5);
@@ -197,7 +197,7 @@ describe('the soundtrack', () => {
         expect(stand.context.nodes.length).toBe(before);
     });
 
-    test('taps past everything that fades with the picture', () => {
+    test('connects a tap to the touch output of the mixer', () => {
         const stand = new Stand();
         const before = stand.context.find('source').length;
         stand.soundtrack.tap(2);

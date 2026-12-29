@@ -6,7 +6,7 @@ export interface Spectrum {
 }
 
 function create_turns(length: number): Spectrum {
-    assert(is_power_of_two(length), 'only a power of two can be halved to the end');
+    assert(is_power_of_two(length), 'the length is not a power of 2');
 
     const half = length / 2;
     const imaginary = new Float64Array(half);
@@ -22,15 +22,15 @@ function create_turns(length: number): Spectrum {
 }
 
 function is_power_of_two(value: number): boolean {
-    assert(Number.isInteger(value), 'a length is a whole number');
+    assert(Number.isInteger(value), 'the value is not an integer');
 
     return value > 1 ? Number.isInteger(Math.log2(value)) : false;
 }
 
 function join({ imaginary, real }: Spectrum, turns: Spectrum, size: number): void {
-    assert(real.length === imaginary.length, 'both halves are equally long');
-    assert(turns.real.length === real.length / 2, 'the turns belong to another length');
-    assert(size <= real.length, 'the parts are longer than the whole');
+    assert(real.length === imaginary.length, 'the lengths of the parts differ');
+    assert(turns.real.length === real.length / 2, 'the number of turns is incorrect');
+    assert(size <= real.length, 'the part size exceeds the length');
 
     const { length } = real;
     const half = size / 2;
@@ -54,7 +54,7 @@ function join({ imaginary, real }: Spectrum, turns: Spectrum, size: number): voi
 }
 
 function reorder({ imaginary, real }: Spectrum): void {
-    assert(real.length === imaginary.length, 'both halves are equally long');
+    assert(real.length === imaginary.length, 'the lengths of the parts differ');
 
     const { length } = real;
     let mirrored = 0;
@@ -80,11 +80,11 @@ function reorder({ imaginary, real }: Spectrum): void {
 }
 
 export function transform(spectrum: Spectrum): void {
-    assert(spectrum.real.length > 1, 'there is nothing to transform');
-    assert(spectrum.real.length === spectrum.imaginary.length, 'both halves are equally long');
+    assert(spectrum.real.length > 1, 'the spectrum has fewer than 2 values');
+    assert(spectrum.real.length === spectrum.imaginary.length, 'the lengths of the parts differ');
 
     const { length } = spectrum.real;
-    assert(is_power_of_two(length), 'only a power of two can be halved to the end');
+    assert(is_power_of_two(length), 'the length is not a power of 2');
 
     const turns = create_turns(length);
     reorder(spectrum);

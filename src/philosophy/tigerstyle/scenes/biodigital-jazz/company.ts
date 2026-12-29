@@ -124,15 +124,15 @@ export class Company {
     private readonly members: readonly Member[];
 
     private constructor(members: readonly Member[]) {
-        assert(members.length > 1, 'nobody takes a bow alone');
+        assert(members.length > 1, 'the company has fewer than 2 members');
 
         this.casts = [...new Set(members.map((member) => member.cast))];
         this.members = members;
     }
 
     public static async load(library: Library, stage: Stage): Promise<Company> {
-        assert(library !== null, 'the guests come from the library');
-        assert(stage.players.length === 5, 'the band has five players');
+        assert(library !== null, 'the library is null');
+        assert(stage.players.length === 5, 'the stage does not have 5 players');
 
         const [leader, pair, singer, stagehand] = await Promise.all([
             library.load(leader_layout, leader_address),
@@ -141,11 +141,11 @@ export class Company {
             library.load(stagehand_layout, stagehand_address),
         ]);
         const [drummer, bassist, pianist, saxophonist, trumpeter] = stage.players.map(read_player);
-        assert(drummer !== undefined, 'the drummer went home');
-        assert(bassist !== undefined, 'the bassist went home');
-        assert(pianist !== undefined, 'the pianist went home');
-        assert(saxophonist !== undefined, 'the saxophonist went home');
-        assert(trumpeter !== undefined, 'the trumpeter went home');
+        assert(drummer !== undefined, 'the drummer is missing');
+        assert(bassist !== undefined, 'the bassist is missing');
+        assert(pianist !== undefined, 'the pianist is missing');
+        assert(saxophonist !== undefined, 'the saxophonist is missing');
+        assert(trumpeter !== undefined, 'the trumpeter is missing');
 
         leader.dye(LEADER);
         pair.dye(PAIR);
@@ -174,8 +174,8 @@ export class Company {
     }
 
     public bow(time: number, light: number): void {
-        assert(Number.isFinite(time), 'time is a number');
-        assert(light >= 0, 'nothing is darker than dark');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(light >= 0, 'the light level is negative');
 
         const { members } = this;
         const bows = members.map((_, index) => read_bow(time - read_lag(index)));
@@ -203,10 +203,10 @@ export class Company {
     }
 
     private pose(index: number, time: number, bow: Bow, holds: readonly Hold[]): void {
-        assert(index >= 0, 'the members are counted from zero');
-        assert(Number.isFinite(time), 'time is a number');
-        assert(bow.down <= 1, 'nobody bows deeper than all the way');
-        assert(holds.length === 2, 'everybody has two hands');
+        assert(index >= 0, 'the member index is negative');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(bow.down <= 1, 'the depth of the bow is greater than 1');
+        assert(holds.length === 2, 'the member does not have 2 hand positions');
 
         const member = at(this.members, index);
         const { cast, figure } = member;
@@ -232,9 +232,9 @@ export class Company {
         bows: readonly Bow[],
         shoulders: readonly Vector[],
     ): Hold {
-        assert(left <= right, 'the row runs from left to right');
-        assert(bows.length === shoulders.length, 'everybody bows');
-        assert(shoulders.length > right, 'there is nobody to hold on to');
+        assert(left <= right, 'the left index is greater than the right index');
+        assert(bows.length === shoulders.length, 'the numbers of bows and shoulders differ');
+        assert(shoulders.length > right, 'the right index is out of range');
 
         const free = left === right;
         const [one, two] = [at(bows, left), at(bows, right)];
@@ -258,9 +258,9 @@ export class Company {
     }
 
     private trail({ cast, props }: Member, index: number): void {
-        assert(cast.layout.bones.length > 0, 'a cast has bones');
-        assert(props.length >= 0, 'a member brings props');
-        assert(index >= 0, 'the members are counted from zero');
+        assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+        assert(props.length < cast.layout.bones.length, 'all bones of the member are props');
+        assert(index >= 0, 'the member index is negative');
 
         for (const { bone, from, loose, pivot } of FOLLOWERS) {
             if (!cast.layout.bones.includes(bone)) continue;
@@ -283,9 +283,9 @@ export class Company {
 }
 
 function create_guest(cast: Cast, prefix: string, groups: readonly string[]): Member {
-    assert(cast.layout.rigs !== undefined, 'a guest has a body');
-    assert(typeof prefix === 'string', 'a guest is told apart by a name');
-    assert(groups.length > 0, 'a guest is painted');
+    assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+    assert(typeof prefix === 'string', 'the prefix is not a string');
+    assert(groups.length > 0, 'the list of groups is empty');
 
     const own = new Set([
         ...cast.layout.rigs.flatMap((rig) => rig.names.map((name) => rig.prefix + name)),
@@ -299,21 +299,21 @@ function create_guest(cast: Cast, prefix: string, groups: readonly string[]): Me
 }
 
 function read_angle({ down, up }: Bow): number {
-    assert(down >= 0, 'nobody bows backwards');
-    assert(up >= 0, 'the arms go up from the hips');
+    assert(down >= 0, 'the depth of the bow is negative');
+    assert(up >= 0, 'the lift of the arms is negative');
 
     const angle = 7 + 163 * up - 30 * down;
-    assert(Number.isFinite(angle), 'an arm hangs at an angle');
+    assert(Number.isFinite(angle), 'the angle of the arm is not finite');
 
     return angle;
 }
 
 function read_arm(figure: Figure, side: Side, { angle, place }: Hold, bow: Bow): Arm {
-    assert(figure !== null, 'an arm belongs to somebody');
-    assert(side.length > 0, 'an arm is left or right');
-    assert(Number.isFinite(angle), 'an arm hangs at an angle');
-    assert(place.length === 3, 'a hand is somewhere');
-    assert(bow.up <= 1, 'the arms go up only so far');
+    assert(figure !== null, 'the figure is null');
+    assert(side.length > 0, 'the side is empty');
+    assert(Number.isFinite(angle), 'the angle of the arm is not finite');
+    assert(place.length === 3, 'the hand position does not have 3 coordinates');
+    assert(bow.up <= 1, 'the lift of the arms is greater than 1');
 
     const hand = side === 'Left' ? 1 : -1;
     const turned = angle * Math.PI / 180;
@@ -333,7 +333,7 @@ function read_arm(figure: Figure, side: Side, { angle, place }: Hold, bow: Bow):
 }
 
 function read_bow(time: number): Bow {
-    assert(Number.isFinite(time), 'time is a number');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     if (time < 0) return { down: 0, up: 0 };
 
@@ -346,27 +346,27 @@ function read_bow(time: number): Bow {
 }
 
 function read_lag(index: number): number {
-    assert(index >= 0, 'the members are counted from zero');
+    assert(index >= 0, 'the member index is negative');
 
     const lag = Math.abs(index - 4.5) * 0.07;
-    assert(lag >= 0, 'nobody bows before the middle of the row');
+    assert(lag >= 0, 'the delay of the bow is negative');
 
     return lag;
 }
 
 function read_place(index: number): Vector {
-    assert(index >= 0, 'the members are counted from zero');
-    assert(GAP > 0, 'nobody stands in anybody else');
+    assert(index >= 0, 'the member index is negative');
+    assert(GAP > 0, 'the gap between the members is not positive');
 
     return [CENTRE + (index - 4.5) * GAP, 0, index % 2 === 0 ? 5.2 : 6.3];
 }
 
 function read_player({ cast, figure }: Player): Member {
-    assert(cast.layout.rigs !== undefined, 'a player has a body');
-    assert(figure !== null, 'a player has a body');
+    assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+    assert(figure !== null, 'the figure is null');
 
     const [rig] = cast.layout.rigs;
-    assert(rig !== undefined, 'a player has a body');
+    assert(rig !== undefined, 'the first rig is missing');
 
     const piano = cast.layout.groups.includes('keys');
     const props = cast.layout.bones.filter((bone) => (
@@ -377,11 +377,11 @@ function read_player({ cast, figure }: Player): Member {
 }
 
 function read_shoulder({ figure, heels }: Member, index: number, { down, up }: Bow): Vector {
-    assert(figure !== null, 'a shoulder belongs to somebody');
-    assert(heels >= 0, 'nobody stands in the floor');
-    assert(index >= 0, 'the members are counted from zero');
-    assert(down >= 0, 'nobody bows backwards');
-    assert(up >= 0, 'the arms go up from the hips');
+    assert(figure !== null, 'the figure is null');
+    assert(heels >= 0, 'the height of the heels is negative');
+    assert(index >= 0, 'the member index is negative');
+    assert(down >= 0, 'the depth of the bow is negative');
+    assert(up >= 0, 'the lift of the arms is negative');
 
     const [, low] = figure.rest('Hips');
     const [, high] = figure.rest('LeftArm');
@@ -401,12 +401,12 @@ function read_stance(
     time: number,
     { down, up }: Bow,
 ): Omit<Stance, 'arms'> {
-    assert(figure !== null, 'a stance belongs to somebody');
-    assert(heels >= 0, 'nobody stands in the floor');
-    assert(index >= 0, 'the members are counted from zero');
-    assert(Number.isFinite(time), 'time is a number');
-    assert(down >= 0, 'nobody bows backwards');
-    assert(up >= 0, 'the arms go up from the hips');
+    assert(figure !== null, 'the figure is null');
+    assert(heels >= 0, 'the height of the heels is negative');
+    assert(index >= 0, 'the member index is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(down >= 0, 'the depth of the bow is negative');
+    assert(up >= 0, 'the lift of the arms is negative');
 
     const [, high] = figure.rest('Hips');
     const [, low] = figure.rest('LeftFoot');
@@ -439,10 +439,10 @@ function read_stance(
 }
 
 function read_yaw(index: number): number {
-    assert(index >= 0, 'the members are counted from zero');
+    assert(index >= 0, 'the member index is negative');
 
     const yaw = (4.5 - index) * 1.5 + (index % 3 - 1) * 2;
-    assert(Math.abs(yaw) < 60, 'everybody faces the room');
+    assert(Math.abs(yaw) < 60, 'the yaw is not between -60 and 60 degrees');
 
     return yaw;
 }

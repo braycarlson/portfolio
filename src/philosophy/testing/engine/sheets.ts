@@ -88,39 +88,39 @@ const NOTES: Readonly<Record<SheetName, SheetNote>> = Object.freeze({
 export const SHEETS: Readonly<Record<SheetName, Sheet>> = Object.freeze(read_sheets());
 
 export function find_film(sheet: SheetName, name: string): Film {
-    assert(name.length > 0, 'a film has a name');
+    assert(name.length > 0, 'the film name is empty');
 
     const film = SHEETS[sheet].films[name];
-    assert(film !== undefined, `${sheet} has no film called ${name}`);
+    assert(film !== undefined, `the sheet ${sheet} has no film named ${name}`);
 
     return film;
 }
 
 export function find_spots(sheet: SheetName, name: string): readonly Pair[] {
-    assert(name.length > 0, 'a thing has a name');
+    assert(name.length > 0, 'the frame name is empty');
 
     const spots = SHEETS[sheet].spots[name];
-    assert(spots !== undefined, `nothing is marked on ${name}`);
+    assert(spots !== undefined, `the frame ${name} has no spots`);
 
     return spots.map((spot): Pair => [at(spot, 0), at(spot, 1)]);
 }
 
 export function find_thing(sheet: SheetName, name: string): number {
-    assert(name.length > 0, 'a thing has a name');
+    assert(name.length > 0, 'the frame name is empty');
 
     const frame = SHEETS[sheet].names[name];
-    assert(frame !== undefined, `the ${sheet} has nothing called ${name}`);
+    assert(frame !== undefined, `the sheet ${sheet} has no frame named ${name}`);
 
     return frame;
 }
 
 function read_frame(numbers: readonly number[]): Frame {
-    assert(numbers.length === 7, 'a frame is described by seven numbers');
+    assert(numbers.length === 7, 'the frame does not have 7 values');
 
     const strip = at(numbers, 0);
     const { layer, tall, top } = at(STRIPS, strip);
     const [x, y, wide, high] = [at(numbers, 1), at(numbers, 2), at(numbers, 3), at(numbers, 4)];
-    assert(y + high <= tall, 'the drawing is cut off');
+    assert(y + high <= tall, 'the frame exceeds the height of the strip');
 
     return {
         cell: [x, top + y, wide, high],
@@ -133,7 +133,7 @@ function read_frame(numbers: readonly number[]): Frame {
 
 function read_sheets(): Record<SheetName, Sheet> {
     const names = Object.keys(NOTES) as SheetName[];
-    assert(names.length > 0, 'there are no sheets');
+    assert(names.length > 0, 'the list of sheet names is empty');
 
     const sheets = names.map((name) => {
         const { faces = {}, films = {}, frames, names: things = {}, spots = {} } = NOTES[name];

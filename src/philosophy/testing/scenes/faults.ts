@@ -62,7 +62,7 @@ export const SCENE = direct({
 });
 
 function blow_out(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -98,13 +98,13 @@ function blow_out(now: Now): Part[] {
 }
 
 function clear_up({ clock }: Now): Mood {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     return mix_moods(STORM, MORNING, smooth(0, CLEARS, clock));
 }
 
 function come_back(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const calmed = perform(CALMED, clock);

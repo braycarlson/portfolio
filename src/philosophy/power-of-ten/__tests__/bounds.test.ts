@@ -26,11 +26,11 @@ interface Seen {
 }
 
 function numbers_of(name: string, kind: string): readonly number[] {
-    assert(name.length > 0, 'a list has a name');
-    assert(kind.length > 0, 'a list has a type');
+    assert(name.length > 0, 'the list name is empty');
+    assert(kind.length > 0, 'the list type is empty');
 
     const line = PIECE_LISTS.split('\n').find((text) => text.includes(` ${name}[`));
-    assert(line !== undefined, 'the shaders have no such list');
+    assert(line !== undefined, 'the shader source does not contain the list');
 
     const items = line.slice(line.indexOf('](') + 2, line.lastIndexOf(')'));
 
@@ -47,7 +47,7 @@ function look(scene: Scene): Seen {
 
     const doubled = new Set(solid.map(({ index }) => index)).size === solid.length
         ? []
-        : ['two of them share a bit'];
+        : ['two solid bounding boxes have the same index'];
 
     const missed = props
         .filter(({ edges }) => edges.some((edge) => edge[1] > 0))
@@ -59,8 +59,8 @@ function look(scene: Scene): Seen {
     return { drawn: props.length, missed: [...doubled, ...missed] };
 }
 
-describe('whatever a scene puts into the water is looked for where it is', () => {
-    test.each(NAMED)('in %s', (_, index) => {
+describe('the bounds of the props', () => {
+    test.each(NAMED)('contain all props above the water in %s', (_, index) => {
         const { kit, scene: SceneFor } = find_source(index);
         const world = new World();
         const scene = new SceneFor(world);
@@ -89,7 +89,7 @@ describe('whatever a scene puts into the water is looked for where it is', () =>
 });
 
 describe('the pieces of the broken cube', () => {
-    test('stay inside their boxes, however rough the breaks are', () => {
+    test('are inside their bounds with the maximum roughness of the cuts', () => {
         const above = numbers_of('piece_above', 'int');
         const below = numbers_of('piece_below', 'int');
         const homes = numbers_of('piece_homes', 'vec4');

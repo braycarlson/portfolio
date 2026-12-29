@@ -52,19 +52,19 @@ const PHILOSOPHIES: readonly Philosophy[] = Object.freeze([
         ...POWER_OF_TEN,
         art: power_of_ten,
         paint: paint_glow('#7fa6dc'),
-        text: 'NASA’s ten rules for code that must never fail, as a ball on ten stepping stones.',
+        text: 'NASA’s ten rules for safety-critical code, shown as ten stepping stones.',
     },
     {
         ...TIGERSTYLE,
         art: tigerstyle,
         paint: paint_glow('#a585f2'),
-        text: 'TigerBeetle’s fifteen rules for writing software, as one night in a jazz club.',
+        text: 'TigerBeetle’s fifteen principles for software, shown as a night in a jazz club.',
     },
     {
         ...TESTING,
         art: hunt,
         paint: `url(${hunt_paint}) center / cover`,
-        text: 'How I test software, as a journey with two cats that hunt bugs.',
+        text: 'How I test software, shown as two cats that hunt for bugs.',
     },
 ]);
 

@@ -153,7 +153,7 @@ interface Timing {
 }
 
 function heading_of(from: Vector, to: Vector): Vector {
-    assert(is_vector(from, to), 'a heading goes from one spot to another');
+    assert(is_vector(from, to), 'the start or the end position is not a valid vector');
 
     const way = [to[0] - from[0], 0, to[2] - from[2]] as const;
     const far = length(way);
@@ -162,16 +162,16 @@ function heading_of(from: Vector, to: Vector): Vector {
 }
 
 function reach_for(far: number): number {
-    assert(far > 0, 'a jump goes some way');
+    assert(far > 0, 'the jump distance is not positive');
 
     const reach = REACH * Math.sqrt(Math.min(1, STONE_STRIDE / far));
-    assert(reach <= REACH, 'a long jump lands closer to the middle');
+    assert(reach <= REACH, 'the reach exceeds the maximum reach');
 
     return reach;
 }
 
 function rising_to(goal: Vector, way: Vector): Vector {
-    assert(is_vector(goal, way), 'whatever rises rises to a spot');
+    assert(is_vector(goal, way), 'the goal or the direction is not a valid vector');
 
     const beside = subtract(goal, scale(way, RISE_REACH));
 
@@ -179,10 +179,10 @@ function rising_to(goal: Vector, way: Vector): Vector {
 }
 
 function wind_up(pace: Vector): number {
-    assert(is_vector(pace), 'a jump leaves at some pace');
+    assert(is_vector(pace), 'the velocity is not a valid vector');
 
     const seconds = Math.min(WIND_SECONDS, WIND_REACH / Math.max(length(pace), 1));
-    assert(seconds > 0, 'a jump from a stand takes time');
+    assert(seconds > 0, 'the wind up time is not positive');
 
     return seconds;
 }
@@ -222,8 +222,8 @@ export class World {
     }
 
     private find_kind(mover: Mover, ground: Ground): CueKind {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(ground.rate > 0, 'the ground can not hold anything');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(ground.rate > 0, 'the rate of the ground is not positive');
 
         if (mover.boxy) return 'cube';
         if (ground === this.nest) return 'bowl';
@@ -236,9 +236,9 @@ export class World {
         balls: readonly Vector[],
         sinking: readonly Vector[],
     ): Vector {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(balls.length < 2 * this.movers.length, 'someone is in their own way');
-        assert(sinking.length < this.movers.length, 'whoever comes up is not sinking');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(balls.length < 2 * this.movers.length, 'the number of ball positions is too large');
+        assert(sinking.length < this.movers.length, 'the number of sinking movers is too large');
 
         const goal = this.standing(index, BALL_SIZE);
         const look = this.viewer?.ahead ?? null;
@@ -281,7 +281,7 @@ export class World {
     }
 
     private find_others(mover: Mover): readonly Vector[] {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         return this.movers
             .filter((other) => (other === mover ? false : other.size > 0))
@@ -290,7 +290,7 @@ export class World {
     }
 
     private find_water(mover: Mover): Vector {
-        assert(mover.size > 0, 'whoever leaves can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         const from = mover.standing;
         const home = this.is_home(mover);
@@ -335,7 +335,7 @@ export class World {
     }
 
     private find_ways(mover: Mover): readonly number[] {
-        assert(mover.size > 0, 'whoever leaves can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         if (this.is_home(mover)) {
             const awaited = this.movers.some((other) => other.heads(this.nest));
@@ -349,7 +349,7 @@ export class World {
     }
 
     private follow(mover: Mover): void {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         const { cues } = this.pond;
         const speed = length(mover.velocity);
@@ -368,7 +368,7 @@ export class World {
     }
 
     private go_down(mover: Mover): number {
-        assert(mover.goal === this.plinth, 'only what stands on the plinth goes down with it');
+        assert(mover.goal === this.plinth, 'the goal of the mover is not the plinth');
 
         mover.drop();
         const wait = this.glass.mend(mover.ground ? 0 : mover.remaining + SETTLE_SECONDS);
@@ -379,9 +379,9 @@ export class World {
     }
 
     private is_clear(mover: Mover, arc: readonly Vector[], resting: readonly Mover[]): boolean {
-        assert(mover.size > 0, 'what flies can be seen');
-        assert(arc.length > 0, 'an arc has at least one spot');
-        assert(resting.every(({ size }) => size > 0), 'what is in the way can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(arc.length > 0, 'the arc has no points');
+        assert(resting.every(({ size }) => size > 0), 'the size of a mover is not positive');
 
         const ends = [at(arc, 0), at(arc, arc.length - 1)];
         const room = mover.size + RISE_GAP;
@@ -403,8 +403,8 @@ export class World {
     }
 
     private jostle(mover: Mover, elapsed: number): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (mover.size === 0) return;
         if (!mover.falling) return;
@@ -440,11 +440,11 @@ export class World {
         { contact, flight }: Timing,
         resting: readonly Mover[],
     ): number {
-        assert(mover.size > 0, 'what leaps can be seen');
-        assert(is_vector(from, to), 'a leap goes from one spot to another');
-        assert(contact >= 0, 'nobody leaves the ground before touching it');
-        assert(flight > 0, 'a leap takes time');
-        assert(resting.every(({ size }) => size > 0), 'what is in the way can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(is_vector(from, to), 'the start or the end position is not a valid vector');
+        assert(contact >= 0, 'the contact time is negative');
+        assert(flight > 0, 'the flight time is not positive');
+        assert(resting.every(({ size }) => size > 0), 'the size of a mover is not positive');
 
         const part = BEAT_SECONDS / BEAT_PARTS;
         const parts = Math.round((contact + flight) / part);
@@ -455,7 +455,7 @@ export class World {
 
         const clear = tops.find((top) => this.is_clear(mover, create_arc(from, to, top), resting));
         const top = clear ?? at(tops, 0);
-        assert(top >= Math.max(from[1], to[1]), 'a leap goes up, then down');
+        assert(top >= Math.max(from[1], to[1]), 'the top is below the start or the end');
 
         return top;
     }
@@ -466,10 +466,10 @@ export class World {
         clearance: number,
         resting: readonly Mover[] = [],
     ): number {
-        assert(mover.size > 0, 'what leaps can be seen');
-        assert(is_vector(from, to), 'a leap goes from one spot to another');
-        assert(clearance > 0, 'a leap goes up first');
-        assert(resting.every(({ size }) => size > 0), 'what is in the way can be seen');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(is_vector(from, to), 'the start or the end position is not a valid vector');
+        assert(clearance > 0, 'the clearance is not positive');
+        assert(resting.every(({ size }) => size > 0), 'the size of a mover is not positive');
 
         const high = Math.max(from[1], to[1]);
         let rise = clearance;
@@ -480,15 +480,15 @@ export class World {
             rise += RISE_STEP;
         }
 
-        assert(rise >= clearance, 'a leap goes at least as high as planned');
+        assert(rise >= clearance, 'the rise is less than the clearance');
 
         return rise;
     }
 
     private scatter(way: Vector, reach: number, spread: number): Pair {
-        assert(is_vector(way), 'a hop goes some way');
-        assert(Number.isFinite(reach), 'a ball lands ahead of the middle or behind it');
-        assert(spread >= 0, 'a ball can not miss by less than nothing');
+        assert(is_vector(way), 'the direction is not a valid vector');
+        assert(Number.isFinite(reach), 'the reach is not finite');
+        assert(spread >= 0, 'the spread is negative');
 
         const along = reach + SCATTER_ALONG * spread * (2 * this.random() - 1);
         const aside = SCATTER_ASIDE * spread * (2 * this.random() - 1);
@@ -497,7 +497,7 @@ export class World {
     }
 
     private see_off(mover: Mover): number {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         if (mover.size === 0) {
             mover.follow([]);
@@ -525,13 +525,13 @@ export class World {
             mover.follow(legs);
         }
 
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         return wait;
     }
 
     private shine(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { lit } = this.glass;
         const rate = lit ? this.lamp_rate : LAMP_COOLING;
@@ -539,23 +539,23 @@ export class World {
     }
 
     private splash(kind: CueKind, spot: Vector, speed: number): number {
-        assert(kind.length > 0, 'whatever is heard has a kind');
-        assert(is_vector(spot), 'water splashes somewhere');
-        assert(Number.isFinite(speed), 'water splashes at some speed');
+        assert(kind.length > 0, 'the sound kind is empty');
+        assert(is_vector(spot), 'the position of the splash is not a valid vector');
+        assert(Number.isFinite(speed), 'the speed of the splash is not finite');
 
         const force = speed / PLUNGE_SPEED;
 
         if (speed < HUSH_SPEED) return 0;
 
-        assert(force > 0, 'a splash has some force');
+        assert(force > 0, 'the force is not positive');
         this.pond.cues.add(kind, spot, force);
 
         return force;
     }
 
     private time_hops(total: number, seconds?: number): readonly (number | undefined)[] {
-        assert(total >= 0, 'nobody hops less than not at all');
-        assert((seconds ?? 1) > 0, 'a hop takes time');
+        assert(total >= 0, 'the number of hops is negative');
+        assert((seconds ?? 1) > 0, 'the duration of the hop is not positive');
 
         if (seconds === undefined) return Array.from({ length: total }, () => undefined);
 
@@ -569,8 +569,8 @@ export class World {
     }
 
     private wade(mover: Mover, elapsed: number): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { boxy, goal, ground, size, spot, trace } = mover;
         const wake = this.wakes.get(mover);
@@ -604,20 +604,20 @@ export class World {
             this.drops.trail({ size: round, spot, velocity });
             this.wakes.delete(mover);
         } else {
-            assert(this.wakes.size <= this.movers.length, 'someone falls twice at once');
+            assert(this.wakes.size <= this.movers.length, 'there are more wakes than movers');
         }
     }
 
     public get balls_seen(): readonly Mover[] {
         const seen = this.balls.filter(({ size }) => size > 0);
-        assert(seen.length <= MEASURES.ball_total, 'there are too many balls');
+        assert(seen.length <= MEASURES.ball_total, 'the number of balls exceeds the capacity');
 
         return seen;
     }
 
     public get leaving(): number {
         const leaving = Math.max(...this.movers.map(({ remaining }) => remaining));
-        assert(Number.isFinite(leaving), 'something never leaves');
+        assert(Number.isFinite(leaving), 'the longest remaining time is not finite');
 
         return leaving;
     }
@@ -627,7 +627,7 @@ export class World {
     }
 
     public advance(elapsed: number): number {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const goal = this.slam_seconds > 0 ? this.slam_pace : this.pace_goal;
         this.pace = ease(this.pace, goal, PACE_RATE, elapsed);
@@ -636,7 +636,7 @@ export class World {
         this.shake = ease(this.shake, 0, SHAKE_RATE, elapsed);
 
         const paced = elapsed * this.pace;
-        assert(paced >= 0, 'paced time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
 
         this.time += paced;
         this.pond.advance(paced);
@@ -668,28 +668,28 @@ export class World {
     }
 
     public break_glass(clock: number): void {
-        assert(clock > 0, 'glass breaks before it falls');
+        assert(clock > 0, 'the time since the break is not positive');
 
         this.glass.pose(clock, this.scenery);
         this.lamp = Math.exp(-LAMP_COOLING * clock);
     }
 
     public clear(spared: readonly Mover[], finishing: readonly Mover[]): number {
-        assert(spared.length < this.movers.length, 'someone has to leave');
-        assert(finishing.every(({ busy }) => busy), 'only what is on its way can finish');
+        assert(spared.length < this.movers.length, 'the number of spared movers is too large');
+        assert(finishing.every(({ busy }) => busy), 'a finishing mover is not busy');
 
         const waits = this.movers
             .filter((mover) => !finishing.includes(mover))
             .map((mover) => (spared.includes(mover) ? mover.remaining : this.see_off(mover)));
 
         const leaving = Math.max(...waits);
-        assert(Number.isFinite(leaving), 'something never leaves');
+        assert(Number.isFinite(leaving), 'the longest remaining time is not finite');
 
         return leaving;
     }
 
     public clearing(barrier: Barrier): number {
-        assert(barrier !== null, 'nothing is in the way');
+        assert(barrier !== null, 'the barrier is null');
 
         const near = this.movers.filter(({ ahead, size, spot }) => {
             const way = Array.from({ length: WAY_PARTS + 1 }, (_, index) => {
@@ -700,13 +700,13 @@ export class World {
         });
 
         const seconds = Math.max(0, ...near.map(({ remaining }) => remaining));
-        assert(Number.isFinite(seconds), 'something never gets out of the way');
+        assert(Number.isFinite(seconds), 'the longest remaining time is not finite');
 
         return seconds;
     }
 
     public cube_into_glass(from: number): readonly Leg[] {
-        assert(from < MEASURES.stone_total, 'there is no such stone');
+        assert(from < MEASURES.stone_total, 'the stone index is out of range');
 
         const [x, y, z] = MEASURES.glass_center;
         const rim = [x, y + CUBE_SIZE, z] as const;
@@ -726,18 +726,18 @@ export class World {
     }
 
     public dim(glow: number, rate: number): void {
-        assert(glow >= 0, 'a lamp can not be darker than off');
-        assert(rate > 0, 'the lamp changes at some speed');
+        assert(glow >= 0, 'the light level of the lamp is negative');
+        assert(rate > 0, 'the rate of the lamp is not positive');
 
         this.lamp_goal = glow;
         this.lamp_rate = rate;
     }
 
     public dive(mover: Mover, from: number, to: Vector, plan: Hop = {}): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(from < MEASURES.stone_total, 'there is no such stone');
-        assert(is_vector(to), 'a dive ends at a spot');
-        assert((plan.clearance ?? 1) > 0, 'a dive starts with a jump');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(from < MEASURES.stone_total, 'the stone index is out of range');
+        assert(is_vector(to), 'the end position is not a valid vector');
+        assert((plan.clearance ?? 1) > 0, 'the clearance is not positive');
 
         const { clearance = HOP_CLEARANCE, rests = false } = plan;
         const start = this.standing(from, BALL_SIZE);
@@ -751,8 +751,8 @@ export class World {
     }
 
     public dunk(mover: Mover, x: number, z: number): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(Number.isFinite(x + z), 'what falls in the water falls somewhere');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(Number.isFinite(x + z), 'the position is not finite');
 
         const [high, low] = [[x, BALL_SIZE, z] as const, [x, DEPTH_HALF, z] as const];
         const elapsed = (BALL_SIZE - DEPTH_HALF) / DUNK_PACE / DUNK_STEPS;
@@ -775,10 +775,10 @@ export class World {
         size = BALL_SIZE,
         stride = STONE_STRIDE,
     ): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(size > 0, 'what enters can be seen');
-        assert(stride > 0, 'what enters comes from outside the picture');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(size > 0, 'the size of the mover is not positive');
+        assert(stride > 0, 'the stride is not positive');
 
         const reach = mover.boxy ? REACH_CUBE : REACH;
         const stone = this.standing(index, size);
@@ -797,8 +797,8 @@ export class World {
     }
 
     public fill_glass(mover: Mover): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(this.glass.whole, 'broken glass holds nothing');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(this.glass.whole, 'the glass is already broken');
 
         mover.rest_on(this.nest, BALL_SIZE);
         this.lamp = LAMP_BRIGHT;
@@ -811,9 +811,9 @@ export class World {
         plan: Hop = {},
         gone?: () => void,
     ): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(from !== to, 'a hop goes from one stone to another');
-        assert((plan.clearance ?? 1) > 0, 'a hop clears the stones');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(from !== to, 'the hop starts and ends on the same stone');
+        assert((plan.clearance ?? 1) > 0, 'the clearance is not positive');
 
         const { rests = false, seconds, size = BALL_SIZE, slow = false } = plan;
         const { steady = false, turns = 1 } = plan;
@@ -849,9 +849,9 @@ export class World {
     }
 
     public hops(mover: Mover, path: readonly number[], plan: Hop = {}): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
         assert(path.length > 0, 'the path has no stones');
-        assert((plan.clearance ?? 1) > 0, 'a hop clears the stones');
+        assert((plan.clearance ?? 1) > 0, 'the clearance is not positive');
 
         const times = this.time_hops(path.length - 1, plan.seconds);
 
@@ -864,8 +864,8 @@ export class World {
     }
 
     public into_glass(from: number, plan: Hop = {}, gone?: () => void): readonly Leg[] {
-        assert(from < MEASURES.stone_total, 'there is no such stone');
-        assert((plan.clearance ?? 1) > 0, 'a jump goes up first');
+        assert(from < MEASURES.stone_total, 'the stone index is out of range');
+        assert((plan.clearance ?? 1) > 0, 'the clearance is not positive');
 
         const start = this.standing(from, BALL_SIZE);
         const center = MEASURES.glass_center;
@@ -897,15 +897,15 @@ export class World {
     }
 
     public is_home({ size, spot }: Mover): boolean {
-        assert(size >= 0, 'the mover has no size');
-        assert(is_vector(spot), 'the mover has no spot');
+        assert(size >= 0, 'the size of the mover is negative');
+        assert(is_vector(spot), 'the position of the mover is not a valid vector');
 
         return distance(spot, MEASURES.glass_center) < 0.6;
     }
 
     public land(index: number, mover: Mover): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(mover.size > 0, 'what lands can be seen');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(mover.size > 0, 'the size of the mover is not positive');
 
         if (index >= this.glows_from) this.stones.light(index, 1);
 
@@ -913,9 +913,9 @@ export class World {
     }
 
     public leap(mover: Mover, plan: Leap, done?: () => void): readonly Leg[] {
-        assert(mover.size > 0, 'what leaps can be seen');
-        assert(plan.clearance > 0, 'a leap clears what it leaves and what it lands on');
-        assert(is_vector(plan.to), 'a leap ends at a spot');
+        assert(mover.size > 0, 'the size of the mover is not positive');
+        assert(plan.clearance > 0, 'the clearance is not positive');
+        assert(is_vector(plan.to), 'the end position is not a valid vector');
 
         const start = mover.standing;
         const usual = reach_for(Math.max(STONE_STRIDE, distance(start, plan.to)));
@@ -946,7 +946,7 @@ export class World {
     }
 
     public leave(mover: Mover): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         if (mover.size === 0) return [];
         if (mover.spot[1] < DEPTH_WET) return [this.sink(mover)];
@@ -997,11 +997,11 @@ export class World {
     }
 
     public restart(spared: readonly Mover[] = [], finishing: readonly Mover[] = []): number {
-        assert(spared.every(({ size }) => size > 0), 'only what can be seen can stay');
-        assert(finishing.every(({ size }) => size > 0), 'only what can be seen can finish');
+        assert(spared.every(({ size }) => size > 0), 'the size of a spared mover is not positive');
+        assert(finishing.every(({ size }) => size > 0), 'the size of a mover is not positive');
 
         const wait = Math.max(this.clear(spared, finishing), this.glass.mend());
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         this.dim(1, 1.8);
         this.slam_seconds = 0;
@@ -1012,20 +1012,20 @@ export class World {
     }
 
     public send(mover: Mover, delay: number, legs: readonly Leg[]): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(delay >= 0, 'nothing leaves before it is sent');
-        assert(legs.length > 0, 'there is nowhere to go');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(delay >= 0, 'the delay is negative');
+        assert(legs.length > 0, 'the list of legs is empty');
 
         mover.append([create_wait(Math.max(0, delay - mover.remaining)), ...legs]);
     }
 
     public send_in_time(mover: Mover, delay: number, legs: readonly Leg[]): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(delay >= 0, 'nothing leaves before it is sent');
-        assert(legs.length > 0, 'there is nowhere to go');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(delay >= 0, 'the delay is negative');
+        assert(legs.length > 0, 'the list of legs is empty');
 
         const first = legs.findIndex(({ goal }) => goal !== null);
-        assert(first >= 0, 'only what lands can land in time');
+        assert(first >= 0, 'no leg lands on a ground');
 
         const part = BEAT_SECONDS / BEAT_PARTS;
         const least = Math.max(delay, mover.remaining);
@@ -1036,27 +1036,27 @@ export class World {
     }
 
     public sink(mover: Mover): Leg {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         return create_plunge(SINK_SECONDS, () => mover.hide());
     }
 
     public slam(seconds: number, pace: number): void {
-        assert(seconds > 0, 'a slam takes time');
-        assert(pace > 0, 'a slam slows time and never stops it');
+        assert(seconds > 0, 'the duration of the slam is not positive');
+        assert(pace > 0, 'the pace is not positive');
 
         this.slam_pace = pace;
         this.slam_seconds = seconds;
     }
 
     public slow(pace: number): void {
-        assert(pace > 0, 'time slows and never stops');
+        assert(pace > 0, 'the pace is not positive');
 
         this.pace_goal = pace;
     }
 
     public smash(): void {
-        assert(this.glass.whole, 'broken glass can not break again');
+        assert(this.glass.whole, 'the glass is already broken');
 
         this.dim(1, 2.4);
         this.glass.shatter();
@@ -1067,14 +1067,14 @@ export class World {
 
     public spare(): Mover {
         const mover = this.balls.find(({ busy, size }) => !busy && size === 0);
-        assert(mover !== undefined, 'every ball is in use');
+        assert(mover !== undefined, 'no ball is available');
 
         return mover;
     }
 
     public standing(index: number, size: number): Vector {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(size > 0, 'what stands on a stone can be seen');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(size > 0, 'the size of the mover is not positive');
 
         const { x, z } = this.stones.place(index);
 
@@ -1082,8 +1082,8 @@ export class World {
     }
 
     public surface(mover: Mover, index: number): readonly Leg[] {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         const stone = this.standing(index, BALL_SIZE);
         const others = this.movers.filter((other) => (other === mover ? false : other.size > 0));

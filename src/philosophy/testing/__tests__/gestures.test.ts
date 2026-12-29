@@ -33,8 +33,8 @@ interface Turn extends Gesture {
 }
 
 function add_seconds(film: Gesture['film'], part: string): number {
-    assert(film in SHEETS.angela.films, 'she has no such film');
-    assert(part.length > 0, 'a part has a name');
+    assert(film in SHEETS.angela.films, 'the film does not exist');
+    assert(part.length > 0, 'the part name is empty');
 
     const { parts, seconds } = find_film('angela', film);
     const [from = 0, to = 0] = parts?.[part] ?? [];
@@ -42,14 +42,14 @@ function add_seconds(film: Gesture['film'], part: string): number {
 
     for (let picture = from; picture < to; picture += 1) sum += at(seconds, picture);
 
-    assert(sum >= 0, 'time ran backwards');
+    assert(sum >= 0, 'the duration of the part is negative');
 
     return sum;
 }
 
 function draw_turns(seed: number): Turn[] {
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(seed < PLANS, 'there are fewer plans');
+    assert(seed >= 0, 'the seed is negative');
+    assert(seed < PLANS, 'the seed is out of range');
 
     const random = create_random(seed);
     let free = 0;
@@ -66,8 +66,8 @@ function draw_turns(seed: number): Turn[] {
 }
 
 function find_glow(frame: number, [x, y]: readonly [number, number]): number {
-    assert(frame >= 0, 'the drawings are counted from zero');
-    assert(Number.isFinite(x + y), 'the light is nowhere');
+    assert(frame >= 0, 'the frame index is negative');
+    assert(Number.isFinite(x + y), 'the position in the frame is not finite');
 
     const { cell: [left, up], left: across, page, top } = at(SHEETS.angela.frames, frame);
     const { shares, wide } = at(GLOW, page);
@@ -80,27 +80,27 @@ function find_glow(frame: number, [x, y]: readonly [number, number]): number {
     ));
 
     const share = Math.max(...near) / 255;
-    assert(share <= 1, 'nothing is brighter than light');
+    assert(share <= 1, 'the share is greater than 1');
 
     return share;
 }
 
 function look(turns: readonly Turn[], clock: number): string {
-    assert(clock >= 0, 'the step has not begun');
-    assert(turns.every(({ ends, since }) => ends > since), 'a gesture ends before it begins');
+    assert(clock >= 0, 'the step time is negative');
+    assert(turns.every(({ ends, since }) => ends > since), 'a gesture duration is not positive');
 
     return turns.find(({ ends, since }) => clock >= since && clock < ends)?.film ?? 'stand';
 }
 
 function watch(clock: number): Now {
-    assert(clock >= 0, 'the step has not begun');
-    assert(clock < ROOM, 'nobody watches for so long');
+    assert(clock >= 0, 'the step time is negative');
+    assert(clock < ROOM, 'the step time is out of range');
 
     return { aspect: 1.6, before: 0, clock, left: 0, step: 0, time: clock + 7 };
 }
 
-describe('her gestures', () => {
-    test('begin and end when their films say so', () => {
+describe('the gestures of Angela', () => {
+    test('gesture returns the planned film at each time', () => {
         const wrong: unknown[] = [];
 
         for (let seed = 0; seed < PLANS; seed += 1) {
@@ -127,17 +127,17 @@ describe('her gestures', () => {
         expect(wrong).toEqual([]);
     });
 
-    test('refuse to begin while she is still busy', () => {
+    test('plan_gestures throws if 2 gestures overlap or a duration is 0', () => {
         const [first, second] = [
             { film: 'raise', holds: 2, since: 1 },
             { film: 'point', holds: 1, since: 2.5 },
         ] as const;
 
-        expect(() => plan_gestures([first, second])).toThrow('she is still busy');
-        expect(() => plan_gestures([{ ...first, holds: 0 }])).toThrow('a gesture is over at once');
+        expect(() => plan_gestures([first, second])).toThrow('the previous gesture');
+        expect(() => plan_gestures([{ ...first, holds: 0 }])).toThrow('held part is not positive');
     });
 
-    test('keep the light in the lantern she holds, in every picture of every film', () => {
+    test('the lamp position is inside the glow of the lantern in all frames', () => {
         const films = Object.entries(SHEETS.angela.films);
 
         const dark = films.flatMap(([name, { frames, lamp = [] }]) => (

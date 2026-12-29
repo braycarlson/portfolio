@@ -109,7 +109,7 @@ class ScopeScene extends Scene {
     }
 
     private arrange(aside: boolean, delay = 0): void {
-        assert(delay >= 0, 'a stone can not move before it is told to');
+        assert(delay >= 0, 'the delay is negative');
 
         const { stones } = this.world;
         const middle = at(PATH, MIDDLE);
@@ -162,7 +162,7 @@ class ScopeScene extends Scene {
             })
             .map(({ ball }) => ball)
             .filter(({ busy, size }) => (busy ? size > 0 : false));
-        assert(finishing.length <= this.passing.length, 'a ball finishes twice');
+        assert(new Set(finishing).size === finishing.length, 'a ball is in the list twice');
 
         return finishing;
     }
@@ -177,7 +177,7 @@ class ScopeScene extends Scene {
     }
 
     private knock(kept: Mover): void {
-        assert(kept.size > 0, 'there is nothing to knock into the water');
+        assert(kept.size > 0, 'the size of the ball is not positive');
 
         const { world } = this;
         const from = kept.standing;
@@ -207,7 +207,7 @@ class ScopeScene extends Scene {
         const { kept, world } = this;
         const [front, ...others] = this.walls;
         const ready = Math.max(wait, arrived);
-        assert(front !== undefined, 'the room has a front wall');
+        assert(front !== undefined, 'the front wall is missing');
 
         this.raise(others, arrived);
         front.move(false, ready);
@@ -230,10 +230,10 @@ class ScopeScene extends Scene {
         route: Pick<Passing, 'needs_middle' | 'past'>,
         legs: readonly Leg[],
     ): void {
-        assert(ball.size >= 0, 'the ball has no size');
-        assert(delay >= 0, 'nothing leaves before it is sent');
-        assert(!Number.isNaN(route.past), 'a route is safe from some point on');
-        assert(legs.length > 0, 'there is nowhere to go');
+        assert(ball.size >= 0, 'the size of the ball is negative');
+        assert(delay >= 0, 'the delay is negative');
+        assert(!Number.isNaN(route.past), 'the end position of the route is not a number');
+        assert(legs.length > 0, 'the list of legs is empty');
 
         this.passing = [...this.passing, { ball, ...route, seconds: add_seconds(legs) }];
         this.world.send_in_time(ball, delay, legs);
@@ -266,15 +266,15 @@ class ScopeScene extends Scene {
     }
 
     private raise(walls: readonly Wall[], arrived: number): void {
-        assert(walls.length > 0, 'there is no wall to raise');
-        assert(arrived >= 0, 'the stone arrives after it is sent');
+        assert(walls.length > 0, 'the list of walls is empty');
+        assert(arrived >= 0, 'the arrival time is negative');
 
         this.raising = walls;
         this.raising_seconds = Math.max(0, arrived - WALL_SECONDS);
     }
 
     private send_past(wait: number, over: boolean): void {
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         const { world } = this;
         const ball = world.spare();
@@ -316,7 +316,7 @@ class ScopeScene extends Scene {
         });
 
         const wait = Math.max(left, ...gaps);
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         const lowers = rests ? moves : true;
 
@@ -339,7 +339,7 @@ class ScopeScene extends Scene {
         world.send(kept, appears, arrive);
 
         const arrived = appears + add_seconds(arrive) + SETTLE_SECONDS;
-        assert(arrived > appears, 'the ball needs time to arrive');
+        assert(arrived > appears, 'the ball does not arrive after it appears');
 
         return { arrived, wait };
     }
@@ -368,8 +368,8 @@ class ScopeScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         for (const wall of this.walls) wall.advance(paced, this.world.pond, this.random);
 

@@ -88,7 +88,7 @@ afterAll(async () => {
 });
 
 describe('static_site', () => {
-    test('the home page is the shell with its markup and styles filled in', async () => {
+    test('the home page is the shell with the markup and the styles inserted', async () => {
         const home = String(await read('index.html'));
         const shell = String(await read('shell.html'));
         const start = shell.indexOf('<link rel="stylesheet"');
@@ -110,7 +110,7 @@ describe('static_site', () => {
     test.each([
         ['poem/index.html', [RULE_SHARED]],
         ['story/index.html', [RULE_SHARED, RULE_STORY]],
-    ])('the page %s has its styles before its script can run', async (name, rules) => {
+    ])('the page %s contains its styles in the head', async (name, rules) => {
         const page = String(await read(name));
         const [head] = page.split('</head>');
 
@@ -121,14 +121,14 @@ describe('static_site', () => {
         for (const rule of rules) expect(head).toContain(`<style>${rule}</style>`);
     });
 
-    test('the shell is left without markup', async () => {
+    test('the shell contains no markup', async () => {
         const shell = String(await read('shell.html'));
 
         expect(shell).toContain(ROOT_EMPTY);
         expect(shell).toContain('rel="stylesheet"');
     });
 
-    test('every compressed copy unpacks to its original', async () => {
+    test('each compressed copy unpacks to its original', async () => {
         const names = await readdir(path.join(project, 'dist'), { recursive: true });
         const copies = names.filter((name) => name.endsWith('.br'));
 

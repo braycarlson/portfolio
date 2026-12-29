@@ -8,7 +8,7 @@ export interface Devices {
 }
 
 function create_buffer(options: AudioBufferOptions): AudioBuffer {
-    assert(options.length > 0, 'a recording is never empty');
+    assert(options.length > 0, 'the recording is empty');
 
     return new AudioBuffer(options);
 }

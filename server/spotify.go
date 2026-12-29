@@ -110,7 +110,7 @@ func image_fitting(track *SpotifyTrack) string {
 
 func is_better_fit(image SpotifyImage, fitting SpotifyImage) bool {
 	assert(image.Width >= 0, "is_better_fit received a negative width")
-	assert(fitting.Width >= 0, "is_better_fit received a negative width to beat")
+	assert(fitting.Width >= 0, "is_better_fit received a negative fitting width")
 
 	if min(image.Width, fitting.Width) < art_width_min {
 		return image.Width > fitting.Width
@@ -297,7 +297,7 @@ func (s *spotify_client) request_token(
 	}
 
 	if result.Access_token == "" {
-		return token_response{}, errors.New("token response carries no access token")
+		return token_response{}, errors.New("token response contains no access token")
 	}
 
 	return result, nil

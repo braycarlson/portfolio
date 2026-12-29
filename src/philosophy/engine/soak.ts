@@ -14,10 +14,10 @@ export class Soak {
     public damp = 0;
 
     public drip(elapsed: number, spot: Pair, pond: Pond, random: Random): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(Number.isFinite(spot[0] + spot[1]), 'a drop falls somewhere');
-        assert(pond !== null, 'a drop falls into water');
-        assert(typeof random === 'function', 'a drop needs a source of chance');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(Number.isFinite(spot[0] + spot[1]), 'the position of the drop is not finite');
+        assert(pond !== null, 'the pond is null');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const chance = DRIPS_PER_SECOND * this.damp ** 3 * elapsed;
 
@@ -28,13 +28,13 @@ export class Soak {
     }
 
     public dry(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.damp = ease(this.damp, 0, DRY_RATE, elapsed);
     }
 
     public reset(under: boolean): void {
-        assert(typeof under === 'boolean', 'whatever is under water is wet');
+        assert(typeof under === 'boolean', 'the underwater flag is not a boolean');
 
         this.damp = under ? 1 : 0;
     }

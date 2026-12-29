@@ -17,8 +17,8 @@ interface Crossing {
 }
 
 function create_crossing(stride: number, total: number): Crossing {
-    assert(stride > 0, 'the stones are apart');
-    assert(total > 1, 'a hop goes from one stone to another');
+    assert(stride > 0, 'the distance between the stones is not positive');
+    assert(total > 1, 'the number of stones is less than 2');
 
     const world = new World();
     world.stones.arrange(count_from(0, total - 1).map((index) => ({ x: stride * index, z: 0 })));
@@ -31,8 +31,8 @@ function create_crossing(stride: number, total: number): Crossing {
 }
 
 function find_landings(stride: number, total: number): readonly number[] {
-    assert(stride > 0, 'the stones are apart');
-    assert(total > 0, 'the ball lands at least once');
+    assert(stride > 0, 'the distance between the stones is not positive');
+    assert(total > 0, 'the number of landings is not positive');
 
     const { mover, world } = create_crossing(stride, 2);
     const path = count_from(0, total).map((hop) => hop % 2);
@@ -52,20 +52,20 @@ function find_landings(stride: number, total: number): readonly number[] {
         if (!mover.busy) break;
     }
 
-    assert(landings.length === total, 'the ball missed a stone');
+    assert(landings.length === total, 'the number of landings is incorrect');
 
     return landings;
 }
 
 function find_pace(spots: readonly Vector[], index: number): Vector {
-    assert(index > 0, 'a pace needs a spot before');
-    assert(index < spots.length, 'the ball was not there yet');
+    assert(index > 0, 'the position index is not positive');
+    assert(index < spots.length, 'the position index is out of range');
 
     return scale(subtract(at(spots, index), at(spots, index - 1)), 1 / FRAME_TINY);
 }
 
-describe('a ball that crosses the stones', () => {
-    test('never stops on the way', () => {
+describe('a ball that hops across the stones', () => {
+    test('the forward speed does not fall below 0.4 times the mean', () => {
         const { mover, world } = create_crossing(STONE_STRIDE, STONES);
         const last = world.stones.ground(STONES - 1);
         const paces: number[] = [];
@@ -101,7 +101,7 @@ describe('a ball that crosses the stones', () => {
         expect(farthest - nearest).toBeGreaterThan(0.05);
     });
 
-    test('pushes a stone by as much as its own pace changes', () => {
+    test('the impulse on a stone equals the change in velocity of the ball', () => {
         const { mover, world } = create_crossing(STONE_STRIDE, 3);
         const strike = spyOn(world.stones, 'strike');
         const middle = world.stones.ground(1);
@@ -137,8 +137,8 @@ describe('a ball that crosses the stones', () => {
     });
 });
 
-describe('a ball on a row of stones', () => {
-    test('hops the same way whether or not another ball splashes', () => {
+describe('World.hops', () => {
+    test('returns the same targets with and without a splash of another ball', () => {
         const paths = [false, true].map((splashes) => {
             const world = new World();
             world.stones.arrange(create_row(0, 0, STONES));

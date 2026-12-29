@@ -32,7 +32,7 @@ const SWARM = Object.freeze<Motes>({
 });
 
 export function rehearse(area: AreaName): readonly Moment[] {
-    assert(area.length > 0, 'an area has a name');
+    assert(area.length > 0, 'the area name is empty');
 
     const everything: Part = {
         beams: [{ place: HERE, seed: 1, strands: 1, strength: 1, tall: 100, wide: 100 }],
@@ -57,8 +57,8 @@ export function rehearse(area: AreaName): readonly Moment[] {
 }
 
 function create_sprite(sheet: SheetName, depth: number): Sprite {
-    assert(sheet.length > 0, 'a sheet has a name');
-    assert(Number.isFinite(depth), 'the sprite stands nowhere');
+    assert(sheet.length > 0, 'the sheet name is empty');
+    assert(Number.isFinite(depth), 'the depth of the sprite is not finite');
 
     return { frame: 0, place: [0, 0, depth], sheet };
 }

@@ -62,7 +62,7 @@ afterAll(() => {
 });
 
 function create_spots(skin: Skin): readonly Spot[] {
-    assert(skin.leads.length === skin.count, 'every point hangs on a bone');
+    assert(skin.leads.length === skin.count, 'the numbers of lead bones and points differ');
 
     const parts = new Map<string, number[]>();
 
@@ -87,9 +87,9 @@ function create_spots(skin: Skin): readonly Spot[] {
 }
 
 function find_farthest(skin: Skin, points: readonly number[], from: number): number {
-    assert(skin.count > 0, 'there is no surface');
-    assert(points.length > 0, 'a bone moves some of the surface');
-    assert(points.includes(from), 'a bone moves all of its points');
+    assert(skin.count > 0, 'the skin has no points');
+    assert(points.length > 0, 'the bone has no points');
+    assert(points.includes(from), 'the start point is not in the list of points');
 
     const start = read_rest(skin, from);
     const fars = points.map((point) => distance(read_rest(skin, point), start));
@@ -98,8 +98,8 @@ function find_farthest(skin: Skin, points: readonly number[], from: number): num
 }
 
 function read_rest({ count, places }: Skin, point: number): Vector {
-    assert(places.length === count * 3, 'every point is somewhere');
-    assert(point < count, 'the skin has no such point');
+    assert(places.length === count * 3, 'the number of coordinates is not 3 per point');
+    assert(point < count, 'the point index is out of range');
 
     const [x = 0, y = 0, z = 0] = Array.from({ length: 3 }, (_, axis) => places[point * 3 + axis]);
 
@@ -107,9 +107,9 @@ function read_rest({ count, places }: Skin, point: number): Vector {
 }
 
 function go(scene: Scene, now: Watched, run: Piece, look: Look): Watched {
-    assert(scene.stills.length > run.step, 'the scene has no such step');
-    assert(now.since >= 0, 'time ran backwards');
-    assert(typeof look === 'function', 'nobody is looking');
+    assert(scene.stills.length > run.step, 'the step index is out of range');
+    assert(now.since >= 0, 'the elapsed time is negative');
+    assert(typeof look === 'function', 'the look callback is not a function');
 
     let seen = now;
 
@@ -122,7 +122,7 @@ function go(scene: Scene, now: Watched, run: Piece, look: Look): Watched {
 }
 
 function list_seams(cues: readonly Cue[]): readonly Seam[] {
-    assert(cues.length > 0, 'a step has its sounds');
+    assert(cues.length > 0, 'the list of cues is empty');
 
     return cues
         .filter(({ kind }) => kind === 'music')
@@ -134,8 +134,8 @@ function list_seams(cues: readonly Cue[]): readonly Seam[] {
 }
 
 async function load_skins(source: Library, page: string) {
-    assert(source !== null, 'a scene takes its props from the library');
-    assert(page.length > 0, 'a page has a name');
+    assert(source !== null, 'the library is null');
+    assert(page.length > 0, 'the page id is empty');
 
     const load = source.load.bind(source);
     const skins = new Map<CastLayout, Skin>();
@@ -151,8 +151,8 @@ async function load_skins(source: Library, page: string) {
     return { scene, skins };
 }
 
-describe.each(PAGES)('on %s', (page) => {
-    test.each(STEPS)('nothing leaps when the music starts again, step %d', async (step) => {
+describe.each(PAGES)('the page %s', (page) => {
+    test.each(STEPS)('the casts do not jump when music starts or loops, step %d', async (step) => {
         const [{ scene, skins }, { sheet }] = await Promise.all([
             load_skins(library, page),
             load_program(page),
@@ -175,7 +175,7 @@ describe.each(PAGES)('on %s', (page) => {
 
                 for (const cast of casts) {
                     const skin = skins.get(cast.layout);
-                    assert(skin !== undefined, 'everything on stage comes from the library');
+                    assert(skin !== undefined, 'the cast has no skin');
 
                     const known = spots.get(cast) ?? create_spots(skin);
                     spots.set(cast, known);

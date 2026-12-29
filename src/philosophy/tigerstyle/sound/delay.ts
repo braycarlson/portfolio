@@ -23,9 +23,9 @@ export class Delays {
     private step = ON_TIME;
 
     public begin({ since, started }: Moment, { heard, now }: Pulse): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(started >= since, 'a step begins after its page');
-        assert(now >= heard, 'a sound is heard after it is played');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(started >= since, 'the scene time is less than the step time');
+        assert(now >= heard, 'the current time is before the sound');
 
         const start = { from: now, late: Math.min(now - heard + EDGE, LATE_MOST) };
         this.page = started < FRESH ? start : this.page;
@@ -33,12 +33,12 @@ export class Delays {
     }
 
     public read(clock: ClockName, now: number): Delay {
-        assert(clock.length > 0, 'a clock has a name');
-        assert(now >= 0, 'the sound has a time');
+        assert(clock.length > 0, 'the clock name is empty');
+        assert(now >= 0, 'the audio time is negative');
 
         const { from, late } = ['clock', 'since'].includes(clock) ? this.step : this.page;
         const left = Math.max(0, late - Math.max(0, now - from) * PACE);
-        assert(left <= LATE_MOST, 'a delay only ever shrinks');
+        assert(left <= LATE_MOST, 'the remaining delay exceeds the maximum delay');
 
         return { late: left, pace: left > 0 ? PACE : 0 };
     }

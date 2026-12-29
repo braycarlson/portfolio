@@ -176,11 +176,11 @@ export class Figure {
     });
 
     constructor(cast: Cast, prefix = '') {
-        assert(cast.layout.bones.length > 0, 'the cast has no bones');
-        assert(typeof prefix === 'string', 'a player is told apart by a name');
+        assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+        assert(typeof prefix === 'string', 'the prefix is not a string');
 
         const rig = cast.layout.rigs?.find((other) => other.prefix === prefix);
-        assert(rig !== undefined, `the cast has no player called ${prefix}`);
+        assert(rig !== undefined, `the cast has no rig with the prefix ${prefix}`);
 
         this.bones = rig.names.map((name) => cast.find(prefix + name));
         this.cast = cast;
@@ -193,7 +193,7 @@ export class Figure {
     }
 
     public pose(stance: Stance): void {
-        assert(is_vector(stance.place), 'a player stands somewhere');
+        assert(is_vector(stance.place), 'the position of the figure is not a valid vector');
 
         this.bow(stance);
 
@@ -206,12 +206,12 @@ export class Figure {
     }
 
     public bow({ chest, head, hips, place, shoulders }: Torso): void {
-        assert(chest.every((bent) => is_basis(bent)), 'a back bends by three turns');
-        assert(head.every((bent) => is_basis(bent)), 'a neck bends by three turns');
-        assert(is_basis(hips), 'the hips turn');
-        assert(is_vector(place), 'a player stands somewhere');
-        assert(is_basis(shoulders.Left), 'the left shoulder turns');
-        assert(is_basis(shoulders.Right), 'the right shoulder turns');
+        assert(chest.every((bent) => is_basis(bent)), 'a chest rotation is not a valid basis');
+        assert(head.every((bent) => is_basis(bent)), 'a head rotation is not a valid basis');
+        assert(is_basis(hips), 'the hip rotation is not a valid basis');
+        assert(is_vector(place), 'the position of the figure is not a valid vector');
+        assert(is_basis(shoulders.Left), 'the left shoulder rotation is not a valid basis');
+        assert(is_basis(shoulders.Right), 'the right shoulder rotation is not a valid basis');
 
         this.joints.put(this.find('Hips'), { place, turned: hips });
 
@@ -231,8 +231,8 @@ export class Figure {
     }
 
     public drape(skirt: string, swung: Basis): void {
-        assert(skirt.length > 0, 'a skirt has a name');
-        assert(is_basis(swung), 'a skirt swings by a turn');
+        assert(skirt.length > 0, 'the skirt name is empty');
+        assert(is_basis(swung), 'the swing of the skirt is not a valid basis');
 
         const hips = this.joints.read_joint(this.find('Hips'));
         const waist = this.cast.read_rest(skirt);
@@ -254,17 +254,17 @@ export class Figure {
     }
 
     public find_elbow(side: Side, wrist: Vector, pole: Vector): Vector {
-        assert(side.length > 0, 'an arm is left or right');
-        assert(is_vector(pole, wrist), 'an arm reaches somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(pole, wrist), 'the pole or the wrist is not a valid vector');
 
         return this.fold(side, this.where(`${side}Arm`), { pole, wrist }).joint;
     }
 
     public grasp(side: Side, grips: readonly Grip[], bar: Bar, pole: Vector): Arm {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(grips.length > 1, 'a hand that follows its arm changes its grip');
-        assert(is_vector(bar.inward, bar.place, bar.way), 'a hand holds something somewhere');
-        assert(is_vector(pole), 'an elbow points somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(grips.length > 1, 'the list has fewer than 2 grips');
+        assert(is_vector(bar.inward, bar.place, bar.way), 'a vector of the bar is not valid');
+        assert(is_vector(pole), 'the pole of the elbow is not a valid vector');
 
         const from = this.find_shoulder(side);
         const thumb = scale(normalize(bar.way), side === 'Left' ? -1 : 1);
@@ -276,7 +276,7 @@ export class Figure {
             const along = normalize(subtract(end, joint));
             const steep = Math.asin(clamp(dot(along, thumb), -1, 1)) * 180 / Math.PI;
             const inward = cross(bar.way, along);
-            assert(length(inward) > 0, 'an arm does not lie along what it holds');
+            assert(length(inward) > 0, 'the cross product of the forearm and the bar is zero');
 
             held = this.hold(side, pick_grip(grips, -steep * FOLLOWS), { ...bar, inward });
         }
@@ -285,9 +285,9 @@ export class Figure {
     }
 
     public hold(side: Side, grip: Grip, { inward, place, way }: Bar): Held {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(grip.curls.length === FINGERS, 'a hand has five fingers');
-        assert(is_vector(inward, place, way), 'a hand holds something somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(grip.curls.length === FINGERS, 'the grip does not have curls for 5 fingers');
+        assert(is_vector(inward, place, way), 'a vector of the bar is not valid');
 
         const { size } = this.rig.hands[side];
         const palm = normalize(subtract(inward, scale(way, dot(inward, way) / dot(way, way))));
@@ -306,8 +306,8 @@ export class Figure {
     }
 
     public move_arm(side: Side, arm: Arm): void {
-        assert(side.length > 0, 'an arm is left or right');
-        assert(is_vector(arm.place), 'an arm reaches somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(arm.place), 'the position of the hand is not a valid vector');
 
         this.reach(side, arm);
 
@@ -317,16 +317,16 @@ export class Figure {
     }
 
     public near(place: Vector): Vector {
-        assert(is_vector(place), 'a place is somewhere');
+        assert(is_vector(place), 'the position is not a valid vector');
 
         return rotate(flip(this.root.turned), subtract(place, this.root.place));
     }
 
     public point(side: Side, pointed: Pointed, finger: number, goal: Vector): Vector {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(is_vector(pointed.palm, pointed.way), 'a hand points somewhere');
-        assert(finger > 0, 'a thumb does not point');
-        assert(is_vector(goal), 'a finger touches something somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(pointed.palm, pointed.way), 'a hand direction is not a valid vector');
+        assert(finger > 0, 'the finger index is not positive');
+        assert(is_vector(goal), 'the goal of the finger is not a valid vector');
 
         const { palm, size, way } = this.rig.hands[side];
         const hand = side === 'Left' ? 1 : -1;
@@ -341,25 +341,25 @@ export class Figure {
     }
 
     public put(place: Vector, degrees: number): void {
-        assert(is_vector(place), 'a player stands somewhere');
-        assert(Number.isFinite(degrees), 'a player faces somewhere');
+        assert(is_vector(place), 'the position of the figure is not a valid vector');
+        assert(Number.isFinite(degrees), 'the rotation angle of the figure is not finite');
 
         this.root = { place, turned: spin([0, 1, 0], degrees) };
         write_affine(this.frame, this.root.turned, place);
     }
 
     public read_hand(side: Side): number {
-        assert(side.length > 0, 'a hand is left or right');
+        assert(side.length > 0, 'the side is empty');
 
         const { size } = this.rig.hands[side];
-        assert(size > 0, 'a hand has a size');
+        assert(size > 0, 'the size of the hand is not positive');
 
         return size;
     }
 
     public read_highest(place: Vector, legs: Stance['legs']): number {
-        assert(is_vector(place), 'a player stands somewhere');
-        assert(is_vector(legs.Left.ankle, legs.Right.ankle), 'both feet are somewhere');
+        assert(is_vector(place), 'the position of the figure is not a valid vector');
+        assert(is_vector(legs.Left.ankle, legs.Right.ankle), 'an ankle is not a valid vector');
 
         return Math.min(...SIDES.map((side) => {
             const [hip, knee, foot] = [
@@ -377,19 +377,19 @@ export class Figure {
     }
 
     public rest(name: string): Vector {
-        assert(name.length > 0, 'a joint has a name');
+        assert(name.length > 0, 'the joint name is empty');
 
         return at(this.rig.rest, this.find(name));
     }
 
     public touch(side: Side, held: Held, { bent, finger, goal, pad, slides }: Touch): Curl {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(is_vector(held.palm, held.place, held.way), 'a hand is somewhere');
-        assert(bent.every(Number.isFinite), 'a finger bends by an angle');
-        assert(finger < FINGERS, 'a hand has five fingers');
-        assert(is_vector(goal), 'a finger touches something somewhere');
-        assert(pad >= 0, 'a finger is never thinner than nothing');
-        assert(!slides || length(slides) > 0, 'a finger slides along some way');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(held.palm, held.place, held.way), 'a vector of the hand is not valid');
+        assert(bent.every(Number.isFinite), 'a bend angle of the finger is not finite');
+        assert(finger < FINGERS, 'the finger index is out of range');
+        assert(is_vector(goal), 'the goal of the finger is not a valid vector');
+        assert(pad >= 0, 'the thickness of the finger pad is negative');
+        assert(!slides || length(slides) > 0, 'the slide direction has zero length');
 
         const { palm, size, way } = this.rig.hands[side];
         const hand = side === 'Left' ? 1 : -1;
@@ -401,7 +401,7 @@ export class Figure {
         );
         const opposed = finger === 0 ? spin(way, held.thumb[0] * hand) : BASIS_STILL;
         const reach = subtract(near, this.rest(`${side}Finger${finger + 1}1`));
-        assert(dot(reach, way) > 0, 'a finger touches what lies ahead of its knuckle');
+        assert(dot(reach, way) > 0, 'the goal is not in front of the knuckle');
 
         const deep = dot(reach, palm) - pad;
         const [second, third] = bent;
@@ -418,10 +418,10 @@ export class Figure {
     }
 
     public swing(side: Side, from: Arm, to: Arm, share: number): Arm {
-        assert(side.length > 0, 'an arm is left or right');
-        assert(is_vector(from.place, to.place), 'both arms reach somewhere');
-        assert(share >= 0, 'a share is never negative');
-        assert(share <= 1, 'a share is never more than one');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(from.place, to.place), 'a hand position is not a valid vector');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
 
         const shoulder = this.find_shoulder(side);
         const out: Vector = [side === 'Left' ? 0.8 : -0.8, 0, 0.6];
@@ -433,22 +433,22 @@ export class Figure {
     }
 
     public toward(way: Vector): Vector {
-        assert(is_vector(way), 'a direction points somewhere');
+        assert(is_vector(way), 'the direction is not a valid vector');
 
         return rotate(flip(this.root.turned), way);
     }
 
     public where(name: string): Vector {
-        assert(name.length > 0, 'a joint has a name');
+        assert(name.length > 0, 'the joint name is empty');
 
         return read_shift(this.joints.read(this.find(name)));
     }
 
     private curl(side: Side, { curls, spread, thumb }: Arm): void {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(curls.length === FINGERS, 'a hand has five fingers');
-        assert(Number.isFinite(spread), 'the fingers are spread by an angle');
-        assert(thumb.length === 2, 'a thumb turns two ways');
+        assert(side.length > 0, 'the side is empty');
+        assert(curls.length === FINGERS, 'the hand does not have curls for 5 fingers');
+        assert(Number.isFinite(spread), 'the spread angle of the fingers is not finite');
+        assert(thumb.length === 2, 'the thumb does not have 2 angles');
 
         const { palm, way } = this.rig.hands[side];
         const { fingers } = this.limbs[side];
@@ -471,16 +471,16 @@ export class Figure {
     }
 
     private find(name: string): number {
-        assert(name.length > 0, 'a joint has a name');
+        assert(name.length > 0, 'the joint name is empty');
 
         const slot = this.index.get(name);
-        assert(slot !== undefined, `the player has no joint called ${name}`);
+        assert(slot !== undefined, `the figure has no joint called ${name}`);
 
         return slot;
     }
 
     private find_limbs(side: Side): Limbs {
-        assert(side.length > 0, 'a limb is left or right');
+        assert(side.length > 0, 'the side is empty');
 
         const fingers = Array.from({ length: FINGERS * JOINTS }, (_, index) => (
             this.find(`${side}Finger${Math.floor(index / JOINTS) + 1}${index % JOINTS + 1}`)
@@ -501,7 +501,7 @@ export class Figure {
     }
 
     private find_shoulder(side: Side): Vector {
-        assert(side.length > 0, 'an arm is left or right');
+        assert(side.length > 0, 'the side is empty');
 
         const { arm } = this.limbs[side];
 
@@ -509,15 +509,15 @@ export class Figure {
     }
 
     private find_wrist(side: Side, { place, way }: Held): Vector {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(is_vector(place, way), 'a hand reaches somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(place, way), 'the hand position or direction is not a valid vector');
 
         return subtract(place, scale(way, this.rig.hands[side].size));
     }
 
     private fold(side: Side, from: Vector, { pole, wrist }: Bent): Fold {
-        assert(side.length > 0, 'an arm is left or right');
-        assert(is_vector(from, pole, wrist), 'an arm reaches from somewhere to somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(from, pole, wrist), 'the shoulder, pole or wrist is not a valid vector');
 
         const { arm, elbow, hand } = this.limbs[side];
         const middle = at(this.rig.rest, elbow);
@@ -529,15 +529,15 @@ export class Figure {
     }
 
     private pin(slot: number): void {
-        assert(slot < this.joints.count, 'the player has no such joint');
+        assert(slot < this.joints.count, 'the joint index is out of range');
 
         chain(this.held, this.frame, this.joints.read(slot));
         this.cast.hang(at(this.bones, slot), this.held, at(this.rig.rest, slot));
     }
 
     private reach(side: Side, arm: Arm): void {
-        assert(side.length > 0, 'an arm is left or right');
-        assert(is_vector(arm.palm, arm.place, arm.pole, arm.way), 'an arm reaches somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(arm.palm, arm.place, arm.pole, arm.way), 'an arm vector is not valid');
 
         const { palm, way } = this.rig.hands[side];
         const { joints } = this;
@@ -563,9 +563,9 @@ export class Figure {
     }
 
     private read_tip(side: Side, finger: number, curl: Curl): Vector {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(finger < FINGERS, 'a hand has five fingers');
-        assert(curl.every(Number.isFinite), 'a finger bends by an angle');
+        assert(side.length > 0, 'the side is empty');
+        assert(finger < FINGERS, 'the finger index is out of range');
+        assert(curl.every(Number.isFinite), 'a curl angle of the finger is not finite');
 
         const slot = read_slot(side, finger);
         const name = `${side}Finger${finger + 1}`;
@@ -584,10 +584,10 @@ export class Figure {
     }
 
     private stand(side: Side, { ankle, pole, toes, yaw }: Leg): void {
-        assert(side.length > 0, 'a leg is left or right');
-        assert(is_vector(ankle, pole), 'a leg stands somewhere');
-        assert(Number.isFinite(toes), 'the toes point somewhere');
-        assert(Number.isFinite(yaw), 'a foot points somewhere');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(ankle, pole), 'the ankle or the pole is not a valid vector');
+        assert(Number.isFinite(toes), 'the pitch angle of the foot is not finite');
+        assert(Number.isFinite(yaw), 'the yaw angle of the foot is not finite');
 
         const { joints } = this;
         const { rest } = this.rig;
@@ -613,9 +613,9 @@ export class Figure {
 }
 
 export function mix_arms(from: Arm, to: Arm, share: number): Arm {
-    assert(is_vector(from.place, to.place), 'both arms reach somewhere');
-    assert(share >= 0, 'a share is never negative');
-    assert(share <= 1, 'a share is never more than one');
+    assert(is_vector(from.place, to.place), 'a hand position is not a valid vector');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
 
     return {
         curls: mix_curls(from.curls, to.curls, share),
@@ -636,9 +636,9 @@ export function mix_curls(
     to: readonly Curl[],
     share: number,
 ): readonly Curl[] {
-    assert(from.length === to.length, 'the two hands have as many fingers');
-    assert(from.length === FINGERS, 'a hand has five fingers');
-    assert(Number.isFinite(share), 'a mix needs a share');
+    assert(from.length === to.length, 'the numbers of curls differ');
+    assert(from.length === FINGERS, 'the hand does not have curls for 5 fingers');
+    assert(Number.isFinite(share), 'the share is not finite');
 
     return from.map((curl, finger) => {
         const other = at(to, finger);
@@ -653,13 +653,13 @@ export function mix_curls(
 }
 
 export function pick_grip(grips: readonly Grip[], tilt: number): Grip {
-    assert(grips.length > 1, 'there is only one way to hold it');
-    assert(Number.isFinite(tilt), 'a grip is tilted by an angle');
+    assert(grips.length > 1, 'the list has fewer than 2 grips');
+    assert(Number.isFinite(tilt), 'the tilt angle is not finite');
 
     const next = grips.findIndex((grip) => grip.tilt <= tilt);
     const last = next < 0 ? grips.length - 1 : Math.max(1, next);
     const [from, to] = [at(grips, last - 1), at(grips, last)];
-    assert(from.tilt > to.tilt, 'the grips are sorted from level to steep');
+    assert(from.tilt > to.tilt, 'the grips are not sorted by descending tilt');
 
     const share = clamp((from.tilt - tilt) / (from.tilt - to.tilt), 0, 1);
 
@@ -682,10 +682,10 @@ export function swing_hand(
     share: number,
     { out, shoulder }: Swing,
 ): Vector {
-    assert(is_vector(from, to), 'a hand swings from one place to another');
-    assert(share >= 0, 'a share is never negative');
-    assert(share <= 1, 'a share is never more than one');
-    assert(is_vector(out, shoulder), 'a hand swings around a shoulder');
+    assert(is_vector(from, to), 'a hand position is not a valid vector');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
+    assert(is_vector(out, shoulder), 'the shoulder or outward direction is not a valid vector');
 
     const [first, last] = [subtract(from, shoulder), subtract(to, shoulder)];
     const [start, end] = [normalize(first), normalize(last)];
@@ -697,30 +697,30 @@ export function swing_hand(
 }
 
 function read_angle(from: Vector, to: Vector, axis: Vector): number {
-    assert(is_vector(from, to), 'an angle lies between two directions');
-    assert(length(axis) > 0, 'an angle turns about an axis');
+    assert(is_vector(from, to), 'a direction is not a valid vector');
+    assert(length(axis) > 0, 'the rotation axis has zero length');
 
     const start = subtract(from, scale(axis, dot(from, axis)));
     const end = subtract(to, scale(axis, dot(to, axis)));
     const angle = Math.atan2(dot(cross(start, end), axis), dot(start, end)) * 180 / Math.PI;
-    assert(Number.isFinite(angle), 'the angle is out of range');
+    assert(Number.isFinite(angle), 'the angle is not finite');
 
     return angle;
 }
 
 function read_apart({ spread, thumb }: Pick<Held, 'spread' | 'thumb'>, finger: number): number {
-    assert(Number.isFinite(spread), 'the fingers are spread by an angle');
-    assert(thumb.length === 2, 'a thumb turns two ways');
-    assert(finger < FINGERS, 'a hand has five fingers');
+    assert(Number.isFinite(spread), 'the spread angle of the fingers is not finite');
+    assert(thumb.length === 2, 'the thumb does not have 2 angles');
+    assert(finger < FINGERS, 'the finger index is out of range');
 
     return finger === 0 ? thumb[1] : (finger - 2) * spread;
 }
 
 function read_pitch(tip: Vector, { deep, hinge, palm }: Dip): number {
-    assert(is_vector(tip), 'a finger ends somewhere');
-    assert(Number.isFinite(deep), 'a finger reaches down by a distance');
-    assert(length(hinge) > 0, 'a finger bends about a hinge');
-    assert(length(palm) > 0, 'a palm faces somewhere');
+    assert(is_vector(tip), 'the position of the fingertip is not a valid vector');
+    assert(Number.isFinite(deep), 'the depth of the goal is not finite');
+    assert(length(hinge) > 0, 'the hinge axis has zero length');
+    assert(length(palm) > 0, 'the palm direction has zero length');
 
     const axis = normalize(hinge);
     const along = scale(axis, dot(axis, tip));
@@ -732,16 +732,16 @@ function read_pitch(tip: Vector, { deep, hinge, palm }: Dip): number {
 }
 
 function read_slot(side: Side, finger: number): number {
-    assert(side.length > 0, 'a hand is left or right');
-    assert(finger < FINGERS, 'a hand has five fingers');
+    assert(side.length > 0, 'the side is empty');
+    assert(finger < FINGERS, 'the finger index is out of range');
 
     return finger + (side === 'Left' ? 0 : FINGERS);
 }
 
 function slide(goal: Vector, along: Vector, tip: Vector, palm: Vector): Vector {
-    assert(is_vector(goal, tip), 'a finger ends somewhere');
-    assert(length(along) > 0, 'a finger slides along some way');
-    assert(length(palm) > 0, 'a palm faces somewhere');
+    assert(is_vector(goal, tip), 'the goal or the fingertip is not a valid vector');
+    assert(length(along) > 0, 'the slide direction has zero length');
+    assert(length(palm) > 0, 'the palm direction has zero length');
 
     const [from, way, end] = [goal, along, tip].map((place) => (
         subtract(place, scale(palm, dot(place, palm)))

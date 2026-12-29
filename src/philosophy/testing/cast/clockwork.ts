@@ -17,9 +17,9 @@ export type Hand = 'hour' | 'minute';
 export type Rod = keyof typeof ROD_LONG;
 
 export function spin(gear: Gear, place: Vector, angle: number): Sprite {
-    assert(gear.length > 0, 'a wheel has a size');
-    assert(place[1] > 0, 'the wheel lies on the ground');
-    assert(Number.isFinite(angle), 'the wheel is turned by nothing');
+    assert(gear.length > 0, 'the gear name is empty');
+    assert(place[1] > 0, 'the y coordinate of the gear is not positive');
+    assert(Number.isFinite(angle), 'the angle of the gear is not finite');
 
     const picture = Math.floor(wrap(angle, GEAR_TURN) / GEAR_TURN * GEAR_PICTURES);
 
@@ -32,9 +32,9 @@ export function spin(gear: Gear, place: Vector, angle: number): Sprite {
 }
 
 export function swing(place: Vector, angle: number, rod: Rod = 'rod'): Sprite {
-    assert(place[1] > ROD_LONG[rod], 'the pendulum hits the ground');
-    assert(Number.isFinite(place[0] + place[2]), 'the pendulum hangs nowhere');
-    assert(Math.abs(angle) <= ROD_MIDDLE * ROD_STEP, 'the pendulum swings too far');
+    assert(place[1] > ROD_LONG[rod], 'the pivot height is not greater than the rod length');
+    assert(Number.isFinite(place[0] + place[2]), 'the position of the pendulum is not finite');
+    assert(Math.abs(angle) <= ROD_MIDDLE * ROD_STEP, 'the pendulum angle exceeds the maximum');
 
     const step = Math.round(angle / ROD_STEP);
 
@@ -47,9 +47,9 @@ export function swing(place: Vector, angle: number, rod: Rod = 'rod'): Sprite {
 }
 
 export function turn(hand: Hand, place: Vector, angle: number): Sprite {
-    assert(hand.length > 0, 'a hand has a name');
-    assert(place[1] > 0, 'the hand lies on the ground');
-    assert(Number.isFinite(angle), 'the hand points nowhere');
+    assert(hand.length > 0, 'the name of the clock hand is empty');
+    assert(place[1] > 0, 'the y coordinate of the clock hand is not positive');
+    assert(Number.isFinite(angle), 'the angle of the clock hand is not finite');
 
     const picture = Math.round(wrap(angle, 360) / 360 * HAND_PICTURES) % HAND_PICTURES;
     const flip = picture > HALF;

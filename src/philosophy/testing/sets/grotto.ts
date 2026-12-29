@@ -37,7 +37,7 @@ function build_grotto(): Sprite[] {
         Math.abs(place[2] + 210) > 20 || Math.abs(place[0] - 292) > 96
     ));
 
-    assert(plants.length > 0, 'nothing grows in the grotto');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return sort_deep([...plants, ...things, ...string_up(ROPE)]);
 }

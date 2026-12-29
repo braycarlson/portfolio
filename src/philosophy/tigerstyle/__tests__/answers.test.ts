@@ -17,15 +17,15 @@ const FRAMES = list_frames(ANSWER_LONG);
 const TAKEN_SECONDS = Object.freeze([120, 86_400, 518_400, 1]);
 
 function find_heard(index: number): number {
-    assert(index < ANSWERS.length, 'nobody plays that part');
+    assert(index < ANSWERS.length, 'the answer index is out of range');
 
     const first = FRAMES.find((clock) => read_reply(at(ANSWERS, index), clock).heard > 0.5);
-    assert(first !== undefined, 'the answer is never heard');
+    assert(first !== undefined, 'the answer is not audible in any frame');
 
     return first;
 }
 
-test('the quickest player answers first and the slowest one last', () => {
+test('the answers are heard in the order of the latencies that they represent', () => {
     const heard = ANSWERS.map((_, index) => find_heard(index));
     const order = heard.map((_, index) => index).sort((a, b) => at(heard, a) - at(heard, b));
     const real = heard.map((_, index) => index)
@@ -35,8 +35,8 @@ test('the quickest player answers first and the slowest one last', () => {
     expect(BANDS).toBe(ANSWERS.flatMap(({ spots }) => spots).length);
 });
 
-describe('the pen', () => {
-    test('rises before it taps and rests on the table for the tap', () => {
+describe('read_tap', () => {
+    test('rises before the tap and returns 0 at the tap', () => {
         const before = FRAMES.filter((clock) => clock < TAP_AT).map(read_tap);
 
         expect(Math.max(...before)).toBeGreaterThan(0.4);
@@ -44,7 +44,7 @@ describe('the pen', () => {
         expect(Math.min(...FRAMES.map(read_tap))).toBeGreaterThanOrEqual(0);
     });
 
-    test('never jumps', () => {
+    test('changes by less than 0.12 between two frames', () => {
         expect(find_jump(ANSWER_LONG * 2, (clock) => [read_tap(clock)])).toBeLessThan(0.12);
     });
 });
@@ -60,13 +60,13 @@ describe.each([['piano', 0], ['bass', 1], ['trumpet', 2], ['drums', 3]] as const
             }
         });
 
-        test('is over before the next question', () => {
+        test('has ended in the last frame of the loop', () => {
             const { gone, heard, written } = read_reply(answer, ANSWER_LONG - FRAME);
 
             expect([gone, heard, written]).toEqual([1, 0, 0]);
         });
 
-        test('leaves within a second whenever someone moves on', () => {
+        test('read_leaving ends the answer within 1 second from any moment', () => {
             for (const clock of [0, 1.3, 2.4, 4.5, 7.2, 9, 11.5]) {
                 let reply: Reply = read_reply(answer, clock);
 

@@ -106,8 +106,8 @@ export class ExplicitLimits implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, ink: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is no bartender');
-        assert(ink !== null, 'there is nothing to drink');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(ink !== null, 'the ink is null');
 
         this.bartender = new Figure(cast, 'arm.');
         this.cast = cast;
@@ -122,7 +122,7 @@ export class ExplicitLimits implements Scene {
     }
 
     public static async load(library: Library): Promise<ExplicitLimits> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(layout, address);
         const size = { points: 40, strokes: 150 };
@@ -136,8 +136,8 @@ export class ExplicitLimits implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         this.world += now.spent;
         this.advance(now);
@@ -169,8 +169,8 @@ export class ExplicitLimits implements Scene {
     }
 
     private advance({ spent, step }: Now): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (step !== this.step) {
             this.step = step;
@@ -209,7 +209,7 @@ export class ExplicitLimits implements Scene {
 
     private front(): Glass {
         const glass = this.glasses.find(({ goal }) => goal === 0);
-        assert(glass !== undefined, 'there is no glass under the bottle');
+        assert(glass !== undefined, 'the glass under the bottle is missing');
 
         return glass;
     }
@@ -246,7 +246,7 @@ export class ExplicitLimits implements Scene {
     }
 
     private place(slot: number): Vector {
-        assert(Number.isFinite(slot), 'a glass stands somewhere');
+        assert(Number.isFinite(slot), 'the slot is not finite');
 
         const parked = Math.sign(slot) * 14 * smooth(0.55, 1, Math.abs(slot));
         const near: Vector = [slot * -30 - parked, 0, 0];
@@ -292,7 +292,7 @@ export class ExplicitLimits implements Scene {
     }
 
     private pose_glasses({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const grown = smooth(0.2, 2.6, started);
 
@@ -317,10 +317,10 @@ export class ExplicitLimits implements Scene {
     }
 
     private pose_ice({ level, slosh }: Glass, index: number, place: Vector): void {
-        assert(level >= EMPTY, 'a glass holds nothing or more');
-        assert(Number.isFinite(slosh.value), 'the drink sloshes by an angle');
-        assert(index >= 0, 'the glasses are counted from zero');
-        assert(place.length === 3, 'a glass stands somewhere');
+        assert(level >= EMPTY, 'the level is below the level of an empty glass');
+        assert(Number.isFinite(slosh.value), 'the slosh angle is not finite');
+        assert(index >= 0, 'the glass index is negative');
+        assert(place.length === 3, 'the glass position does not have 3 coordinates');
 
         const floats = smooth(2.2, 3.4, level);
 
@@ -337,8 +337,8 @@ export class ExplicitLimits implements Scene {
     }
 
     private read_line(line: number, spent: number): number {
-        assert(line >= 0, 'a line starts at nothing');
-        assert(spent >= 0, 'time ran backwards');
+        assert(line >= 0, 'the growth of the fill line is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         if (this.step === 0) return ease(line, 0, 9, spent);
 
@@ -363,7 +363,7 @@ export class ExplicitLimits implements Scene {
     }
 
     private slide(spent: number): void {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         for (const glass of this.glasses) {
             const slot = ease(glass.slot, glass.goal, this.step === 2 ? 7 : 4.5, spent);

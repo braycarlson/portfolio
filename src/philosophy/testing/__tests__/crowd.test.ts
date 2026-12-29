@@ -24,21 +24,21 @@ class FakeGpu {
     public readonly gl = { 'isContextLost': is_lost };
 
     public create_copies(most: number, parts: number): Pick<Copies, 'most' | 'values'> {
-        assert(most > 0, 'there is at least one copy');
-        assert(parts > 0, 'a copy has at least one part');
+        assert(most > 0, 'the capacity for copies is not positive');
+        assert(parts > 0, 'the number of attributes per copy is not positive');
 
         return { most, values: new Float32Array(most * parts * 4) };
     }
 
     public send_copies({ most }: Copies, count: number): void {
-        assert(count >= 0, 'the copies are counted');
-        assert(count <= most, 'there are too many copies');
+        assert(count >= 0, 'the number of copies is negative');
+        assert(count <= most, 'the number of copies exceeds the capacity');
     }
 }
 
 function count_names(drawn: readonly Drawn[]): Map<string, number> {
-    assert(drawn.length > 0, 'nothing is drawn');
-    assert(drawn.every((one) => one.every(Number.isFinite)), 'something is drawn nowhere');
+    assert(drawn.length > 0, 'the list of drawn sprites is empty');
+    assert(drawn.every((one) => one.every(Number.isFinite)), 'a drawn position is not finite');
 
     const counts = new Map<string, number>();
 
@@ -52,16 +52,16 @@ function count_names(drawn: readonly Drawn[]): Map<string, number> {
 
 function create_crowd(): Crowd {
     const crowd = new Crowd(new FakeGpu() as unknown as Gpu);
-    assert(crowd.far.count === 0, 'something is there before the scene');
-    assert(crowd.near.count === 0, 'somebody is there before the scene');
+    assert(crowd.far.count === 0, 'the far layer contains sprites before the scene starts');
+    assert(crowd.near.count === 0, 'the near layer contains sprites before the scene starts');
 
     return crowd;
 }
 
 function find_visible({ set, way }: Moment, [left, right]: Pair): Drawn[] {
-    assert(set.length > 0, 'the scene has no place');
-    assert(left < right, 'the picture has no width');
-    assert(way >= 0, 'they walked backwards');
+    assert(set.length > 0, 'the set has no sprites');
+    assert(left < right, 'the left edge is not less than the right edge');
+    assert(way >= 0, 'the distance is negative');
 
     return set.flatMap((sprite) => {
         const far = 1 - (sprite.place[2] + (sprite.ahead ?? 0)) / DISTANCE;
@@ -80,10 +80,10 @@ function is_lost(): boolean {
 }
 
 function note({ frame, place, sheet }: Sprite, x: number): Drawn {
-    assert(frame >= 0, 'the drawings are counted from zero');
-    assert(place.every(Number.isFinite), 'the thing stands nowhere');
-    assert(Number.isFinite(x), 'the thing passes nowhere');
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
+    assert(frame >= 0, 'the frame index is negative');
+    assert(place.every(Number.isFinite), 'the position of the sprite is not finite');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
 
     const { cell, page } = at(SHEETS[sheet].frames, frame);
 
@@ -91,8 +91,8 @@ function note({ frame, place, sheet }: Sprite, x: number): Drawn {
 }
 
 function read_layer({ copies, count }: Layer): Drawn[] {
-    assert(count >= 0, 'the sprites are counted');
-    assert(copies.values.length >= count * NUMBERS, 'the layer is cut off');
+    assert(count >= 0, 'the number of sprites is negative');
+    assert(copies.values.length >= count * NUMBERS, 'the buffer is too short for the sprites');
 
     return Array.from({ length: count }, (_, index) => {
         const start = index * NUMBERS;
@@ -103,8 +103,8 @@ function read_layer({ copies, count }: Layer): Drawn[] {
 }
 
 function show(scene: Scene, way: number): Moment {
-    assert(scene.stills.length > 0, 'the scene has no step');
-    assert(way >= 0, 'they walked backwards');
+    assert(scene.stills.length > 0, 'the scene has no steps');
+    assert(way >= 0, 'the distance is negative');
 
     const clock = at(scene.stills, 0);
     const now = { aspect: 16 / 9, before: 0, clock, left: 0, step: 0, time: clock };
@@ -113,7 +113,7 @@ function show(scene: Scene, way: number): Moment {
 }
 
 describe.each(ROWS)('the layers of the scene $id', ({ scene }) => {
-    test('hold everything that can be seen, once', () => {
+    test('contain each visible sprite exactly once', () => {
         for (const way of WAYS) {
             const crowd = create_crowd();
             const moment = show(scene, way);
@@ -128,7 +128,7 @@ describe.each(ROWS)('the layers of the scene $id', ({ scene }) => {
         }
     });
 
-    test('have the three in the sharp one, drawn from the back to the front', () => {
+    test('the near layer contains the 3 characters and is sorted by depth', () => {
         const crowd = create_crowd();
         const moment = show(scene, 0);
         crowd.gather(moment, REACH);
@@ -150,7 +150,7 @@ describe.each(ROWS)('the layers of the scene $id', ({ scene }) => {
     });
 });
 
-test('a place that comes back with another focus is parted again', () => {
+test('gather splits a set again when the sharp depth changes', () => {
     const crowd = create_crowd();
     const moment = show(at(ROWS, 0).scene, 0);
 

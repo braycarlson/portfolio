@@ -19,20 +19,20 @@ const CASES = 300;
 const SEED = 41;
 
 function create_spot(random: Random): Vector {
-    assert(typeof random === 'function', 'a spot needs a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return [20 * random() - 10, 20 * random() - 10, 20 * random() - 10];
 }
 
 function row_of(value: UniformValue | undefined, row: number): readonly number[] {
-    assert(value instanceof Float32Array, 'the shaders read a list of rows');
-    assert(row < BOUND_TOTAL, 'there is no such row');
+    assert(value instanceof Float32Array, 'the uniform value is not a Float32Array');
+    assert(row < BOUND_TOTAL, 'the row index is out of range');
 
     return Array.from(value.slice(4 * row, 4 * row + 4));
 }
 
-describe('the box around a beam of light', () => {
-    test('holds every spot the light can reach', () => {
+describe('bound_beam', () => {
+    test('the bounding box contains all points inside the beam', () => {
         const random = create_random(SEED);
 
         const missed = Array.from({ length: CASES }, () => {
@@ -51,7 +51,7 @@ describe('the box around a beam of light', () => {
         expect(missed).toEqual([]);
     });
 
-    test('ends where the light ends', () => {
+    test('the bounding box does not extend past the length or the width of the beam', () => {
         const bound = bound_beam([1, 2, 3], [1, 0, 0], 10, 0.5);
 
         expect(is_within(bound, [11, 2, 3])).toBe(true);
@@ -61,11 +61,11 @@ describe('the box around a beam of light', () => {
     });
 });
 
-describe('the box around the cube', () => {
-    test('is the cube itself', () => {
+describe('bound_cube', () => {
+    test('the bounding box has the size, the position and the rotation of the cube', () => {
         const turn = turn_about([0, 0, 1], Math.PI / 4);
         const [bound] = bound_cube({ size: 1, spot: [5, 0, 0], turn } as never, 3);
-        assert(bound !== undefined, 'the cube has no box');
+        assert(bound !== undefined, 'the bounding box of the cube is missing');
 
         expect(bound.index).toBe(3);
         expect(is_within(bound, [5 + 1.41, 0, 0])).toBe(true);
@@ -73,15 +73,15 @@ describe('the box around the cube', () => {
         expect(is_within(bound, [6, 1, 0])).toBe(false);
     });
 
-    test('is gone while there is no cube', () => {
+    test('returns an empty list for a cube of size 0', () => {
         const cube = { size: 0, spot: [0, 0, 0], turn: QUATERNION_STILL } as never;
 
         expect(bound_cube(cube, 0)).toEqual([]);
     });
 });
 
-describe('what the shaders are told', () => {
-    test('is the size, place, turn, bit, and kind of every box', () => {
+describe('describe_bounds', () => {
+    test('returns the size, position, rotation, index and airy flag of each bounding box', () => {
         const turn = turn_about([0, 1, 0], 0.5);
 
         const bounds: readonly Bound[] = [
@@ -99,7 +99,7 @@ describe('what the shaders are told', () => {
         expect(row_of(values['u_bound_turns'], 1)).toEqual([0, 0, 0, 1]);
     });
 
-    test('is refused when there is no room for it', () => {
+    test('throws for more than BOUND_TOTAL bounding boxes', () => {
         const bound = bound_beam([0, 0, 0], [1, 0, 0], 1, 1);
 
         const crowd = Array.from({ length: BOUND_TOTAL + 1 }, () => bound);

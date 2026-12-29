@@ -9,9 +9,9 @@ export function can_hide(): boolean {
 }
 
 export function hide_unsaid(lines: readonly Text[], letters: number): void {
-    assert(can_hide(), 'this browser shows every letter at once');
-    assert(lines.length > 0, 'there is nothing to hide');
-    assert(letters >= 0, 'less than nothing is said');
+    assert(can_hide(), 'the browser does not support the CSS Custom Highlight API');
+    assert(lines.length > 0, 'the list of lines is empty');
+    assert(letters >= 0, 'the number of letters is negative');
 
     const said = share_letters(lines.map(({ data }) => data), letters);
     const rests: Range[] = [];
@@ -31,8 +31,8 @@ export function show_unsaid(): void {
 }
 
 function find_rest(line: Text, start: number): Range {
-    assert(start >= 0, 'less than nothing is said');
-    assert(start < line.length, 'Safari hides the whole line when the rest is empty');
+    assert(start >= 0, 'the start of the hidden range is negative');
+    assert(start < line.length, 'the hidden range is empty, which hides the line in Safari');
 
     const rest = new Range();
     rest.setStart(line, start);

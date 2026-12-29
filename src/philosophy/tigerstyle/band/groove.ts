@@ -43,15 +43,15 @@ export interface Reach {
 }
 
 function place(name: Place, hard: number, beats: readonly number[]): readonly Hit[] {
-    assert(name.length > 0, 'a drum has a name');
-    assert(hard > 0, 'a hit has some force');
-    assert(beats.length > 0, 'there is nothing to hit');
+    assert(name.length > 0, 'the drum name is empty');
+    assert(hard > 0, 'the force of the hits is not positive');
+    assert(beats.length > 0, 'the list of beats is empty');
 
     return beats.map((beat) => ({ beat, hard, place: name }));
 }
 
 function sort(...hits: readonly (readonly Hit[])[]): readonly Hit[] {
-    assert(hits.length > 0, 'there is nothing to play');
+    assert(hits.length > 0, 'the list of hits is empty');
 
     return Object.freeze(hits.flat().sort((one, other) => one.beat - other.beat));
 }
@@ -113,9 +113,9 @@ const ANSWER: Tune = Object.freeze({
 export const TUNES: readonly Tune[] = Object.freeze([COUNT, FETCH, PLAY, ANSWER]);
 
 export function read_late(beats: readonly number[], beat: number, long: number): number {
-    assert(beats.every(Number.isFinite), 'a hit has a beat');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(long > 0, 'the music lasts');
+    assert(beats.every(Number.isFinite), 'a beat is not finite');
+    assert(beat >= 0, 'the beat is negative');
+    assert(long > 0, 'the duration is not positive');
 
     if (beats.length === 0) return long;
 
@@ -125,39 +125,39 @@ export function read_late(beats: readonly number[], beat: number, long: number):
 }
 
 export function read_open({ beats, hats, rests }: Tune, beat: number): number {
-    assert(beats > 0, 'the music lasts');
-    assert(hats.every((hit) => hit < beats), 'a hit comes after the music');
-    assert(rests >= 0, 'the music is over before it ends');
-    assert(beat >= 0, 'the music starts at zero');
+    assert(beats > 0, 'the number of beats is not positive');
+    assert(hats.every((hit) => hit < beats), 'the beat of a hi-hat hit is out of range');
+    assert(rests >= 0, 'the number of rest beats is negative');
+    assert(beat >= 0, 'the beat is negative');
 
     const round = beats + rests;
     const parted = smooth(0.12, 0.42, read_late(hats, beat, round) * BEAT);
     const shut = smooth(-PRESS_SECONDS, 0, -read_soon(hats, beat, round) * BEAT);
     const open = parted * (1 - shut);
-    assert(open <= 1, 'two cymbals only part so far');
+    assert(open <= 1, 'the open share of the hi-hat is greater than 1');
 
     return open;
 }
 
 export function read_press(beats: readonly number[], beat: number, long: number): number {
-    assert(beats.every((hit) => hit < long), 'a hit comes after the music');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(long > 0, 'the music lasts');
+    assert(beats.every((hit) => hit < long), 'the beat of a hit is out of range');
+    assert(beat >= 0, 'the beat is negative');
+    assert(long > 0, 'the duration is not positive');
 
     const soon = -read_soon(beats, beat, long) * BEAT;
     const down = smooth(-PRESS_SECONDS, 0, soon);
     const held = Math.exp(-5 * read_late(beats, beat, long) * BEAT);
     const raised = smooth(-RAISE_SECONDS, -PRESS_SECONDS, soon) * (1 - down);
     const press = Math.max(held, down) - 0.4 * raised;
-    assert(press <= 1, 'a foot only goes down to the pedal');
+    assert(press <= 1, 'the press of the pedal is greater than 1');
 
     return press;
 }
 
 export function read_reach(hits: readonly Hit[], beat: number, long: number): Reach {
-    assert(hits.length > 0, 'the hand has nothing to hit');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(beat < long, 'the music is over');
+    assert(hits.length > 0, 'the list of hits is empty');
+    assert(beat >= 0, 'the beat is negative');
+    assert(beat < long, 'the beat is out of range');
 
     const passed = hits.filter((hit) => hit.beat <= beat).length;
     const from = at(hits, (passed + hits.length - 1) % hits.length);
@@ -169,9 +169,9 @@ export function read_reach(hits: readonly Hit[], beat: number, long: number): Re
 }
 
 export function read_rock(beats: readonly number[], beat: number, long: number): number {
-    assert(beats.every((hit) => hit < long), 'a hit comes after the music');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(long > 0, 'the music lasts');
+    assert(beats.every((hit) => hit < long), 'the beat of a hit is out of range');
+    assert(beat >= 0, 'the beat is negative');
+    assert(long > 0, 'the duration is not positive');
 
     let rock = 0;
 
@@ -180,15 +180,15 @@ export function read_rock(beats: readonly number[], beat: number, long: number):
         rock += Math.exp(-ROCK_FADE * late) * Math.sin(ROCK_PACE * late);
     }
 
-    assert(Math.abs(rock) <= beats.length, 'a stroke only moves a cymbal so far');
+    assert(Math.abs(rock) <= beats.length, 'the swing of the cymbal exceeds the number of hits');
 
     return rock;
 }
 
 export function read_soon(beats: readonly number[], beat: number, long: number): number {
-    assert(beats.every(Number.isFinite), 'a hit has a beat');
-    assert(beat >= 0, 'the music starts at zero');
-    assert(long > 0, 'the music lasts');
+    assert(beats.every(Number.isFinite), 'a beat is not finite');
+    assert(beat >= 0, 'the beat is negative');
+    assert(long > 0, 'the duration is not positive');
 
     if (beats.length === 0) return long;
 
@@ -196,8 +196,8 @@ export function read_soon(beats: readonly number[], beat: number, long: number):
 }
 
 export function read_struck(tune: Tune, name: Place): readonly number[] {
-    assert(tune.beats > 0, 'the music lasts');
-    assert(name.length > 0, 'a drum has a name');
+    assert(tune.beats > 0, 'the number of beats is not positive');
+    assert(name.length > 0, 'the drum name is empty');
 
     return [...tune.left, ...tune.right]
         .filter((hit) => hit.place === name)

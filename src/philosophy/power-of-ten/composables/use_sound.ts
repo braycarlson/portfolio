@@ -23,15 +23,15 @@ export interface SoundOptions {
 }
 
 function is_pressable(target: EventTarget | null): boolean {
-    assert(target !== undefined, 'a click lands somewhere');
+    assert(target !== undefined, 'the event target is undefined');
 
     return target instanceof Element ? target.closest('a, button') !== null : false;
 }
 
 export function use_sound({ frozen, page, place, waiting }: SoundOptions): Sound {
-    assert(typeof frozen.value === 'boolean', 'the picture stands still or it moves');
-    assert(page.value.steps.length > place.value.step, 'the page has fewer steps');
-    assert(typeof waiting.value === 'boolean', 'the picture is loading or it is here');
+    assert(typeof frozen.value === 'boolean', 'the frozen flag is not a boolean');
+    assert(page.value.steps.length > place.value.step, 'the step index is out of range');
+    assert(typeof waiting.value === 'boolean', 'the waiting flag is not a boolean');
 
     const wanted = use_sound_choice();
     const speaker = new Speaker(wanted.value);
@@ -45,7 +45,7 @@ export function use_sound({ frozen, page, place, waiting }: SoundOptions): Sound
     }));
 
     function hear(heard: Heard): void {
-        assert(heard.pace > 0, 'time never stops');
+        assert(heard.pace > 0, 'the pace is not positive');
 
         speaker.hear(heard);
     }

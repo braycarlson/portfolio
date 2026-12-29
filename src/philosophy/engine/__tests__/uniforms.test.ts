@@ -25,15 +25,15 @@ class FakeProgram {
     }
 
     public find(program: FakeProgram, name: string): object | null {
-        assert(program === this, 'this is another program');
-        assert(name.length > 0, 'a uniform has a name');
+        assert(program === this, 'a different program was passed');
+        assert(name.length > 0, 'the uniform name is empty');
 
         return this.uniforms.find((one) => one.name === name)?.placed ? { name } : null;
     }
 
     public read(program: FakeProgram, index: number): Listed | null {
-        assert(program === this, 'this is another program');
-        assert(index >= 0, 'the uniforms are counted from zero');
+        assert(program === this, 'a different program was passed');
+        assert(index >= 0, 'the uniform index is negative');
 
         return this.uniforms[index] ?? null;
     }
@@ -64,8 +64,8 @@ function read(uniforms: readonly Listed[]): readonly (readonly [string, unknown,
     return found.map(({ name, place, type }) => [name, place, type] as const);
 }
 
-describe('the uniforms of a program', () => {
-    test('are listed with their places, and a list goes by its own name', () => {
+describe('list_uniforms', () => {
+    test('returns the locations and removes [0] from the name of an array', () => {
         const uniforms = read([
             { name: 'u_time', placed: true, type: FLOAT },
             { name: 'u_balls[0]', placed: true, type: FLOAT_VEC4 },
@@ -77,7 +77,7 @@ describe('the uniforms of a program', () => {
         ]);
     });
 
-    test('are left out where the driver found that they change nothing', () => {
+    test('omits uniforms without a location', () => {
         const uniforms = read([
             { name: 'u_surge', placed: false, type: FLOAT },
             { name: 'u_time', placed: true, type: FLOAT },

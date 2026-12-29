@@ -17,19 +17,19 @@ const SHADERS = Object.freeze(
 type Edges = readonly [number, number];
 
 function is_decimal(word: string): boolean {
-    assert(!word.includes(' '), 'a word holds no space');
+    assert(!word.includes(' '), 'the word contains a space');
 
     return word.includes('.') ? Number.isFinite(Number.parseFloat(word)) : false;
 }
 
 function is_shader(name: string): boolean {
-    assert(name.length > 0, 'a file has a name');
+    assert(name.length > 0, 'the file name is empty');
 
     return name.endsWith(SHADER);
 }
 
 function read_edges(name: string): readonly Edges[] {
-    assert(is_shader(name), 'only a shader has steps');
+    assert(is_shader(name), 'the file is not a shader');
 
     const calls = read_shader(name).split(CALL).slice(1);
 
@@ -43,7 +43,7 @@ function read_edges(name: string): readonly Edges[] {
 }
 
 function read_exact(name: string): readonly string[] {
-    assert(is_shader(name), 'only a shader compares values');
+    assert(is_shader(name), 'the file is not a shader');
 
     const source = read_shader(name);
     const rests = EXACT.flatMap((sign) => source.split(sign).slice(1));
@@ -52,32 +52,32 @@ function read_exact(name: string): readonly string[] {
 }
 
 function read_shader(name: string): string {
-    assert(is_shader(name), 'only a shader is read');
+    assert(is_shader(name), 'the file is not a shader');
 
     const source = readFileSync(join(HOME, name), 'utf8');
-    assert(source.length > 0, 'the shader is empty');
+    assert(source.length > 0, 'the shader source is empty');
 
     return source;
 }
 
-describe('the smooth steps of the shaders', () => {
-    test('are found', () => {
+describe('the smoothstep calls in the shaders', () => {
+    test('the search finds smoothstep calls', () => {
         expect(SHADERS.flatMap(read_edges).length).toBeGreaterThan(EDGES_LEAST);
     });
 
-    test.each(SHADERS)('rise in %s, as a falling one has no defined result', (name) => {
+    test.each(SHADERS)('the first edge is less than the second edge in %s', (name) => {
         const falling = read_edges(name).filter(([low, high]) => low >= high);
 
         expect(falling).toEqual([]);
     });
 });
 
-describe('the values of the shaders', () => {
-    test.each(SHADERS)('are in no struct in %s, as Adreno chips keep 16 bits of each', (name) => {
+describe('the values in the shaders', () => {
+    test.each(SHADERS)('no struct in %s, because Adreno chips reduce it to 16 bits', (name) => {
         expect(read_shader(name)).not.toContain(STRUCT);
     });
 
-    test.each(SHADERS)('never have to equal a decimal in %s, as Adreno chips miss it', (name) => {
+    test.each(SHADERS)('no comparison with a decimal in %s, as Adreno chips round it', (name) => {
         expect(read_exact(name)).toEqual([]);
     });
 });

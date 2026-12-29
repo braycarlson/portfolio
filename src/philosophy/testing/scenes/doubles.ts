@@ -134,7 +134,7 @@ export const SCENE = direct({
 });
 
 function attend(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
     const { angela, mamas } = at(LAYOUTS, choose(now));
@@ -147,15 +147,15 @@ function attend(now: Now): Part[] {
 }
 
 function choose({ aspect }: Now): number {
-    assert(aspect > 0, 'the picture has no width');
-    assert(LAYOUTS.length === 2, 'there is a wide and a narrow picture');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(LAYOUTS.length === 2, 'the scene does not have 2 layouts');
 
     return aspect > 1 ? 0 : 1;
 }
 
 function lay_down(x: number): Part {
-    assert(Number.isFinite(x), 'the cardboard is nowhere');
-    assert(TABLE[1] > 0, 'the bench has no top');
+    assert(Number.isFinite(x), 'the offset of the cardboard is not finite');
+    assert(TABLE[1] > 0, 'the height of the table is not positive');
 
     return {
         sprites: [{
@@ -168,10 +168,11 @@ function lay_down(x: number): Part {
 }
 
 function light_posts(now: Now, lights: readonly Light[]): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(lights.length <= LAYOUTS.length, 'there are only two posts');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { posts } = at(LAYOUTS, choose(now));
+    assert(lights.length <= posts.length, 'there are more lights than posts');
+
     const first = posts.length - lights.length;
 
     return lights.map((light, index) => (
@@ -180,7 +181,7 @@ function light_posts(now: Now, lights: readonly Light[]): Part[] {
 }
 
 function run_alone(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const loop = at(LOOPS, choose(now));
@@ -197,7 +198,7 @@ function run_alone(now: Now): Part[] {
 }
 
 function run_together(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const { posts, way: [from, to] } = at(LAYOUTS, choose(now));
@@ -221,7 +222,7 @@ function run_together(now: Now): Part[] {
 }
 
 function slide(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const beat = Math.floor(clock / BEAT);

@@ -63,8 +63,8 @@ const skin = await load_skin(layout, address);
 afterAll(() => { mock.restore(); });
 
 function create_grip(tilt: number, bend: number): Grip {
-    assert(Number.isFinite(tilt), 'a grip is tilted by an angle');
-    assert(Number.isFinite(bend), 'a finger bends by an angle');
+    assert(Number.isFinite(tilt), 'the tilt is not finite');
+    assert(Number.isFinite(bend), 'the bend is not finite');
 
     const curls = FINGERS.map((): Curl => [bend, bend, bend, 0]);
 
@@ -72,8 +72,8 @@ function create_grip(tilt: number, bend: number): Grip {
 }
 
 function haul(watch: (pulls: number) => void): void {
-    assert(typeof watch === 'function', 'nobody is watching');
-    assert(cast.layout.rigs?.length === 1, 'one stagehand works the ropes');
+    assert(typeof watch === 'function', 'the watch callback is not a function');
+    assert(cast.layout.rigs?.length === 1, 'the cast does not have 1 rig');
 
     const crew = new Crew(cast);
     cast.pin('haul', [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [0, 0, 0], HAUL);
@@ -87,22 +87,22 @@ function haul(watch: (pulls: number) => void): void {
 }
 
 function is_hand(lead: string, side: Side): boolean {
-    assert(lead.length > 0, 'a bone has a name');
-    assert(side.length > 0, 'a hand is left or right');
+    assert(lead.length > 0, 'the bone name is empty');
+    assert(side.length > 0, 'the side is empty');
 
     return lead === `${side}Hand` || lead.startsWith(`${side}Finger`);
 }
 
 function is_pulling(side: Side, pulls: number): boolean {
-    assert(side.length > 0, 'a hand is left or right');
-    assert(pulls >= 0, 'the pulls are counted from zero');
+    assert(side.length > 0, 'the side is empty');
+    assert(pulls >= 0, 'the number of pulls is negative');
 
     return (Math.floor(pulls) % 2 === 0) === (side === 'Right');
 }
 
 function read_across([tail, head]: Rod, place: Vector): Vector {
-    assert(is_vector(tail, head), 'a rod runs from one place to another');
-    assert(is_vector(place), 'a place is somewhere');
+    assert(is_vector(tail, head), 'the ends of the rod are not valid vectors');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     const along = normalize(subtract(head, tail));
     const off = subtract(place, tail);
@@ -110,7 +110,7 @@ function read_across([tail, head]: Rod, place: Vector): Vector {
     return normalize(subtract(off, scale(along, dot(off, along))));
 }
 
-test('her arms bend only the way arms can, on every step of the page', async () => {
+test('the arm joints of the stagehand remain within their limits on all steps', async () => {
     const scene = await load_scene('nouns-and-verbs', library);
     const strains: string[] = [];
     let started = 0;
@@ -128,8 +128,8 @@ test('her arms bend only the way arms can, on every step of the page', async () 
     expect(strains).toEqual([]);
 }, LONG);
 
-describe('hand over hand', () => {
-    test('the pulling hand closes around the rope', () => {
+describe('the hands on the rope', () => {
+    test('the fingertips of the pulling hand are close to the rope', () => {
         haul((pulls) => {
             for (const side of SIDES.filter((name) => is_pulling(name, pulls))) {
                 for (const finger of FINGERS) {
@@ -140,7 +140,7 @@ describe('hand over hand', () => {
         });
     });
 
-    test('the free hand lets go of the rope on its way up', () => {
+    test('the free hand does not touch the rope on the way up', () => {
         haul((pulls) => {
             if (Math.abs(pulls % 1 - 0.43) > 0.15) return;
 
@@ -154,7 +154,7 @@ describe('hand over hand', () => {
         });
     });
 
-    test('the hands never touch each other', () => {
+    test('the hands do not touch each other', () => {
         haul((pulls) => {
             if (Math.round(pulls * 50) % 4 !== 0) return;
 
@@ -162,20 +162,20 @@ describe('hand over hand', () => {
             const [left, right] = SIDES.map((side) => (
                 pick_solid(skin, places, (lead) => is_hand(lead, side))
             ));
-            assert(left !== undefined, 'a stagehand has a left hand');
-            assert(right !== undefined, 'a stagehand has a right hand');
+            assert(left !== undefined, 'the left hand is missing');
+            assert(right !== undefined, 'the right hand is missing');
 
             expect([pulls, find_room(left, right, APART)]).toEqual([pulls, APART]);
         });
     }, LONG);
 });
 
-test('her cigarette never touches her arms', () => {
+test('the cigarette does not touch the arms', () => {
     const { ember } = layout.spots;
     const [across, high, deep] = ember.place;
-    assert(across !== undefined, 'a cigarette has an end');
-    assert(high !== undefined, 'a cigarette has an end');
-    assert(deep !== undefined, 'a cigarette has an end');
+    assert(across !== undefined, 'the x coordinate of the ember is missing');
+    assert(high !== undefined, 'the y coordinate of the ember is missing');
+    assert(deep !== undefined, 'the z coordinate of the ember is missing');
 
     const points = list_points(skin, (lead) => ARMS.some((part) => lead.includes(part)));
 
@@ -188,7 +188,7 @@ test('her cigarette never touches her arms', () => {
     });
 }, LONG);
 
-test('her hand closes around the flashlight with the thumb across from the fingers', async () => {
+test('the fingers and the thumb are on opposite sides of the flashlight', async () => {
     const scene = await load_scene('nouns-and-verbs', library);
 
     play_run(scene, { frame: FRAME, seconds: 14, started: 0, step: 0 }, (picture, since) => {
@@ -210,7 +210,7 @@ test('her hand closes around the flashlight with the thumb across from the finge
     });
 });
 
-test('nobody ever sees the flashlight fly between her hip and her hand', async () => {
+test('the flashlight is in the hand or at rest on the hip while the scene is lit', async () => {
     const scene = await load_scene('nouns-and-verbs', library);
     const flown: string[] = [];
     let carried = 0;
@@ -253,7 +253,7 @@ test('nobody ever sees the flashlight fly between her hip and her hand', async (
     expect(carried).toBeGreaterThan(200);
 }, LONG);
 
-describe('a grip between two known ones', () => {
+describe('pick_grip', () => {
     const grips = [create_grip(10, 0), create_grip(-10, 40), create_grip(-30, 100)];
 
     test.each([
@@ -263,7 +263,7 @@ describe('a grip between two known ones', () => {
         [-10, 40],
         [-20, 70],
         [-30, 100],
-    ])('at %d degrees is mixed from its neighbors', (tilt, bend) => {
+    ])('interpolates between the two nearest grips at %d degrees', (tilt, bend) => {
         const { back, curls, depth, spread, thumb, tilt: turned } = pick_grip(grips, tilt);
 
         expect(turned).toBeCloseTo(tilt, 9);
@@ -271,12 +271,12 @@ describe('a grip between two known ones', () => {
         expect(curls).toEqual(FINGERS.map(() => [bend, bend, bend, 0]));
     });
 
-    test('never goes past the first or the last one', () => {
+    test('returns the first or the last grip for a tilt out of range', () => {
         expect(pick_grip(grips, 80)).toEqual(at(grips, 0));
         expect(pick_grip(grips, -80)).toEqual(at(grips, 2));
     });
 
-    test('is refused without an angle or a second grip', () => {
+    test('throws for an invalid tilt, a single grip or an incorrect order', () => {
         expect(() => pick_grip(grips, Number.NaN)).toThrow();
         expect(() => pick_grip(grips.slice(1, 2), 0)).toThrow();
         expect(() => pick_grip(grips.toReversed(), 0)).toThrow();

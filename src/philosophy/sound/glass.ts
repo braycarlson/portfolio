@@ -5,7 +5,7 @@ import { TONIC_HERTZ } from './tuning';
 import type { Random } from '@/philosophy/engine/random';
 
 export function render_bowl(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const hertz = 2 * TONIC_HERTZ;
     const low = TONIC_HERTZ / 2;
@@ -31,7 +31,7 @@ export function render_bowl(random: Random): Float32Array {
 }
 
 export function render_chime(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0015,
@@ -52,7 +52,7 @@ export function render_chime(random: Random): Float32Array {
 }
 
 export function render_knock(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bends: [{ attack: 0.003, fade: 0.09, from: 124, gain: 0.6, glide: 0.04, to: 98 }],
@@ -75,7 +75,7 @@ export function render_knock(random: Random): Float32Array {
 }
 
 export function render_shard(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two pieces are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const hertz = 1200 + 1100 * random();
 
@@ -91,7 +91,7 @@ export function render_shard(random: Random): Float32Array {
 }
 
 export function render_shatter(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two breaks are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0015,

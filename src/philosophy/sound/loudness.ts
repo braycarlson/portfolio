@@ -18,18 +18,18 @@ const LOW_CUT = Object.freeze<Filter>({
 });
 
 export function level_to(samples: Float32Array, loudness: number): Float32Array {
-    assert(samples.length > 0, 'there is nothing to level');
-    assert(loudness > SILENCE, 'a sound can be heard');
+    assert(samples.length > 0, 'the list of samples is empty');
+    assert(loudness > SILENCE, 'the loudness is not above the level of silence');
 
     const gain = 10 ** ((loudness - measure_loudness(samples)) / 20);
-    assert(Number.isFinite(gain), 'the sound is out of range');
+    assert(Number.isFinite(gain), 'the gain is not finite');
 
     return samples.map((sample) => gain * sample);
 }
 
 export function measure_loudness(samples: Float32Array): number {
-    assert(samples.length > 0, 'silence has no loudness');
-    assert(SAMPLE_RATE === 48_000, 'the weights belong to one sample rate');
+    assert(samples.length > 0, 'the list of samples is empty');
+    assert(SAMPLE_RATE === 48_000, 'the sample rate is not 48 kHz');
 
     const window = count_samples(WINDOW_SECONDS);
     const stride = count_samples(STRIDE_SECONDS);
@@ -49,7 +49,7 @@ export function measure_loudness(samples: Float32Array): number {
     }
 
     const loudness = loudest > 0 ? OFFSET + 10 * Math.log10(loudest) : SILENCE;
-    assert(loudness >= SILENCE, 'nothing is quieter than silence');
+    assert(loudness >= SILENCE, 'the loudness is below the level of silence');
 
     return loudness;
 }

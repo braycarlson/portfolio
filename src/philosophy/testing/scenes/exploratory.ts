@@ -85,7 +85,7 @@ export const SCENE = direct({
 });
 
 function drop(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const pose = perform(PUSHER, clock);
@@ -101,7 +101,7 @@ function drop(now: Now): Part[] {
 }
 
 function fall(clock: number): Sprite[] {
-    assert(clock >= 0, 'the step has not begun');
+    assert(clock >= 0, 'the step time is negative');
 
     const place: Vector = [START + PUSH * 2, HIGH, STAND_Z + 1];
 
@@ -141,7 +141,7 @@ function fall(clock: number): Sprite[] {
 }
 
 function push(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const rubs = clock < WHOLE;
@@ -167,20 +167,20 @@ function push(now: Now): Part[] {
 }
 
 function rock(since: number): number {
-    assert(Number.isFinite(since), 'nobody pushes the bottle');
+    assert(Number.isFinite(since), 'the time since the push is not finite');
 
     if (since < 0) return 0;
 
     const tilt = Math.sin(since * ROCK * 2) * Math.exp(-since * 2.6) * TILTS;
-    assert(Math.abs(tilt) <= TILTS, 'the bottle falls too early');
+    assert(Math.abs(tilt) <= TILTS, 'the tilt of the bottle exceeds the maximum');
 
     return tilt;
 }
 
 function stand_bottle([x, y, z]: Vector, clock: number, before: number): Sprite[] {
-    assert(Number.isFinite(x + y + z), 'the bottle stands nowhere');
-    assert(clock >= 0, 'the step has not begun');
-    assert(before >= 0, 'the bottle was never pushed back');
+    assert(Number.isFinite(x + y + z), 'the position of the bottle is not finite');
+    assert(clock >= 0, 'the step time is negative');
+    assert(before >= 0, 'the number of earlier pushes is negative');
 
     const moved = smooth(FIRST, FIRST + 0.16, clock) + smooth(SECOND, SECOND + 0.16, clock);
     const last = before > 0 ? smooth(SECOND + 0.1, TIPS, clock) * TILTS : 0;
@@ -200,7 +200,7 @@ function stand_bottle([x, y, z]: Vector, clock: number, before: number): Sprite[
 }
 
 function stand_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 

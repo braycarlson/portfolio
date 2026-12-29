@@ -8,9 +8,9 @@ const HOOK = Object.freeze([15, 53] as const);
 const WIDE = 14;
 
 export function stand_post(place: Vector, light: Light, time: number): Part {
-    assert(place[1] === 0, 'the post stands on the ground');
-    assert(light.share >= 0, 'light is never negative');
-    assert(time >= 0, 'time ran backwards');
+    assert(place[1] === 0, 'the y coordinate of the post is not 0');
+    assert(light.share >= 0, 'the light level of the lantern is negative');
+    assert(time >= 0, 'the time is negative');
 
     const [x, , z] = place;
 

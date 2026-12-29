@@ -156,8 +156,8 @@ export const PIECES: readonly Piece[] = Object.freeze([COUNT, STIFF, FLOW]);
 
 export function read_finger(piece: Piece, finger: number, clock: number): Finger {
     assert(piece.presses.length > 0, 'the piece has no notes');
-    assert(finger < FINGERS, 'the player has ten fingers');
-    assert(Number.isFinite(clock), 'a clock shows a time');
+    assert(finger < FINGERS, 'the finger index is out of range');
+    assert(Number.isFinite(clock), 'the clock is not finite');
 
     const key = read_place(piece, finger, clock);
     let down = 0;
@@ -188,8 +188,8 @@ export function read_finger(piece: Piece, finger: number, clock: number): Finger
 
 export function read_place(piece: Piece, finger: number, clock: number): number {
     assert(piece.presses.length > 0, 'the piece has no notes');
-    assert(finger < FINGERS, 'the player has ten fingers');
-    assert(Number.isFinite(clock), 'a clock shows a time');
+    assert(finger < FINGERS, 'the finger index is out of range');
+    assert(Number.isFinite(clock), 'the clock is not finite');
 
     const time = clock - Math.floor(clock / piece.long) * piece.long;
     const stays = finger < HAND ? piece.right : piece.left;
@@ -204,8 +204,8 @@ export function read_place(piece: Piece, finger: number, clock: number): number 
 
 export function read_swing(piece: Piece, first: number, clock: number): number {
     assert(piece.presses.length > 0, 'the piece has no notes');
-    assert(first % HAND === 0, 'a hand starts with its first finger');
-    assert(Number.isFinite(clock), 'a clock shows a time');
+    assert(first % HAND === 0, 'the finger index is not the first of a hand');
+    assert(Number.isFinite(clock), 'the clock is not finite');
 
     if (piece.swing === 0) return 0;
 
@@ -223,15 +223,15 @@ export function read_swing(piece: Piece, first: number, clock: number): number {
     const gap = free + soon;
     const tall = piece.swing * Math.min(1, gap / SWING_SECONDS);
     const swung = tall * Math.sin(Math.PI * free / gap) ** 2;
-    assert(swung <= piece.swing, 'a hand swings too high');
+    assert(swung <= piece.swing, 'the swing exceeds its maximum');
 
     return swung;
 }
 
 function read_touches(piece: Piece, finger: number, clock: number): readonly Touch[] {
     assert(piece.presses.length > 0, 'the piece has no notes');
-    assert(finger < FINGERS, 'the player has ten fingers');
-    assert(Number.isFinite(clock), 'a clock shows a time');
+    assert(finger < FINGERS, 'the finger index is out of range');
+    assert(Number.isFinite(clock), 'the clock is not finite');
 
     const now = Math.floor(clock / piece.long);
 
@@ -248,9 +248,9 @@ function write_stays(
     presses: readonly Press[],
     long: number,
 ): readonly Stay[] {
-    assert(places.length > 0, 'the hand has no place');
-    assert(presses.length > 0, 'the hand has nothing to play');
-    assert(long > 0, 'the piece is over before it starts');
+    assert(places.length > 0, 'the list of places is empty');
+    assert(presses.length > 0, 'the list of presses is empty');
+    assert(long > 0, 'the duration is not positive');
 
     const { keys: home } = at(places, 0);
     const last = { beat: long / BEAT, keys: home };

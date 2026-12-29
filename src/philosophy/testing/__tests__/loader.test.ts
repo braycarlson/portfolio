@@ -7,13 +7,13 @@ class FakeImage {
     public readonly name: string;
 
     constructor(name: string) {
-        assert(name.length > 0, 'a picture has a name');
+        assert(name.length > 0, 'the picture name is empty');
 
         this.name = name;
     }
 
     public close(): void {
-        assert(!this.closed, 'the picture is closed twice');
+        assert(!this.closed, 'the picture is already closed');
 
         this.closed = true;
     }
@@ -24,7 +24,7 @@ function open_loader(broken: readonly string[] = []): {
     readonly made: FakeImage[];
     readonly read: string[];
 } {
-    assert(new Set(broken).size === broken.length, 'a picture breaks twice');
+    assert(new Set(broken).size === broken.length, 'the list of broken pictures has duplicates');
 
     const failing = new Set(broken);
     const made: FakeImage[] = [];
@@ -33,7 +33,7 @@ function open_loader(broken: readonly string[] = []): {
     const loader = new Loader(async (name) => {
         read.push(name);
 
-        if (failing.delete(name)) throw new Error(`${name} is broken`);
+        if (failing.delete(name)) throw new Error(`${name} did not load`);
 
         const image = new FakeImage(name);
         made.push(image);
@@ -44,8 +44,8 @@ function open_loader(broken: readonly string[] = []): {
     return { loader, made, read };
 }
 
-describe('the pictures', () => {
-    test('are read as soon as they are asked for, and once', async () => {
+describe('Loader', () => {
+    test('request reads each picture immediately and only once', async () => {
         const { loader, read } = open_loader();
         loader.request(['sky', 'ground']);
         loader.request(['ground', 'cat']);
@@ -56,14 +56,14 @@ describe('the pictures', () => {
         expect(read).toHaveLength(3);
     });
 
-    test('are read when somebody takes one nobody asked for', async () => {
+    test('reads a picture on demand if it was not requested', async () => {
         const { loader, read } = open_loader();
         const image = await loader.take('cat') as unknown as FakeImage;
         expect(image.name).toBe('cat');
         expect(read).toEqual(['cat']);
     });
 
-    test('are not kept once they are taken', async () => {
+    test('returns a picture once and reads it again for the next call', async () => {
         const { loader, read } = open_loader();
         const first = await loader.take('cat');
         const second = await loader.take('cat');
@@ -71,7 +71,7 @@ describe('the pictures', () => {
         expect(read).toEqual(['cat', 'cat']);
     });
 
-    test('are never shared by two who ask at the same time', async () => {
+    test('returns different images to 2 simultaneous calls', async () => {
         const { loader, read } = open_loader();
         loader.request(['cat']);
         const [first, second] = await Promise.all([loader.take('cat'), loader.take('cat')]);
@@ -80,17 +80,17 @@ describe('the pictures', () => {
         expect(read).toEqual(['cat', 'cat']);
     });
 
-    test('are tried again after one was broken', async () => {
+    test('reads a picture again after a failed attempt', async () => {
         const { loader } = open_loader(['cat']);
         loader.request(['cat']);
-        expect(loader.take('cat')).rejects.toThrow('cat is broken');
+        await expect(loader.take('cat')).rejects.toThrow('cat did not load');
         await Bun.sleep(0);
 
         const image = await loader.take('cat') as unknown as FakeImage;
         expect(image.name).toBe('cat');
     });
 
-    test('are closed when nobody wants them any more', async () => {
+    test('clear closes the pictures that were not returned', async () => {
         const { loader, made } = open_loader(['dog']);
         loader.request(['sky', 'dog', 'cat']);
         const taken = await loader.take('sky') as unknown as FakeImage;

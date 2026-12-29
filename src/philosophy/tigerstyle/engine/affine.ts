@@ -9,9 +9,9 @@ export const AFFINE_FIELDS = 12;
 export type Affine = Float32Array | Float64Array;
 
 export function chain(into: Affine, outer: Affine, inner: Affine): void {
-    assert(into !== outer, 'a turn is written over the one it starts from');
-    assert(into !== inner, 'a turn is written over the one it starts from');
-    assert(inner.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+    assert(into !== outer, 'the output matrix is the same array as the outer matrix');
+    assert(into !== inner, 'the output matrix is the same array as the inner matrix');
+    assert(inner.length === AFFINE_FIELDS, 'the inner matrix does not have 12 elements');
 
     for (let row = 0; row < AFFINE_FIELDS; row += COLUMNS) {
         const x = outer[row] ?? 0;
@@ -26,8 +26,8 @@ export function chain(into: Affine, outer: Affine, inner: Affine): void {
 }
 
 export function create_affine(turned = BASIS_STILL, shift = VECTOR_ZERO): Float64Array {
-    assert(is_basis(turned), 'a bone has a turn');
-    assert(is_vector(shift), 'a bone has a place');
+    assert(is_basis(turned), 'the rotation is not a valid basis');
+    assert(is_vector(shift), 'the translation is not a valid vector');
 
     const made = new Float64Array(AFFINE_FIELDS);
     write_affine(made, turned, shift);
@@ -36,7 +36,7 @@ export function create_affine(turned = BASIS_STILL, shift = VECTOR_ZERO): Float6
 }
 
 export function is_affine(affine: Affine): boolean {
-    assert(affine.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+    assert(affine.length === AFFINE_FIELDS, 'the affine matrix does not have 12 elements');
 
     let sum = 0;
 
@@ -46,9 +46,9 @@ export function is_affine(affine: Affine): boolean {
 }
 
 export function move_pivot(into: Affine, posed: Affine, pivot: Vector): void {
-    assert(into.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
-    assert(pivot.length === 3, 'a bone turns about a place');
-    assert(posed.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+    assert(into.length === AFFINE_FIELDS, 'the output matrix does not have 12 elements');
+    assert(pivot.length === 3, 'the pivot does not have 3 coordinates');
+    assert(posed.length === AFFINE_FIELDS, 'the pose matrix does not have 12 elements');
 
     for (let row = 0; row < AFFINE_FIELDS; row += COLUMNS) {
         const x = posed[row] ?? 0;
@@ -62,13 +62,13 @@ export function move_pivot(into: Affine, posed: Affine, pivot: Vector): void {
 }
 
 export function read_shift(affine: Affine): Vector {
-    assert(affine.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+    assert(affine.length === AFFINE_FIELDS, 'the affine matrix does not have 12 elements');
 
     return [affine[3] ?? 0, affine[7] ?? 0, affine[11] ?? 0];
 }
 
 export function read_turn(affine: Affine): Basis {
-    assert(affine.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+    assert(affine.length === AFFINE_FIELDS, 'the affine matrix does not have 12 elements');
 
     return [
         [affine[0] ?? 0, affine[4] ?? 0, affine[8] ?? 0],
@@ -78,8 +78,8 @@ export function read_turn(affine: Affine): Basis {
 }
 
 export function write_affine(into: Affine, turned: Basis, shift: Vector): void {
-    assert(into.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
-    assert(turned.length === shift.length, 'a turn has as many sides as a shift has numbers');
+    assert(into.length === AFFINE_FIELDS, 'the output matrix does not have 12 elements');
+    assert(turned.length === shift.length, 'the sizes of the basis and the translation differ');
 
     const x = turned[0];
     const y = turned[1];

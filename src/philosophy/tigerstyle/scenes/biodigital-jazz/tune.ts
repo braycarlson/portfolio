@@ -94,10 +94,10 @@ function create_voice(
     line: Line,
     points: readonly Vector[],
 ): Voice {
-    assert(tone >= 0, 'the tones are counted from zero');
-    assert(trim >= 0, 'the tones are counted from zero');
-    assert(line.items.length > 1, 'a tune has more than one note');
-    assert(points.length > 2, 'a tune goes somewhere');
+    assert(tone >= 0, 'the tone index is negative');
+    assert(trim >= 0, 'the tone index of the trim is negative');
+    assert(line.items.length > 1, 'the line has fewer than 2 items');
+    assert(points.length > 2, 'the path has fewer than 3 points');
 
     return Object.freeze({
         from: at(points, 0),
@@ -113,7 +113,7 @@ export class Tune {
     private heard: readonly Heard[] = [];
 
     constructor(library: Library) {
-        assert(library !== null, 'a tune is drawn with live ink');
+        assert(library !== null, 'the library is null');
 
         const shades = Array.from({ length: SHADES }, (_, shade) => `tune_${shade}`);
 
@@ -124,9 +124,9 @@ export class Tune {
     }
 
     public flow(time: number, light: number, soundings: readonly Sounding[]): void {
-        assert(time >= 0, 'the music starts at zero');
-        assert(light >= 0, 'nothing is darker than dark');
-        assert(soundings.length === VOICES.length, 'every horn is heard');
+        assert(time >= 0, 'the time is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(soundings.length === VOICES.length, 'the numbers of soundings and voices differ');
 
         this.ink.clear();
 
@@ -152,7 +152,7 @@ export class Tune {
     }
 
     public read_near(place: Vector): Heard | null {
-        assert(place.length === 3, 'a lamp is somewhere');
+        assert(place.length === 3, 'the lamp position does not have 3 coordinates');
 
         let best: Heard | null = null;
 
@@ -173,34 +173,34 @@ export class Tune {
         spots: readonly number[],
         time: number,
     ): void {
-        assert(voice.road.long > 0, 'a tune goes somewhere');
-        assert(sounding.grown > 0, 'a silent horn paints nothing');
-        assert(spots.every(Number.isFinite), 'a note is somewhere');
-        assert(time >= 0, 'the music starts at zero');
+        assert(voice.road.long > 0, 'the length of the road is not positive');
+        assert(sounding.grown > 0, 'the growth of the sounding is not positive');
+        assert(spots.every(Number.isFinite), 'a note position is not finite');
+        assert(time >= 0, 'the time is negative');
 
         const { tone, trim } = voice;
         const beads = string_beads(voice, sounding, spots, time);
 
         function find_bead(share: number): Bead {
-            assert(share >= 0, 'a tune starts at the horn');
+            assert(share >= 0, 'the share is negative');
 
             return at(beads, Math.round(share * (POINTS - 1)));
         }
 
         function read_fat(share: number): number {
-            assert(share >= 0, 'a tune starts at the horn');
+            assert(share >= 0, 'the share is negative');
 
             const { fat } = find_bead(share);
-            assert(fat > 0, 'a line is never thinner than nothing');
+            assert(fat > 0, 'the line width is not positive');
 
             return fat;
         }
 
         function read_shade(share: number): number {
-            assert(share >= 0, 'a tune starts at the horn');
+            assert(share >= 0, 'the share is negative');
 
             const { shade } = find_bead(share);
-            assert(shade < SHADES, 'there is no such shade');
+            assert(shade < SHADES, 'the shade index is out of range');
 
             return shade;
         }
@@ -225,9 +225,9 @@ export class Tune {
 }
 
 function read_notes({ line, road }: Voice, time: number): readonly number[] {
-    assert(line.every > 0, 'a tune lasts');
-    assert(road.long > 0, 'a tune goes somewhere');
-    assert(time >= 0, 'the music starts at zero');
+    assert(line.every > 0, 'the loop length is not positive');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(time >= 0, 'the time is negative');
 
     const { every, items } = line;
 
@@ -237,8 +237,8 @@ function read_notes({ line, road }: Voice, time: number): readonly number[] {
 }
 
 export function read_swells(spots: readonly number[], end: number): Float64Array {
-    assert(spots.every(Number.isFinite), 'a note is somewhere');
-    assert(end > 0, 'a silent horn paints nothing');
+    assert(spots.every(Number.isFinite), 'a note position is not finite');
+    assert(end > 0, 'the end of the line is not positive');
 
     const gap = end / (POINTS - 1);
     const swells = new Float64Array(POINTS);
@@ -262,11 +262,11 @@ function string_beads(
     spots: readonly number[],
     time: number,
 ): readonly Bead[] {
-    assert(road.long > 0, 'a tune goes somewhere');
-    assert(from.length === 3, 'a tune comes out of a horn');
-    assert(sounding.grown > 0, 'a silent horn paints nothing');
-    assert(spots.every(Number.isFinite), 'a note is somewhere');
-    assert(time >= 0, 'the music starts at zero');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(from.length === 3, 'the start position does not have 3 coordinates');
+    assert(sounding.grown > 0, 'the growth of the sounding is not positive');
+    assert(spots.every(Number.isFinite), 'a note position is not finite');
+    assert(time >= 0, 'the time is negative');
 
     const end = road.long * sounding.grown;
     const moved = subtract(sounding.from, from);

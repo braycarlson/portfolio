@@ -93,7 +93,7 @@ afterAll(() => {
 });
 
 function read_shut(cast: Cast): string {
-    assert(cast.layout.rigs !== undefined, 'nobody plays the saxophone');
+    assert(cast.layout.rigs !== undefined, 'the cast of the saxophonist has no rigs');
 
     const shut = KEYS.filter(({ finger, shut: near, side }) => (
         find_within(cast, read_tip(cast, '', side, finger), 'horn')[0] < near
@@ -102,8 +102,8 @@ function read_shut(cast: Cast): string {
     return shut.map(({ name }) => name).join('');
 }
 
-describe('the saxophonist', () => {
-    test('fingers every note as the chart shows it', async () => {
+describe('Saxophonist', () => {
+    test('presses the keys of the fingering chart for each note', async () => {
         const player = await Saxophonist.load(library);
         const pitches = Object.keys(CHART).map(Number);
         const line = write_line(pitches.map((pitch, index) => (
@@ -123,7 +123,7 @@ describe('the saxophonist', () => {
 describe.each(CONCERTS)('the saxophone on step $step of $page', (concert) => {
     const { notes, page, players, step } = concert;
 
-    test('is fingered for the note that is heard', async () => {
+    test('the pressed keys match the notes that are heard', async () => {
         const voices = players.map(({ voice }) => voice);
         const show = { frame: FRAME, notes, page, step, voices };
         const wrong: string[] = [];
@@ -132,7 +132,7 @@ describe.each(CONCERTS)('the saxophone on step $step of $page', (concert) => {
         const written = await attend(library, show, (picture, heard) => {
             for (const { name, voice } of list_struck(heard)) {
                 const player = players.find((other) => other.voice === voice);
-                assert(player !== undefined, 'every voice has its player');
+                assert(player !== undefined, 'the voice has no player');
 
                 const shut = read_shut(read_cast(picture, player.cast));
                 struck.push(voice);

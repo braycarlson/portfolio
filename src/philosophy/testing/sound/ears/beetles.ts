@@ -21,41 +21,41 @@ export interface Scurry {
 }
 
 export function find_beetles(seen: Seen): Thing[] {
-    assert(seen.now.clock >= 0, 'the step has not begun');
-    assert(SHELLS.length > 0, 'a beetle has a color');
+    assert(seen.now.clock >= 0, 'the step time is negative');
+    assert(SHELLS.length > 0, 'the list of shells is empty');
 
     return SHELLS.flatMap((shell) => find_things(seen, 'common', shell));
 }
 
 export function find_skitter(count: number): number {
-    assert(count >= 0, 'there are less beetles than none');
-    assert(ALONE < 1, 'one beetle is as loud as two');
+    assert(count >= 0, 'the number of beetles is negative');
+    assert(ALONE < 1, 'the level for 1 beetle is not less than 1');
 
     const loud = count === 0 ? 0 : Math.min(1, ALONE + (count - 1) * (1 - ALONE));
     const level = Math.max(0, loud) * (1 - smooth(...CROWD, count));
-    assert(level <= 1, 'the beetles are too loud');
+    assert(level <= 1, 'the level of the beetles is greater than 1');
 
     return level;
 }
 
 export function find_swarm(count: number): number {
-    assert(count >= 0, 'there are less beetles than none');
-    assert(CROWD_LEAST < 1, 'a small crowd is as loud as a big one');
+    assert(count >= 0, 'the number of beetles is negative');
+    assert(CROWD_LEAST < 1, 'the minimum level of a crowd is not less than 1');
 
     const size = CROWD_LEAST + (1 - CROWD_LEAST) * smooth(CROWD[1], CROWD_MOST, count);
     const level = size * smooth(...CROWD, count);
-    assert(level <= 1, 'the crowd is too loud');
+    assert(level <= 1, 'the level of the crowd is greater than 1');
 
     return level;
 }
 
 export function hear_catches(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the beetle was caught in another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const old = find_flashes(before);
     const flashes = find_flashes(after);
     const spills = find_things(after, 'spill', 'puddle').length > 0;
-    assert(old.length <= before.moment.halos.length, 'there are more flashes than lights');
+    assert(old.length <= before.moment.halos.length, 'there are more flashes than halos');
 
     if (spills) return [];
 
@@ -65,15 +65,15 @@ export function hear_catches(after: Seen, before: Seen): Strike[] {
 }
 
 export function watch_flight(seen: Seen): Scurry {
-    assert(seen.now.clock >= 0, 'the step has not begun');
-    assert(WINGS.length > 0, 'a beetle has wings');
+    assert(seen.now.clock >= 0, 'the step time is negative');
+    assert(WINGS.length > 0, 'the list of flying poses is empty');
 
     return gather(seen, find_beetles(seen).filter(({ name }) => WINGS.includes(name)));
 }
 
 export function watch_run(after: Seen, before: Seen): Scurry {
-    assert(after.now.step === before.now.step, 'the beetles belong to another step');
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     const stood = new Set(find_beetles(before).map(({ sprite: { place } }) => place.join()));
 
@@ -85,8 +85,8 @@ export function watch_run(after: Seen, before: Seen): Scurry {
 }
 
 function find_flashes({ moment }: Seen): Halo[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(FLASH_SIZE > 0, 'the flash cannot be seen');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(FLASH_SIZE > 0, 'the size of the flash is not positive');
 
     return moment.halos.filter(({ size, tint }) => (
         size === FLASH_SIZE && is_same(tint, FLASH_TINT)
@@ -94,20 +94,20 @@ function find_flashes({ moment }: Seen): Halo[] {
 }
 
 function gather(seen: Seen, beetles: readonly Thing[]): Scurry {
-    assert(seen.now.aspect > 0, 'the picture has no width');
-    assert(beetles.length <= seen.moment.sprites.length, 'there are too many beetles');
+    assert(seen.now.aspect > 0, 'the aspect ratio is not positive');
+    assert(beetles.length <= seen.moment.sprites.length, 'there are more beetles than sprites');
 
     const near = beetles.filter(({ sprite: { place } }) => is_near(seen, place[0]));
     const sum = near.reduce((all, { sprite: { place } }) => all + pan_to(seen, place[0]), 0);
     const pan = sum / Math.max(near.length, 1);
-    assert(Math.abs(pan) <= 1, 'the beetles are outside of the picture');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     return { count: near.length, pan };
 }
 
 function is_same(one: Vector, other: Vector): boolean {
-    assert(one.every(Number.isFinite), 'the light is nowhere');
-    assert(other.every(Number.isFinite), 'the light is nowhere');
+    assert(one.every(Number.isFinite), 'the first vector is not finite');
+    assert(other.every(Number.isFinite), 'the second vector is not finite');
 
     return one.every((value, axis) => Math.abs(value - at(other, axis)) < 0.01);
 }

@@ -8,18 +8,18 @@ export interface Place {
 }
 
 export function find_place(id: string): Place {
-    assert(!id.startsWith('#'), 'the name of a page has no mark in front');
+    assert(!id.startsWith('#'), 'the page id contains a leading #');
 
     const page = Math.max(0, PAGES.findIndex((other) => other.id === id));
-    assert(page < PAGES.length, 'there is no such page');
+    assert(page < PAGES.length, 'the page index is out of range');
 
     return { page, step: 0 };
 }
 
 export function move_place({ page, step }: Place, stride: number): Place {
-    assert(page < PAGES.length, 'there is no such page');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(Math.abs(stride) === 1, 'a move is one step forward or back');
+    assert(page < PAGES.length, 'the page index is out of range');
+    assert(step >= 0, 'the step index is negative');
+    assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
     const wanted = step + stride;
 

@@ -71,13 +71,13 @@ export const SCENE = direct({
 });
 
 function cheer_on(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return brave(now, undefined, at(GESTURES, now.step));
 }
 
 function catch_it(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const last = (CAUGHT - COMES) * SPEED;
@@ -93,7 +93,7 @@ function catch_it(now: Now): Part[] {
 }
 
 function let_in(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -101,7 +101,7 @@ function let_in(now: Now): Part[] {
 }
 
 function sleep(time: number): Part[] {
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     return [
         act({ clock: time, ...MOVES.nap, place: [HUNTER_AT, 0, 18], sheet: 'mamas' }),
@@ -111,7 +111,7 @@ function sleep(time: number): Part[] {
 }
 
 function survive(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const way = Math.min(clock * SPEED, 60);
@@ -121,7 +121,7 @@ function survive(now: Now): Part[] {
 }
 
 function wander(way: number): Beetle {
-    assert(way >= 0, 'the beetle runs back');
+    assert(way >= 0, 'the distance covered by the beetle is negative');
 
     return { place: [FROM + way, 0, LANE], shell: 'plum', way };
 }

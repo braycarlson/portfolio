@@ -54,10 +54,10 @@ export class Cues {
     private flows = FLOWS_NONE;
 
     public add(kind: CueKind, spot: Vector, force: number, detail: CueDetail = {}): void {
-        assert(kind.length > 0, 'whatever is heard has a kind');
-        assert(is_vector(spot), 'whatever is heard comes from somewhere');
-        assert(force >= 0, 'nothing hits with less than no force');
-        assert((detail.late ?? 0) >= 0, 'nothing is heard before it happens');
+        assert(kind.length > 0, 'the sound kind is empty');
+        assert(is_vector(spot), 'the position of the sound is not a valid vector');
+        assert(force >= 0, 'the force is negative');
+        assert((detail.late ?? 0) >= 0, 'the delay is negative');
 
         const { late = 0, stone = null, worn = 0 } = detail;
 
@@ -73,15 +73,15 @@ export class Cues {
     }
 
     public flow(kind: keyof Flows, force: number): void {
-        assert(kind in FLOWS_NONE, 'nothing else goes on sounding');
-        assert(force >= 0, 'nothing moves with less than no force');
+        assert(kind in FLOWS_NONE, 'the flow kind is unknown');
+        assert(force >= 0, 'the force is negative');
 
         this.flows = { ...this.flows, [kind]: this.flows[kind] + force };
     }
 
     public take(): Take {
         const { cues, cuts, flows } = this;
-        assert(cues.length <= CUES_MAX, 'more is heard at once than anyone can hear');
+        assert(cues.length <= CUES_MAX, 'the number of cues exceeds the capacity');
 
         this.clear();
         this.cuts = false;

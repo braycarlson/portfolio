@@ -44,18 +44,18 @@ export const LEG_IDLE: Leg = Object.freeze({
 });
 
 export function read_hands(energy: number): number {
-    assert(energy >= 0, 'nobody plays less than nothing');
-    assert(energy <= 1, 'nobody plays harder than hard');
+    assert(energy >= 0, 'the energy is negative');
+    assert(energy <= 1, 'the energy is greater than 1');
 
     return smooth(0, READY, energy);
 }
 
 export function read_hit(late: number, fade: number): number {
-    assert(late >= 0, 'a hit is heard after it is played');
-    assert(fade > 0, 'every sound fades');
+    assert(late >= 0, 'the time since the hit is negative');
+    assert(fade > 0, 'the decay rate is not positive');
 
     const loud = Math.exp(-late * fade);
-    assert(loud <= 1, 'a hit is never louder than itself');
+    assert(loud <= 1, 'the loudness is greater than 1');
 
     return loud;
 }

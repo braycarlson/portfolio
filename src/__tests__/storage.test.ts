@@ -14,7 +14,7 @@ function refuse(): never {
     throw new DOMException('Access is denied for this document.', 'SecurityError');
 }
 
-describe('a browser that refuses to store anything', () => {
+describe('a browser that blocks storage', () => {
     const read_storage = mock(refuse);
     const reports = spyOn(console, 'error').mockImplementation(find_nothing);
 
@@ -30,7 +30,7 @@ describe('a browser that refuses to store anything', () => {
         close_window();
     });
 
-    test('still shows TigerStyle, which starts without a sound', () => {
+    test('TigerStyle opens with the sound off', () => {
         const page = computed(() => at(PAGES, 0));
         const page_after = computed(() => null);
         const place = ref({ page: 0, step: 0 });

@@ -72,7 +72,7 @@ export function use_project_list(): ProjectList {
     });
 
     function navigate(direction: number): void {
-        assert(Math.abs(direction) === 1, `navigate received a bad direction: ${direction}`);
+        assert(Math.abs(direction) === 1, `navigate received an invalid direction: ${direction}`);
 
         const next = active_index.value + direction;
         const repo = all.value[next];

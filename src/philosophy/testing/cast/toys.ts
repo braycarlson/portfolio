@@ -13,9 +13,9 @@ export interface Toy {
 }
 
 export function wind_up({ flip = false, place, way }: Toy): Part {
-    assert(typeof flip === 'boolean', 'the toy looks nowhere');
-    assert(place[1] >= 0, 'the toy is below the ground');
-    assert(way >= 0, 'the toy runs backwards');
+    assert(typeof flip === 'boolean', 'the flip flag is not a boolean');
+    assert(place[1] >= 0, 'the y coordinate of the toy is negative');
+    assert(way >= 0, 'the distance covered by the toy is negative');
 
     const [x, , z] = place;
     const picture = Math.floor(way / STRIDE * PICTURES) % PICTURES;

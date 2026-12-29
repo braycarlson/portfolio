@@ -14,8 +14,8 @@ export class Library {
     private readonly unpacker: Unpacker;
 
     constructor(gpu: Gpu, worker: Worker | null) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(worker !== undefined, 'there is a worker or there is none');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(worker !== undefined, 'the worker is undefined');
 
         this.gpu = gpu;
         this.unpacker = new Unpacker(this.pace, worker);
@@ -26,9 +26,9 @@ export class Library {
     }
 
     public ink(name: string, size: InkSize, groups: readonly string[]): Ink {
-        assert(name.length > 0, 'ink has a name');
-        assert(size.strokes > 0, 'there is no ink');
-        assert(groups.length > 0, 'ink has at least one group');
+        assert(name.length > 0, 'the ink name is empty');
+        assert(size.strokes > 0, 'the number of strokes is not positive');
+        assert(groups.length > 0, 'the list of groups is empty');
 
         const found = this.inks.get(name) ?? new Ink(this.gpu, size, groups);
         this.inks.set(name, found);
@@ -37,9 +37,10 @@ export class Library {
     }
 
     public load(layout: unknown, address: string, copy = 0): Promise<Cast> {
-        assert(typeof layout === 'object', 'a cast has a layout');
-        assert(address.length > 0, 'a cast is loaded from an address');
-        assert(copy >= 0, 'the copies are counted from zero');
+        assert(typeof layout === 'object', 'the layout is not an object');
+        assert(layout !== null, 'the layout is null');
+        assert(address.length > 0, 'the address of the cast is empty');
+        assert(copy >= 0, 'the copy index is negative');
 
         const name = `${address} ${copy}`;
         const found = this.casts.get(name) ?? this.open(layout as CastLayout, address);
@@ -54,8 +55,8 @@ export class Library {
     }
 
     private async open(layout: CastLayout, address: string): Promise<Cast> {
-        assert(layout.bones.length > 0, 'a cast has at least one bone');
-        assert(address.length > 0, 'a cast is loaded from an address');
+        assert(layout.bones.length > 0, 'the list of bones is empty');
+        assert(address.length > 0, 'the address of the cast is empty');
 
         const found = this.sources.get(address) ?? this.unpack(layout, address);
         this.sources.set(address, found);
@@ -66,8 +67,8 @@ export class Library {
     }
 
     private unpack(layout: CastLayout, address: string): Promise<CastSource> {
-        assert(layout.bones.length > 0, 'a cast has at least one bone');
-        assert(address.length > 0, 'a cast is loaded from an address');
+        assert(layout.bones.length > 0, 'the list of bones is empty');
+        assert(address.length > 0, 'the address of the cast is empty');
 
         return this.unpacker.unpack({
             address,

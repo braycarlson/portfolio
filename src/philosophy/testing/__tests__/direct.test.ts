@@ -9,7 +9,7 @@ const THERE = Object.freeze<Camera>({ focus: [240, -20, 0], tall: 900 });
 const WIDE = Object.freeze<Camera>({ focus: [0, 0, 0], tall: 450 });
 const WIDTH_LEAST = 640;
 
-test('a wide picture shows the whole stage beside the words', () => {
+test('choose_camera shows at least 640 units beside the text in a wide picture', () => {
     for (let aspect = 1.05; aspect < 3; aspect += 0.05) {
         for (let left = 0; left < 0.6; left += 0.05) {
             const now = { aspect, before: 0, clock: 0, left, step: 0, time: 0 };
@@ -20,12 +20,12 @@ test('a wide picture shows the whole stage beside the words', () => {
     }
 });
 
-test('an upright picture has a camera of its own', () => {
+test('choose_camera returns the narrow camera at the aspect ratio of a phone', () => {
     const now = { aspect: PHONE, before: 0, clock: 0, left: 0, step: 0, time: 0 };
     expect(choose_camera(now, WIDE, NARROW)).toEqual({ ...NARROW });
 });
 
-test('an upright picture is as wide as on a phone, whatever its shape', () => {
+test('choose_camera shows the same width at all aspect ratios from 0.45 to 1', () => {
     for (let aspect = 0.45; aspect <= 1; aspect += 0.01) {
         const now = { aspect, before: 0, clock: 0, left: 0, step: 0, time: 0 };
         const { focus, tall } = choose_camera(now, WIDE, NARROW);
@@ -34,29 +34,29 @@ test('an upright picture is as wide as on a phone, whatever its shape', () => {
     }
 });
 
-test('a very long window does not show what lies above the scene', () => {
+test('choose_camera limits the view height at a very small aspect ratio', () => {
     const now = { aspect: 0.2, before: 0, clock: 0, left: 0, step: 0, time: 0 };
     expect(choose_camera(now, WIDE, NARROW).tall).toBeLessThan(NARROW.tall * 1.05);
 });
 
-describe('a camera that goes along', () => {
+describe('pan', () => {
     const move = pan(NARROW, THERE, [2, 6]);
 
-    test('is at the one place, then at the other, then back', () => {
+    test('moves the camera from the first position to the second and back', () => {
         for (const clock of [0, 1, 2]) expect(move(clock).focus[0]).toBe(NARROW.focus[0]);
         for (const clock of [3.6, 5, 6]) expect(move(clock).focus[0]).toBeCloseTo(THERE.focus[0]);
         for (const clock of [7.6, 9, 60]) expect(move(clock).focus[0]).toBeCloseTo(NARROW.focus[0]);
         expect(move(5).tall).toBeCloseTo(THERE.tall);
     });
 
-    test('never jumps', () => {
+    test('moves the camera less than 4 units per frame', () => {
         for (let clock = 0; clock < 9; clock += FRAME) {
             const moved = move(clock + FRAME).focus[0] - move(clock).focus[0];
             expect(Math.abs(moved)).toBeLessThan(4);
         }
     });
 
-    test('cannot turn back before it has arrived', () => {
-        expect(() => pan(NARROW, THERE, [2, 3])).toThrow('too soon');
+    test('throws if the movement back starts before the first movement ends', () => {
+        expect(() => pan(NARROW, THERE, [2, 3])).toThrow('before the first move ends');
     });
 });

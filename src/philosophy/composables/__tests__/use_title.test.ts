@@ -5,9 +5,9 @@ import { use_title } from '../use_title';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('the title of the tab', () => {
+describe('use_title', () => {
     test.each(STORIES.map((story) => [story.name, story] as const))(
-        'names the scene and the story, and on the opening only the story: %s',
+        'the title contains the story name and, except on the opening, the scene name: %s',
         async (_, story) => {
             const tab = { title: '' };
             vi.stubGlobal('document', tab);

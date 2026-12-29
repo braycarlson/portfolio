@@ -65,9 +65,9 @@ interface Screen {
 }
 
 function look_uniforms({ basis, eye, frame }: Look): Uniforms {
-    assert(basis.length === 9, 'a basis has three axes');
-    assert(eye.length === 3, 'the camera stands at a spot');
-    assert(frame.length === 4, 'a frame has a size and a shift');
+    assert(basis.length === 9, 'the basis does not have 9 elements');
+    assert(eye.length === 3, 'the eye position does not have 3 coordinates');
+    assert(frame.length === 4, 'the frame does not have 4 values');
 
     return { u_basis: basis, u_eye: eye, u_lens: frame };
 }
@@ -89,10 +89,10 @@ export class Picture {
     private readonly wave: Target;
 
     constructor(gpu: Gpu, programs: SharedPrograms, table: Float32Array, random: Random) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
         assert(Object.keys(programs).length > 0, 'the picture has no programs');
         assert(table.length > 0, 'the table of ring waves is empty');
-        assert(typeof random === 'function', 'the picture needs a source of chance');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const { gl } = gpu;
         this.gpu = gpu;
@@ -145,8 +145,8 @@ export class Picture {
     }
 
     private create_screen(width: number, height: number, density: number): Screen {
-        assert(Math.min(width, height) > 0, 'the picture has no size');
-        assert(density > 0, 'the picture has no pixels');
+        assert(Math.min(width, height) > 0, 'the picture size is not positive');
+        assert(density > 0, 'the pixel density is not positive');
 
         const { gpu, programs, tiles } = this;
         const { DEPTH_COMPONENT32F, RGBA16F } = gpu.gl;
@@ -193,8 +193,8 @@ export class Picture {
     }
 
     private create_wave(share: number): Target {
-        assert(share > 0, 'the water has no cells');
-        assert(share <= 1, 'the water has more cells than its waves need');
+        assert(share > 0, 'the share of the cells is not positive');
+        assert(share <= 1, 'the share of the cells is greater than 1');
 
         const { gpu } = this;
         const [width, height] = POND.cells;
@@ -204,8 +204,8 @@ export class Picture {
     }
 
     private draw_bits(screen: Screen, frame: PictureFrame): void {
-        assert(screen.density > 0, 'the picture has no pixels');
-        assert(frame.kit.sparks_total >= 0, 'the sparks are counted from zero');
+        assert(screen.density > 0, 'the pixel density is not positive');
+        assert(frame.kit.sparks_total >= 0, 'the number of sparks is negative');
 
         const { density } = screen;
         const { kit, look, sparks, world } = frame;
@@ -230,7 +230,7 @@ export class Picture {
     }
 
     private draw_bloom(screen: Screen): void {
-        assert(screen.bloom.length > 1, 'the bloom has lost its levels');
+        assert(screen.bloom.length > 1, 'the bloom has fewer than 2 levels');
 
         const { gpu, programs } = this;
         let source = screen.paint;
@@ -263,9 +263,9 @@ export class Picture {
     }
 
     private draw_bounces(screen: Screen, kit: KitPrograms, values: Uniforms): void {
-        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
-        assert(kit.scene.slots.length > 0, 'the scene has no program');
-        assert(Object.keys(values).length > 0, 'the rays have no values');
+        assert(screen.scene.textures.length === 2, 'the scene target does not have 2 textures');
+        assert(kit.scene.slots.length > 0, 'the scene program has no uniforms');
+        assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const { gpu, tiles } = this;
         const { bounce } = kit;
@@ -282,9 +282,9 @@ export class Picture {
     }
 
     private draw_drops(screen: Screen, { look, world }: PictureFrame): void {
-        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
-        assert(look.basis.length === 9, 'a basis has three axes');
-        assert(world.lamp >= 0, 'a lamp gives some light or none');
+        assert(screen.scene.textures.length === 2, 'the scene target does not have 2 textures');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
+        assert(world.lamp >= 0, 'the light level of the lamp is negative');
 
         if (world.drops.count === 0) return;
 
@@ -305,9 +305,9 @@ export class Picture {
     }
 
     private draw_edges(screen: Screen, { scene }: KitPrograms, values: Uniforms): void {
-        assert(screen.paint.width === screen.scene.width, 'the edges lie over the whole picture');
-        assert(scene.slots.length > 0, 'the scene has no program');
-        assert(Object.keys(values).length > 0, 'the edges have no values');
+        assert(screen.paint.width === screen.scene.width, 'the paint and scene widths differ');
+        assert(scene.slots.length > 0, 'the scene program has no uniforms');
+        assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const { gpu, programs, tiles } = this;
         const { fxaa, open } = programs;
@@ -322,10 +322,10 @@ export class Picture {
     }
 
     private draw_fog({ fog, haze, paint, scene }: Screen): void {
-        assert(scene.textures.length === 2, 'the scene needs a texture for its depth');
-        assert(fog.width === haze.width, 'the fog and the haze are the same size');
-        assert(fog.height === haze.height, 'the fog and the haze are the same size');
-        assert(paint.width === scene.width, 'the haze lies over the whole picture');
+        assert(scene.textures.length === 2, 'the scene target does not have 2 textures');
+        assert(fog.width === haze.width, 'the fog and haze widths differ');
+        assert(fog.height === haze.height, 'the fog and haze heights differ');
+        assert(paint.width === scene.width, 'the paint and scene widths differ');
 
         const { gpu, programs } = this;
         gpu.draw_into(haze);
@@ -349,11 +349,11 @@ export class Picture {
     }
 
     private draw_scene(screen: Screen, { kit, look, uniforms, world }: PictureFrame): void {
-        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
-        assert(kit.scene.slots.length > 0, 'the scene has no program');
-        assert(look.basis.length === 9, 'a basis has three axes');
-        assert(Object.keys(uniforms).length > 0, 'the scene has no values');
-        assert(world.lamp >= 0, 'the lamp can not be darker than off');
+        assert(screen.scene.textures.length === 2, 'the scene target does not have 2 textures');
+        assert(kit.scene.slots.length > 0, 'the scene program has no uniforms');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
+        assert(Object.keys(uniforms).length > 0, 'the uniforms have no values');
+        assert(world.lamp >= 0, 'the light level of the lamp is negative');
 
         const { gpu, programs, tiles } = this;
         const haze = at(screen.haze.textures, 0);
@@ -406,9 +406,9 @@ export class Picture {
     }
 
     private draw_shards(screen: Screen, { look, world }: PictureFrame, flip: boolean): void {
-        assert(!world.glass.whole, 'whole glass has no shards');
-        assert(look.basis.length === 9, 'a basis has three axes');
-        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
+        assert(!world.glass.whole, 'the glass is not broken');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
+        assert(screen.scene.textures.length === 2, 'the scene target does not have 2 textures');
 
         const { gl } = this.gpu;
         this.gpu.draw_into(screen.paint);
@@ -427,10 +427,10 @@ export class Picture {
     }
 
     private draw_sparks(screen: Screen, program: Program, values: Uniforms, total: number): void {
-        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
-        assert(program.slots.length > 0, 'the sparks have no program');
-        assert(Object.keys(values).length > 0, 'the sparks have no values');
-        assert(total > 0, 'there are no sparks to draw');
+        assert(screen.scene.textures.length === 2, 'the scene target does not have 2 textures');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert(Object.keys(values).length > 0, 'the uniforms have no values');
+        assert(total > 0, 'the number of sparks is not positive');
 
         const { gl } = this.gpu;
         this.gpu.draw_into(screen.paint);
@@ -446,7 +446,7 @@ export class Picture {
     }
 
     private draw_wakes(pond: Pond): void {
-        assert(pond.wakes.length <= WAKE_MEASURES.wake_total, 'too much falls at once');
+        assert(pond.wakes.length <= WAKE_MEASURES.wake_total, 'the number of wakes is too large');
 
         if (pond.wakes.length === 0) return;
 
@@ -476,7 +476,7 @@ export class Picture {
     }
 
     private draw_waves(pond: Pond): void {
-        assert(pond.count >= 0, 'the rings are counted from zero');
+        assert(pond.count >= 0, 'the number of rings is negative');
 
         const { gpu, plain, programs, table, wave } = this;
         const { gl } = gpu;
@@ -503,7 +503,7 @@ export class Picture {
     }
 
     private drop_screen(screen: Screen): void {
-        assert(screen.bloom.length > 1, 'the bloom has lost its levels');
+        assert(screen.bloom.length > 1, 'the bloom has fewer than 2 levels');
 
         const { gpu } = this;
         const { bloom, fog, glow, haze, light, masks, paint, scene } = screen;
@@ -516,7 +516,7 @@ export class Picture {
     }
 
     private wake_uniforms(pond: Pond): Uniforms {
-        assert(pond.opened <= pond.wakes.length, 'there are more open falls than falls');
+        assert(pond.opened <= pond.wakes.length, 'the number of open wakes exceeds the total');
 
         const [heads, homes] = pond.pack_wakes();
 
@@ -529,8 +529,8 @@ export class Picture {
     }
 
     public draw(frame: PictureFrame): void {
-        assert(frame.grain >= 0, 'the grain changes with time');
-        assert(this.screen !== null, 'the picture has no size yet');
+        assert(frame.grain >= 0, 'the grain time is negative');
+        assert(this.screen !== null, 'the screen is null');
 
         const { gpu, programs, screen, tiles } = this;
         this.draw_waves(frame.world.pond);
@@ -554,8 +554,8 @@ export class Picture {
     }
 
     public resize(width: number, height: number, density: number): void {
-        assert(Math.min(width, height) > 0, 'the picture has no size');
-        assert(density > 0, 'the picture has no pixels');
+        assert(Math.min(width, height) > 0, 'the picture size is not positive');
+        assert(density > 0, 'the pixel density is not positive');
 
         this.screen = this.screens.take(
             `${width} ${height} ${density}`,

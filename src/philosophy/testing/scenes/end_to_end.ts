@@ -93,7 +93,7 @@ export const SCENE = direct({
 });
 
 function deliver(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const way = find_way(now);
@@ -128,26 +128,26 @@ function deliver(now: Now): Part[] {
 }
 
 function find_way({ clock, step }: Now): number {
-    assert(clock >= 0, 'the step has not begun');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(clock >= 0, 'the step time is negative');
+    assert(step >= 0, 'the step index is negative');
 
     const way = step === 0 ? find_passed(HERS, clock) : WAY;
-    assert(way <= WAY, 'they walked past the door');
+    assert(way <= WAY, 'the covered distance exceeds the length of the walk');
 
     return way;
 }
 
 function halt(cat: keyof typeof HALTS, still: string, since: number, time: number): Shown {
-    assert(cat in HALTS, 'nobody knows where she stops');
-    assert(still.length > 0, 'a film has a name');
-    assert(since >= 0, 'she is still on her way');
-    assert(time >= since, 'the step is older than the scene');
+    assert(cat in HALTS, 'the stop of the cat is missing');
+    assert(still.length > 0, 'the film name is empty');
+    assert(since >= 0, 'the time since the stop is negative');
+    assert(time >= since, 'the scene time is less than the time since the stop');
 
     return find_link(cat, [HALTS[cat], still], since) ?? { clock: time, film: still };
 }
 
 function keep_few(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -174,9 +174,9 @@ function keep_few(now: Now): Part[] {
 }
 
 function light_way(way: number, since: number, time: number): Part[] {
-    assert(way >= 0, 'they walked backwards');
-    assert(Number.isFinite(since), 'the letter never arrives');
-    assert(time >= 0, 'time ran backwards');
+    assert(way >= 0, 'the distance is negative');
+    assert(Number.isFinite(since), 'the time since the arrival is not finite');
+    assert(time >= 0, 'the time is negative');
 
     const lanterns = PLACES.map(([x, y, z], index): Part => {
         const far = wrap(x + PERIOD / 2, PERIOD) - PERIOD / 2;

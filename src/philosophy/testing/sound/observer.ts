@@ -117,9 +117,9 @@ export class Observer {
     private readonly trails = new Trails();
 
     public follow(moment: Moment, now: Now): Heard {
-        assert(moment.sprites.length > 0, 'nobody is there');
-        assert(now.clock >= 0, 'the step has not begun');
-        assert(now.time >= now.clock, 'the step is older than the scene');
+        assert(moment.sprites.length > 0, 'the list of sprites is empty');
+        assert(now.clock >= 0, 'the step time is negative');
+        assert(now.time >= now.clock, 'the scene time is less than the step time');
 
         const { before } = this;
         const seen = read_seen(moment, now);
@@ -135,18 +135,18 @@ export class Observer {
     }
 
     private adopt(seen: Seen): Heard {
-        assert(seen.now.clock >= 0, 'the step has not begun');
+        assert(seen.now.clock >= 0, 'the step time is negative');
 
         this.forget();
         this.lanterns.adopt(seen);
-        assert(this.struck.size === 0, 'the last step is still heard');
+        assert(this.struck.size === 0, 'the map of strikes is not empty');
 
         return { flows: this.flow(seen, seen), strikes: [] };
     }
 
     private flow(after: Seen, before: Seen): Flow[] {
-        assert(after.now.clock >= before.now.clock, 'time ran backwards');
-        assert(FAINT > 0, 'silence has a level');
+        assert(after.now.clock >= before.now.clock, 'the step time decreases');
+        assert(FAINT > 0, 'the silence threshold is not positive');
 
         const elapsed = after.now.clock - before.now.clock;
         const flight = watch_flight(after);
@@ -183,8 +183,8 @@ export class Observer {
     }
 
     private glide(after: Seen, before: Seen): Flow[] {
-        assert(after.now.step === before.now.step, 'the things belong to another step');
-        assert(after.now.clock >= before.now.clock, 'time ran backwards');
+        assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+        assert(after.now.clock >= before.now.clock, 'the step time decreases');
 
         const elapsed = after.now.clock - before.now.clock;
         const glides = watch_glides(after, before);
@@ -199,10 +199,10 @@ export class Observer {
     }
 
     private move(name: FlowName, way: number, pan: number, elapsed: number): Motion {
-        assert(name.length > 0, 'a sound has a name');
-        assert(way >= 0, 'something moves backwards');
-        assert(Math.abs(pan) <= 1, 'something moves outside of the picture');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(way >= 0, 'the distance is negative');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { pan: from, rate } = this.motions.get(name) ?? { pan, rate: 0 };
         const left = Math.exp(-elapsed / FADE);
@@ -218,26 +218,26 @@ export class Observer {
     }
 
     private read_calm(): number {
-        assert(this.stayed >= 0, 'nobody is watching');
+        assert(this.stayed >= 0, 'the elapsed time of the step is negative');
 
         const calm = mix(1, CALM, smooth(...CALMS, this.stayed));
-        assert(calm > 0, 'the sound is gone');
+        assert(calm > 0, 'the volume factor is not positive');
 
         return calm;
     }
 
     private settle(name: FlowName, { count, pan }: Scurry, elapsed: number): Motion {
-        assert(name.length > 0, 'a sound has a name');
-        assert(count >= 0, 'there are less than none');
-        assert(Math.abs(pan) <= 1, 'something moves outside of the picture');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(count >= 0, 'the number of moving things is negative');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         return this.move(name, count * FADE * (1 - Math.exp(-elapsed / FADE)), pan, elapsed);
     }
 
     private soften(name: StrikeName, time: number): number {
-        assert(name.length > 0, 'a sound has a name');
-        assert(time >= 0, 'time ran backwards');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(time >= 0, 'the time is negative');
 
         const { heat, time: last } = this.crowds.get(name) ?? { heat: 0, time };
         const warm = heat * Math.exp((last - time) / COOLS) + 1;
@@ -245,14 +245,14 @@ export class Observer {
         this.crowds.set(name, { heat: warm, time });
 
         const share = Math.max(QUIET, 1 / (1 + over / 2));
-        assert(share <= 1, 'a crowd is louder than one');
+        assert(share <= 1, 'the volume factor of the strike is greater than 1');
 
         return share;
     }
 
     private strike(after: Seen, before: Seen): Strike[] {
-        assert(after.now.step === before.now.step, 'the sound belongs to another step');
-        assert(after.now.time >= before.now.time, 'time ran backwards');
+        assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+        assert(after.now.time >= before.now.time, 'the scene time decreases');
 
         const seen = [
             ...this.lanterns.follow(after),
@@ -280,14 +280,14 @@ export class Observer {
     }
 
     private turn(after: Seen, before: Seen): Heard {
-        assert(after.now.step !== before.now.step, 'the step is the same');
+        assert(after.now.step !== before.now.step, 'the 2 moments belong to the same step');
 
         this.stayed = 0;
 
         if (after.now.clock > BEGUN) return this.adopt(after);
 
         this.forget();
-        assert(after.now.time >= before.now.time, 'time ran backwards');
+        assert(after.now.time >= before.now.time, 'the scene time decreases');
 
         const strikes = this.weigh([
             ...this.lanterns.follow(after),
@@ -298,13 +298,13 @@ export class Observer {
     }
 
     private wait(name: StrikeName, time: number): boolean {
-        assert(name.length > 0, 'a sound has a name');
-        assert(time >= 0, 'time ran backwards');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(time >= 0, 'the time is negative');
 
         const struck = this.struck.get(name) ?? [];
         const first = struck.length === CHORD ? at(struck, 0) : -Infinity;
         const last = struck[struck.length - 1] ?? -Infinity;
-        assert(struck.length <= CHORD, 'too many sounds are remembered');
+        assert(struck.length <= CHORD, 'the number of strike times exceeds the maximum');
 
         if (time - last < (PAUSES[name] ?? 0)) return false;
         if (time - first < TOGETHER) return false;
@@ -315,11 +315,11 @@ export class Observer {
     }
 
     private weigh(strikes: readonly Strike[], time: number): Strike[] {
-        assert(strikes.every(({ level }) => level > 0), 'nobody hears a silent sound');
-        assert(time >= 0, 'time ran backwards');
+        assert(strikes.every(({ level }) => level > 0), 'the level of a strike is not positive');
+        assert(time >= 0, 'the time is negative');
 
         const calm = this.read_calm();
-        assert(calm <= 1, 'the sound grows louder');
+        assert(calm <= 1, 'the volume factor is greater than 1');
 
         return strikes
             .filter(({ name }) => this.wait(name, time))
@@ -328,11 +328,11 @@ export class Observer {
 }
 
 function find_level(name: keyof typeof FULL, rate: number): number {
-    assert(name in FULL, 'nobody knows how fast this moves');
-    assert(rate >= 0, 'something moves backwards');
+    assert(name in FULL, 'the sound has no rate for the full level');
+    assert(rate >= 0, 'the rate of the movement is negative');
 
     const level = Math.sqrt(clamp((rate / FULL[name] - FIRST) / (1 - FIRST), 0, 1));
-    assert(Number.isFinite(level), 'the sound has no level');
+    assert(Number.isFinite(level), 'the level is not finite');
 
     return level;
 }

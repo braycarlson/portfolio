@@ -65,8 +65,8 @@ class Piece {
     public turn: Quaternion = QUATERNION_STILL;
 
     constructor(home: Vector, reach: number) {
-        assert(Math.abs(length(home) - 1) < 0.01, 'a piece belongs somewhere on the bowl');
-        assert(reach > 0, 'a piece has a size');
+        assert(Math.abs(length(home) - 1) < 0.01, 'the home of the piece is not a unit vector');
+        assert(reach > 0, 'the reach of the piece is not positive');
 
         this.home = home;
         this.radius = 0.8 * MEASURES.glass_radius * Math.sin(reach);
@@ -74,8 +74,8 @@ class Piece {
     }
 
     private dive(pond: Pond): void {
-        assert(!this.wet, 'whatever is in the water can not fall into it');
-        assert(pond !== null, 'the plinth stands in water');
+        assert(!this.wet, 'the piece is already in the water');
+        assert(pond !== null, 'the pond is null');
 
         const [x, , z] = this.spot;
         const force = clamp(-this.push[1] / 6, 0.3, 1.3);
@@ -87,8 +87,8 @@ class Piece {
     }
 
     private find_floor({ cube, top }: Scenery): number | null {
-        assert(cube.size >= 0, 'the cube has no size');
-        assert(Number.isFinite(top), 'the plinth has a top');
+        assert(cube.size >= 0, 'the size of the cube is negative');
+        assert(Number.isFinite(top), 'the top of the plinth is not finite');
 
         const [x, y, z] = this.spot;
         const [glass_x, , glass_z] = MEASURES.glass_center;
@@ -96,7 +96,7 @@ class Piece {
         const aside = Math.max(Math.abs(x - cube.spot[0]), Math.abs(z - cube.spot[2]));
         const above = y > cube.spot[1] ? aside < cube.size + reach : false;
         const lid = cube.spot[1] + cube.size;
-        assert(lid >= cube.spot[1], 'the top of the cube lies above its middle');
+        assert(lid >= cube.spot[1], 'the top of the cube is below its center');
 
         if (cube.size > 0) {
             if (above) return lid;
@@ -112,8 +112,8 @@ class Piece {
     }
 
     private fly(elapsed: number, scenery: Scenery): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(Number.isFinite(scenery.top), 'the plinth has a top');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(Number.isFinite(scenery.top), 'the top of the plinth is not finite');
 
         const [x, y, z] = scale(this.push, Math.exp(-AIR_DRAG * elapsed));
         this.push = [x, y - GRAVITY * elapsed, z];
@@ -132,8 +132,8 @@ class Piece {
     }
 
     private strike(floor: number, top: number): void {
-        assert(Number.isFinite(floor), 'a floor lies at some height');
-        assert(Number.isFinite(top), 'the plinth has a top');
+        assert(Number.isFinite(floor), 'the height of the floor is not finite');
+        assert(Number.isFinite(top), 'the top of the plinth is not finite');
 
         const facing = turn_vector(this.home, this.turn);
         const flat = subtract(VECTOR_UP, scale(facing, facing[1]));
@@ -162,7 +162,7 @@ class Piece {
     }
 
     private swim(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const facing = turn_vector(this.home, this.turn);
         const glide = -0.9 * facing[1];
@@ -179,7 +179,7 @@ class Piece {
     }
 
     private yield_to(cube: Mover): void {
-        assert(cube.size >= 0, 'the cube has no size');
+        assert(cube.size >= 0, 'the size of the cube is negative');
 
         const [x, y, z] = this.spot;
         const [cube_x, cube_y, cube_z] = cube.spot;
@@ -198,8 +198,8 @@ class Piece {
     }
 
     public advance(elapsed: number, scenery: Scenery): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(Number.isFinite(scenery.top), 'the plinth has a top');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(Number.isFinite(scenery.top), 'the top of the plinth is not finite');
 
         if (this.lies) {
             this.spot = [this.spot[0], scenery.top + this.above, this.spot[2]];
@@ -211,7 +211,7 @@ class Piece {
     }
 
     public start(random: Random): void {
-        assert(typeof random === 'function', 'a break needs a source of chance');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const { home } = this;
         const force = 2.2 + 4.2 * random();
@@ -238,7 +238,7 @@ export class Pieces {
     public readonly seeds: Float32Array;
 
     constructor(random: Random) {
-        assert(typeof random === 'function', 'the bowl needs a source of chance');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const { homes, reaches, seeds } = create_shards(random);
         this.pieces = homes.map((home, index) => new Piece(home, at(reaches, index) + 0.03));
@@ -246,8 +246,8 @@ export class Pieces {
     }
 
     public advance(elapsed: number, scenery: Scenery): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(Number.isFinite(scenery.top), 'the plinth has a top');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(Number.isFinite(scenery.top), 'the top of the plinth is not finite');
 
         const steps = clamp(Math.ceil(elapsed / STEP_SECONDS), 1, STEPS_MAX);
 
@@ -261,7 +261,7 @@ export class Pieces {
     }
 
     public pack(shining: readonly Lit[]): Float32Array {
-        assert(shining.length <= MEASURES.stone_total, 'there are more lit stones than stones');
+        assert(shining.length <= MEASURES.stone_total, 'the number of lit stones is too large');
 
         const packed = new Float32Array(SHARD_TOTAL * PIECE_FLOATS);
 
@@ -277,7 +277,7 @@ export class Pieces {
     }
 
     public scatter(random: Random): void {
-        assert(typeof random === 'function', 'a break needs a source of chance');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         for (const piece of this.pieces) piece.start(random);
     }

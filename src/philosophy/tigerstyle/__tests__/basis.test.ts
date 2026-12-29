@@ -43,8 +43,8 @@ const OTHERS = create_spots(13, CASES, 5);
 const SPOTS = create_spots(14, CASES, 5);
 
 function create_limb(index: number, give: number): Limb {
-    assert(index >= 0, 'the limbs are counted from zero');
-    assert(give >= 0, 'a limb gives a little or not at all');
+    assert(index >= 0, 'the limb index is negative');
+    assert(give >= 0, 'the give of the limb is negative');
 
     const [upper, lower] = at(ANGLES, index);
 
@@ -57,7 +57,7 @@ function create_limb(index: number, give: number): Limb {
 }
 
 function is_turn(basis: Basis): boolean {
-    assert(basis.length === 3, 'a turn has three sides');
+    assert(basis.length === 3, 'the basis does not have 3 axes');
 
     const [x, y, z] = basis;
     const sides = [length(x) - 1, length(y) - 1, dot(x, y), distance(cross(x, y), z)];
@@ -66,30 +66,30 @@ function is_turn(basis: Basis): boolean {
 }
 
 function read_angle(from: Basis, to: Basis): number {
-    assert(is_turn(from), 'an angle lies between two turns');
-    assert(is_turn(to), 'an angle lies between two turns');
+    assert(is_turn(from), 'the first basis is not a rotation');
+    assert(is_turn(to), 'the second basis is not a rotation');
 
     const alike = from.reduce((sum, side, axis) => sum + dot(side, at(to, axis)), 0);
     const angle = Math.acos(Math.min(1, Math.max(-1, (alike - 1) / 2))) / DEGREE;
-    assert(angle >= 0, 'an angle has no direction');
+    assert(angle >= 0, 'the angle is negative');
 
     return angle;
 }
 
 function read_turn(index: number): Quaternion {
-    assert(index >= 0, 'the turns are counted from zero');
+    assert(index >= 0, 'the rotation index is negative');
 
     return turn_about(normalize(at(AXES, index)), at(ANGLES, index)[0] * DEGREE);
 }
 
 function read_spin(index: number): Basis {
-    assert(index >= 0, 'the turns are counted from zero');
+    assert(index >= 0, 'the rotation index is negative');
 
     return spin(at(AXES, index), at(ANGLES, index)[0]);
 }
 
-describe('a spin', () => {
-    test('moves every spot as the shared quaternions do', () => {
+describe('spin, turn and flip', () => {
+    test('spin matches the rotation of the shared quaternion functions', () => {
         const worst = find_worst(CASES, (index) => {
             const spot = at(SPOTS, index);
 
@@ -99,7 +99,7 @@ describe('a spin', () => {
         expect(worst).toBeLessThan(TINY);
     });
 
-    test('after another spin equals both of them turned into one', () => {
+    test('turn combines two spins into one rotation', () => {
         const worst = find_worst(CASES - 1, (index) => {
             const spot = at(SPOTS, index);
             const [first, second] = [read_spin(index), read_spin(index + 1)];
@@ -110,7 +110,7 @@ describe('a spin', () => {
         expect(worst).toBeLessThan(TINY);
     });
 
-    test('is undone when it is flipped', () => {
+    test('flip returns the inverse rotation', () => {
         const worst = find_worst(CASES, (index) => {
             const [spot, turned] = [at(SPOTS, index), read_spin(index)];
 
@@ -121,7 +121,7 @@ describe('a spin', () => {
     });
 });
 
-test('a tilt rolls first, then nods, then looks to the side', () => {
+test('tilt applies the roll first, then the pitch and then the yaw', () => {
     const worst = find_worst(CASES, (index) => {
         const [spot, [nod, look, roll]] = [at(SPOTS, index), at(ANGLES, index)];
         const turns = multiply(
@@ -135,8 +135,8 @@ test('a tilt rolls first, then nods, then looks to the side', () => {
     expect(worst).toBeLessThan(1e-8);
 });
 
-describe('aiming', () => {
-    test('points one side along the way and leans the next toward the other', () => {
+describe('aim, align and blend', () => {
+    test('aim points the first axis along the direction and the second toward the side', () => {
         for (const [index, way] of AXES.entries()) {
             const side = at(OTHERS, index);
             const aimed = aim(way, side);
@@ -148,7 +148,7 @@ describe('aiming', () => {
         }
     });
 
-    test('from one direction to another takes the shortest turn', () => {
+    test('align turns one direction into another by the shortest rotation', () => {
         for (const [index, from] of AXES.entries()) {
             const to = at(OTHERS, index);
             const turned = align(from, to);
@@ -159,7 +159,7 @@ describe('aiming', () => {
         }
     });
 
-    test('halfway between two turns is still a turn', () => {
+    test('blend returns a rotation between the two given rotations', () => {
         for (let index = 1; index < CASES; index += 1) {
             const from = read_spin(index - 1);
             const to = turn(read_spin(index - 1), tilt(40, 25, -30));
@@ -173,8 +173,8 @@ describe('aiming', () => {
     });
 });
 
-describe('a swivel', () => {
-    test('turns by the same angle in every part of the way', () => {
+describe('swivel', () => {
+    test('rotates by an angle that is proportional to the share', () => {
         const worst = find_worst(CASES - 1, (index) => {
             const [from, to] = [read_spin(index), read_spin(index + 1)];
             const whole = read_angle(from, to);
@@ -193,21 +193,21 @@ describe('a swivel', () => {
         expect(worst).toBeLessThan(1e-5);
     });
 
-    test('goes nowhere between two equal turns', () => {
+    test('returns the start rotation when both rotations are equal', () => {
         const from = read_spin(3);
 
         expect(swivel(from, from, 0.4)).toEqual(from);
     });
 
-    test('has no way between two opposite turns', () => {
+    test('throws when the two rotations are 180 degrees apart', () => {
         const from = read_spin(3);
 
-        expect(() => swivel(from, turn(spin([0, 1, 0], 180), from), 0.4)).toThrow('opposite');
+        expect(() => swivel(from, turn(spin([0, 1, 0], 180), from), 0.4)).toThrow('180 degrees');
     });
 });
 
-describe('a limb', () => {
-    test('keeps the length of both its bones wherever it reaches', () => {
+describe('bend and stretch', () => {
+    test('bend does not change the length of the two bones', () => {
         for (const [index, goal] of OTHERS.entries()) {
             const [from, limb] = [at(SPOTS, index), create_limb(index, 0.05)];
 
@@ -220,7 +220,7 @@ describe('a limb', () => {
         }
     });
 
-    test('ends on its goal when it is near and points at it when it is far', () => {
+    test('bend reaches a goal within range and points at a goal out of range', () => {
         const ends = OTHERS.map((goal, index) => {
             const [from, limb] = [at(SPOTS, index), create_limb(index, 0)];
             const far = distance(from, goal);
@@ -237,7 +237,7 @@ describe('a limb', () => {
         expect(Math.max(...ends)).toBeLessThan(TINY);
     });
 
-    test('bends to the side of its pole', () => {
+    test('bend places the joint on the side of the pole', () => {
         for (const [index, goal] of OTHERS.entries()) {
             const [from, limb] = [at(SPOTS, index), create_limb(index, 0)];
             const { joint } = bend(from, goal, limb);
@@ -249,7 +249,7 @@ describe('a limb', () => {
         }
     });
 
-    test.each([0, 0.05, 0.2])('that gives %d straightens without a jolt', (give) => {
+    test.each([0, 0.05, 0.2])('stretch with give %d is continuous and monotonic', (give) => {
         const long = 4;
         const stride = 0.001;
         const reached = Array.from({ length: 9000 }, (_, index) => (

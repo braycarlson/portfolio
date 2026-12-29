@@ -48,9 +48,9 @@ interface Wanted {
 }
 
 async function find_cue({ name, page, step }: Wanted): Promise<readonly [Cue, Table]> {
-    assert(name.length > 0, 'a cue has a name');
-    assert(page.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(name.length > 0, 'the cue name is empty');
+    assert(page.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     const { sheet, source } = await load_program(page);
     const cue = at(sheet, step).find((other) => other.name === name);
@@ -60,7 +60,7 @@ async function find_cue({ name, page, step }: Wanted): Promise<readonly [Cue, Ta
 }
 
 async function list_marks(wanted: Wanted): Promise<readonly number[]> {
-    assert(wanted.seconds > 0, 'listening takes time');
+    assert(wanted.seconds > 0, 'the number of seconds is not positive');
 
     const [cue, table] = await find_cue(wanted);
     const count = cue.every > 0 ? Math.ceil(wanted.seconds / cue.every) + 1 : 1;
@@ -77,17 +77,17 @@ async function list_marks(wanted: Wanted): Promise<readonly number[]> {
 }
 
 function count_drawn(clock: number): number {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     const { drawn } = read_tab(1, clock);
-    assert(drawn.length === MARKS, 'the board holds fifteen strokes');
+    assert(drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     return drawn.filter(([, to]) => to === 1).length;
 }
 
 function expect_same(heard: readonly number[], seen: readonly number[]): void {
-    assert(heard.length > 0, 'nothing is heard');
-    assert(seen.length > 0, 'nothing is seen');
+    assert(heard.length > 0, 'the list of heard times is empty');
+    assert(seen.length > 0, 'the list of seen times is empty');
 
     const sorted = [...new Set(seen)].sort((one, other) => one - other);
 
@@ -99,22 +99,22 @@ function expect_same(heard: readonly number[], seen: readonly number[]): void {
 }
 
 function find_change(from: number, is_changed: (time: number) => boolean): number {
-    assert(from >= 0, 'time ran backwards');
-    assert(typeof is_changed === 'function', 'there is nothing to watch');
+    assert(from >= 0, 'the start time is negative');
+    assert(typeof is_changed === 'function', 'the is_changed callback is not a function');
 
     const frames = list_frames(10, 0.005).map((time) => from + time);
     const change = frames.find((time) => (
         [time, time + 0.01, time + 0.02].every((moment) => is_changed(moment))
     ));
-    assert(change !== undefined, 'nothing happens');
+    assert(change !== undefined, 'no change was found');
 
     return change;
 }
 
 function turn(rack: Rack, step: number, since: number): void {
-    assert(rack.sorted <= 1, 'the cases are never more than sorted');
-    assert(step > 0, 'the cases hang still at first');
-    assert(since >= 0, 'time ran backwards');
+    assert(rack.sorted <= 1, 'the sorted share of the rack is greater than 1');
+    assert(step > 0, 'the step index is not positive');
+    assert(since >= 0, 'the elapsed time is negative');
 
     rack.advance({ aspect: 1.8, lean: [0, 0], since, spent: FRAME, started: since, step });
 }
@@ -122,7 +122,7 @@ function turn(rack: Rack, step: number, since: number): void {
 describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))(
     'the cue sheet of %s',
     (page, steps) => {
-        test('has cues for every step, each of them once', async () => {
+        test('has a bed cue and unique cue names for each step', async () => {
             const { sheet } = await load_program(page);
 
             expect(sheet.length).toBe(steps);
@@ -135,7 +135,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))(
             }
         });
 
-        test('asks for clips that exist, and leaves none unused', async () => {
+        test('uses only existing clips and all clips of the page', async () => {
             const { sheet, source: { table } } = await load_program(page);
             const asked = sheet.flat().flatMap(({ clips }) => clips);
             const missing = asked.filter((name) => !(name in table)).filter((name) => (
@@ -149,7 +149,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))(
 );
 
 describe('the recordings', () => {
-    test('hold every clip whole, one after the other', async () => {
+    test('contain the clips one after the other without overlaps', async () => {
         const programs = await Promise.all(PAGES.map(({ id }) => load_program(id)));
         const sources = programs.map(({ source }) => source);
 
@@ -166,7 +166,7 @@ describe('the recordings', () => {
         }
     });
 
-    test('of the club are used by the pages or by the visitor’s hand', async () => {
+    test('the clips of the house recording are used by the pages or by touches', async () => {
         const programs = await Promise.all(PAGES.map(({ id }) => load_program(id)));
         const asked = programs.flatMap(({ sheet }) => sheet.flat()).flatMap(({ clips }) => clips);
 
@@ -176,12 +176,12 @@ describe('the recordings', () => {
     });
 });
 
-describe('what is heard is what is played', () => {
+describe('the sounds of the players', () => {
     test.each([
         ['ten', 0],
         ['practice', 1],
         ['play', 2],
-    ] as const)('by the pianist: %s', async (name, step) => {
+    ] as const)('the pianist presses the keys in time with the sound: %s', async (name, step) => {
         const { breath, long, presses } = at(PIECES, step);
         const heard = await list_marks({ name, page: 'power-of-ten', seconds: long, step });
 
@@ -193,7 +193,7 @@ describe('what is heard is what is played', () => {
         ['static-memory-allocation', 'drums', 2, 2, 0.3],
         ['static-memory-allocation', 'stop', 1, 1, 0.3],
         ['static-memory-allocation', 'count', 0, 0, 6.8],
-    ] as const)('by the drummer on %s: %s', async (page, name, step, tune, from) => {
+    ] as const)('the drummer matches the sound on %s: %s', async (page, name, step, tune, from) => {
         const { beats, kick, left } = at(TUNES, tune);
         const seconds = from + beats * BEAT;
         const seen = kick.length > 0 ? kick : left.map(({ beat }) => beat);
@@ -202,7 +202,7 @@ describe('what is heard is what is played', () => {
         expect_same(heard, seen.map((beat) => from + beat * BEAT));
     });
 
-    test('by the trumpeter, note for note', async () => {
+    test('the trumpeter changes the valves in time with the notes', async () => {
         const page = 'dimensionality';
         const opening = await list_marks({ name: 'opening', page, seconds: 40, step: 0 });
         const choices = await list_marks({ name: 'choices', page, seconds: 40, step: 0 });
@@ -225,7 +225,7 @@ describe('what is heard is what is played', () => {
         }
     });
 
-    test('by the four players when the conductor calls', async () => {
+    test('the conductor nods when the players start to play', async () => {
         const page = 'control-plane';
         const cues = await list_marks({ name: 'cue', page, seconds: 15, step: 0 });
         const pages = await list_marks({ name: 'page', page, seconds: 9, step: 1 });
@@ -243,7 +243,7 @@ describe('what is heard is what is played', () => {
         for (const mark of cues) expect(read_score(0, mark).nod).toBeGreaterThan(0.95);
     });
 
-    test('by the conductor’s pencil', async () => {
+    test('the pencil of the conductor draws its marks in time with the sound', async () => {
         const page = 'control-plane';
 
         for (const [index, name] of ['tick-1', 'tick-2', 'tick-3', 'tick-4'].entries()) {
@@ -259,7 +259,7 @@ describe('what is heard is what is played', () => {
         expect(read_score(2, (rub ?? 0) + 0.25).fixed).toBeGreaterThan(0.95);
     });
 
-    test('by the pen, line for line, and by everybody the pen asks', async () => {
+    test('the lines of the pen, the tap and the answers match their cues', async () => {
         const page = 'primary-colors';
         const lines = await list_marks({ name: 'pen', page, seconds: 10, step: 0 });
         const tap = await list_marks({ name: 'tap', page, seconds: 10, step: 2 });
@@ -271,8 +271,8 @@ describe('what is heard is what is played', () => {
     });
 });
 
-describe('the machines are heard at work', () => {
-    test.each([0, 1, 2])('the jukebox plays as long as its record turns, step %d', async (step) => {
+describe('the sounds of the machines', () => {
+    test.each([0, 1, 2])('the tune sounds while the jukebox plays, step %d', async (step) => {
         const page = 'logical-interfaces';
         const [cue] = await find_cue({ name: 'tune', page, seconds: 1, step });
         const starts = await list_marks({ name: 'tune', page, seconds: 60, step });
@@ -306,7 +306,7 @@ describe('the machines are heard at work', () => {
         }
     });
 
-    test('the needle lands when it is seen to land', async () => {
+    test('the needle lands at the mark of each load cue', async () => {
         const page = 'logical-interfaces';
 
         for (const [name, step] of [['load-1', 0], ['load-2', 1], ['load-4', 2]] as const) {
@@ -317,7 +317,7 @@ describe('the machines are heard at work', () => {
         }
     });
 
-    test('the power goes and comes back part by part', async () => {
+    test('the parts lose and regain power in time with their sounds', async () => {
         const marks = await list_marks({
             name: 'pulled',
             page: 'zero-dependencies',
@@ -325,7 +325,7 @@ describe('the machines are heard at work', () => {
             step: 1,
         });
         const [first, ...others] = marks.map((mark) => mark - PULLED_FROM);
-        assert(first !== undefined, 'the plug is pulled');
+        assert(first !== undefined, 'the mark of the pulled plug is missing');
 
         expect(read_cue(1, first).pulled).toBeLessThan(0.05);
         expect(read_cue(1, first + 0.25).pulled).toBeGreaterThan(0.95);
@@ -343,7 +343,7 @@ describe('the machines are heard at work', () => {
         ]);
     });
 
-    test('the brakes hiss when the bus has stopped', async () => {
+    test('the brakes sound less than 1 second after the bus stops', async () => {
         const [stop] = await list_marks({
             name: 'bus',
             page: 'make-the-roads-bigger',
@@ -364,8 +364,8 @@ describe('the machines are heard at work', () => {
     });
 });
 
-describe('small things are heard when they are seen', () => {
-    test('a glass is filled to the rim and runs over until the bottle is empty', async () => {
+describe('the sounds of small objects', () => {
+    test('the spill starts when the glass is full and ends when the pour stops', async () => {
         const { rate, stop } = at(POURS, 0);
         const [full, empty] = await list_marks({
             name: 'spill',
@@ -373,7 +373,7 @@ describe('small things are heard when they are seen', () => {
             seconds: 16,
             step: 0,
         });
-        const [rim] = [7.5];
+        const rim = 7.5;
         const starts = (full ?? 0) - (rim - EMPTY) / rate;
 
         expect(Math.abs((empty ?? 0) - stop)).toBeLessThan(NEAR);
@@ -381,7 +381,7 @@ describe('small things are heard when they are seen', () => {
         expect(starts).toBeLessThan(at(POURS, 0).from + 0.4);
     });
 
-    test('a glass goes up, comes down, and is written on the board', async () => {
+    test('the sounds of the glass and of the chalk match their movements', async () => {
         const page = 'zero-technical-debt';
         const drinks = await list_marks({ name: 'drink', page, seconds: 60, step: 0 });
         const chalk = await list_marks({ name: 'chalk', page, seconds: 60, step: 0 });
@@ -406,7 +406,7 @@ describe('small things are heard when they are seen', () => {
         }
     });
 
-    test('the interest is written until the board is full', async () => {
+    test('the board is full at the first mark of the swarm cue', async () => {
         const page = 'zero-technical-debt';
         const [full] = await list_marks({ name: 'swarm', page, seconds: 10, step: 1 });
 
@@ -414,7 +414,7 @@ describe('small things are heard when they are seen', () => {
         expect(count_drawn((full ?? 0) - 0.25)).toBeLessThan(MARKS);
     });
 
-    test('every stroke of the interest is heard as the chalk comes down', async () => {
+    test('each chalk stroke of the interest sounds when it starts', async () => {
         const page = 'zero-technical-debt';
         const [, , ...heard] = await list_marks({ name: 'swarm', page, seconds: 10, step: 1 });
 
@@ -434,7 +434,7 @@ describe('small things are heard when they are seen', () => {
         }
     });
 
-    test('the debt is paid with a coin that is tossed, lands, and is swept up', async () => {
+    test('the sounds of the payment match the chalk, the coin and the hand', async () => {
         const page = 'zero-technical-debt';
         const marks = await list_marks({ name: 'paid', page, seconds: 8.6, step: 2 });
         const [writes, tossed, lands, wipes, sweeps] = marks;
@@ -450,7 +450,7 @@ describe('small things are heard when they are seen', () => {
         expect(read_tab(2, (sweeps ?? 0) + 0.5).pull).toBeGreaterThan(0.95);
     });
 
-    test('the flashlight jumps from case to case and wakes the cat', async () => {
+    test('the flashlight moves to the next stop at the mark of each beam cue', async () => {
         const page = 'nouns-and-verbs';
         const rack = new Rack();
         const cat = [20, 2, 0] as const;
@@ -465,7 +465,7 @@ describe('small things are heard when they are seen', () => {
         }
     });
 
-    test.each([1, 2])('a case clacks when it has turned, step %d', async (step) => {
+    test.each([1, 2])('a case sounds when it has turned, step %d', async (step) => {
         const page = 'nouns-and-verbs';
         const cases = Array.from({ length: CASES }, (_, index) => index);
         const rack = new Rack();

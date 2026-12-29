@@ -42,10 +42,10 @@ export class Tiles {
     private readonly wave: Target;
 
     constructor(gpu: Gpu, programs: SharedPrograms, plain: WebGLVertexArrayObject, wave: Target) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
         assert(Object.keys(programs).length > 0, 'the tiles have no programs');
-        assert(plain !== null, 'the tiles need an empty list of vertices');
-        assert(wave.textures.length > 0, 'the water has no waves');
+        assert(plain !== null, 'the vertex array is null');
+        assert(wave.textures.length > 0, 'the wave target has no textures');
 
         this.gpu = gpu;
         this.plain = plain;
@@ -59,7 +59,7 @@ export class Tiles {
         const layer = { format: gpu.gl.RGBA16F, smooth: false };
         const spans = programs.fxaa ? CREST_SPANS_MULTIPASS : CREST_SPANS;
         let { height, width } = wave;
-        assert(Math.min(height, width) > 0, 'the water has no size');
+        assert(Math.min(height, width) > 0, 'the size of the wave target is not positive');
 
         const crests = spans.map((span) => {
             height = Math.ceil(height / span);
@@ -69,19 +69,19 @@ export class Tiles {
         });
 
         const { width: columns } = at(crests, crests.length - 2).target;
-        assert(columns === TILE_MEASURES.crest_cells[0], 'the crests lie on another grid');
+        assert(columns === TILE_MEASURES.crest_cells[0], 'the crest column count is incorrect');
 
         return crests;
     }
 
     public cover(masks: Target): void {
-        assert(masks.textures.length === 2, 'every tile has two masks');
+        assert(masks.textures.length === 2, 'the mask target does not have 2 textures');
 
         this.masks = masks;
     }
 
     public create_masks(width: number, height: number): Target {
-        assert(Math.min(width, height) > 0, 'the picture has no size');
+        assert(Math.min(width, height) > 0, 'the picture size is not positive');
 
         const { gpu } = this;
         const layer = { format: gpu.gl.RGBA32UI, smooth: false };
@@ -94,9 +94,9 @@ export class Tiles {
     }
 
     public draw(program: Program, values: Uniforms): void {
-        assert(this.masks !== null, 'the tiles have no size yet');
-        assert(program.slots.length > 0, 'the tiles have no program');
-        assert(Object.keys(values).length > 0, 'the tiles have no values');
+        assert(this.masks !== null, 'the mask target is null');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const { gpu, masks } = this;
         const { gl } = gpu;
@@ -113,8 +113,8 @@ export class Tiles {
     }
 
     public sort(values: Uniforms): void {
-        assert(this.masks !== null, 'the tiles have no size yet');
-        assert(Object.keys(values).length > 0, 'the tiles have no values');
+        assert(this.masks !== null, 'the mask target is null');
+        assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const { crests, gpu, masks, plain, programs, wave } = this;
         const { gl } = gpu;

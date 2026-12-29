@@ -12,47 +12,47 @@ class Line {
     private readonly replies: readonly Reply[];
 
     constructor(replies: readonly Reply[]) {
-        assert(replies.length > 0, 'nobody answers');
+        assert(replies.length > 0, 'the list of replies is empty');
 
         this.replies = replies;
     }
 
     public async ask(address: string): Promise<Response> {
-        assert(address === ADDRESS, 'this is another picture');
+        assert(address === ADDRESS, 'the address is not the expected address');
 
         const reply = this.replies[this.asked.length];
         this.asked.push(address);
-        assert(reply !== undefined, 'nobody expected another question');
+        assert(reply !== undefined, 'there is no reply for this request');
 
-        if (reply === 'lost') throw new TypeError('the line is dead');
+        if (reply === 'lost') throw new TypeError('the connection failed');
 
         return reply;
     }
 
     public async fetch(): Promise<Response> {
-        assert(this.asked.length === 0, 'a line is used once');
+        assert(this.asked.length === 0, 'the line already received a request');
 
         return fetch_answer(ADDRESS, this.ask.bind(this), this.wait.bind(this));
     }
 
     private async wait(milliseconds: number): Promise<void> {
-        assert(milliseconds > 0, 'there is nothing to wait for');
+        assert(milliseconds > 0, 'the wait time is not positive');
 
         this.waits.push(milliseconds);
     }
 }
 
 async function find_failure(line: Line): Promise<string> {
-    assert(line.asked.length === 0, 'a line is used once');
+    assert(line.asked.length === 0, 'the line already received a request');
 
     const [asked] = await Promise.allSettled([line.fetch()]);
-    assert(asked.status === 'rejected', 'the picture did load');
+    assert(asked.status === 'rejected', 'the request did not fail');
 
     return String(asked.reason);
 }
 
-describe('a picture', () => {
-    test('is asked for once when all is well', async () => {
+describe('fetch_answer', () => {
+    test('sends one request when the first response is successful', async () => {
         const good = new Response('art');
         const line = new Line([good]);
         const answer = await line.fetch();
@@ -61,7 +61,7 @@ describe('a picture', () => {
         expect(line.waits).toEqual([]);
     });
 
-    test('is asked for again when the line is dead or the server is ill', async () => {
+    test('repeats the request after a network error or a server error', async () => {
         const good = new Response('art');
         const line = new Line(['lost', new Response('', { status: 503 }), good]);
         const answer = await line.fetch();
@@ -71,15 +71,15 @@ describe('a picture', () => {
         expect(line.waits[1]).toBeGreaterThan(Number(line.waits[0]));
     });
 
-    test('is given up after three tries, with the reason', async () => {
+    test('throws an error with the address and the reason after 3 failed requests', async () => {
         const line = new Line(['lost', 'lost', 'lost']);
         const failure = await find_failure(line);
         expect(failure).toContain(ADDRESS);
-        expect(failure).toContain('the line is dead');
+        expect(failure).toContain('the connection failed');
         expect(line.asked).toHaveLength(3);
     });
 
-    test('that does not exist is not asked for twice', async () => {
+    test('does not repeat the request after the status 404', async () => {
         const line = new Line([new Response('', { status: 404 })]);
         const failure = await find_failure(line);
         expect(failure).toContain('404');

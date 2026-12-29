@@ -73,7 +73,7 @@ const action = computed(() => {
 });
 
 function drag({ buttons, 'clientX': x, 'pointerId': pointer }: PointerEvent): void {
-    assert(Number.isFinite(x), 'the pointer is somewhere');
+    assert(Number.isFinite(x), 'the pointer position is not finite');
 
     if (buttons === 0) pressed = null;
     if (pressed === null) return;
@@ -93,13 +93,13 @@ function drag({ buttons, 'clientX': x, 'pointerId': pointer }: PointerEvent): vo
 }
 
 function find_root(): HTMLElement {
-    assert(tabs.value !== null, 'the steps are not on the page');
+    assert(tabs.value !== null, 'the tabs are not in the document');
 
     return tabs.value.$el as HTMLElement;
 }
 
 function press({ button, 'clientX': x, target }: PointerEvent): void {
-    assert(Number.isFinite(x), 'the pointer is somewhere');
+    assert(Number.isFinite(x), 'the pointer position is not finite');
 
     dragged = false;
 
@@ -122,13 +122,13 @@ function release(): void {
 }
 
 function set_played(share: number): void {
-    assert(share >= 0, 'a step can not be played less than not at all');
+    assert(share >= 0, 'the share is negative');
 
     show(share);
 }
 
 function settle(event: MouseEvent): void {
-    assert(event.detail >= 0, 'the presses are counted from zero');
+    assert(event.detail >= 0, 'the click count is negative');
 
     pressed = null;
 
@@ -138,7 +138,7 @@ function settle(event: MouseEvent): void {
 }
 
 function show(share: number): void {
-    assert(share >= 0, 'a step can not be played less than not at all');
+    assert(share >= 0, 'the share is negative');
 
     const next_played = round_played(share, handheld);
 
@@ -227,6 +227,11 @@ defineExpose({ set_played });
 @media (max-aspect-ratio: 1/1) {
     .player {
         flex-wrap: wrap;
+    }
+
+    .player :deep(.next) {
+        line-height: 2.75rem;
+        padding: 0;
     }
 
     .player :deep(.steps) {

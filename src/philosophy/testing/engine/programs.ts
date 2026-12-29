@@ -78,9 +78,9 @@ export type Programs = Readonly<Record<ProgramName, Program>>;
 export const PROGRAMS = Object.freeze(Object.keys(SOURCES) as ProgramName[]);
 
 export async function link_programs(gpu: Gpu, queue: Queue): Promise<Programs> {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(queue.rushes, 'the pictures are already moving');
-    assert(PROGRAMS.length > 0, 'there is nothing to link');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(queue.rushes, 'the queue is not in rush mode');
+    assert(PROGRAMS.length > 0, 'the list of programs is empty');
 
     const links = PROGRAMS.map((name) => {
         const [vertex, fragment] = SOURCES[name];

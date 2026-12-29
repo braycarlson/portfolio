@@ -2,19 +2,19 @@ import { assert } from '@/assert';
 import type { Program } from '../sound/sound';
 
 export async function load_program(id: string): Promise<Program> {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     const program = (
         await load_safety(id) ?? await load_performance(id) ?? await load_experience(id)
     );
 
-    assert(program !== null, `there is no sound for ${id}`);
+    assert(program !== null, `the program ${id} does not exist`);
 
     return program;
 }
 
 async function load_experience(id: string): Promise<Program | null> {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     switch (id) {
         case 'biodigital-jazz':
@@ -31,7 +31,7 @@ async function load_experience(id: string): Promise<Program | null> {
 }
 
 async function load_performance(id: string): Promise<Program | null> {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     switch (id) {
         case 'control-plane':
@@ -48,7 +48,7 @@ async function load_performance(id: string): Promise<Program | null> {
 }
 
 async function load_safety(id: string): Promise<Program | null> {
-    assert(id.length > 0, 'a page has a name');
+    assert(id.length > 0, 'the page id is empty');
 
     switch (id) {
         case 'assertions':

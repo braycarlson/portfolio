@@ -14,9 +14,9 @@ interface Turn {
 }
 
 function create_filter(b: readonly [number, number, number], { cosine, width }: Turn): Filter {
-    assert(b.every(Number.isFinite), 'a filter is made of numbers');
-    assert(Math.abs(cosine) <= 1, 'a filter turns by some angle');
-    assert(width > 0, 'a filter has a width');
+    assert(b.every(Number.isFinite), 'a filter coefficient is not finite');
+    assert(Math.abs(cosine) <= 1, 'the cosine is not between -1 and 1');
+    assert(width > 0, 'the filter width is not positive');
 
     const scale = 1 + width;
     const [first, second, third] = b;
@@ -28,9 +28,9 @@ function create_filter(b: readonly [number, number, number], { cosine, width }: 
 }
 
 function find_turn(hertz: number, quality: number): Turn {
-    assert(hertz > 0, 'a filter works around some frequency');
-    assert(hertz < SAMPLE_RATE / 2, 'no sound is that high');
-    assert(quality > 0, 'a filter has a quality');
+    assert(hertz > 0, 'the filter frequency is not positive');
+    assert(hertz < SAMPLE_RATE / 2, 'the frequency is not below the Nyquist frequency');
+    assert(quality > 0, 'the filter quality is not positive');
 
     const turn = 2 * Math.PI * hertz / SAMPLE_RATE;
 
@@ -38,8 +38,8 @@ function find_turn(hertz: number, quality: number): Turn {
 }
 
 export function create_bandpass(hertz: number, quality: number): Filter {
-    assert(hertz > 0, 'a filter works around some frequency');
-    assert(quality > 0, 'a filter has a quality');
+    assert(hertz > 0, 'the filter frequency is not positive');
+    assert(quality > 0, 'the filter quality is not positive');
 
     const turn = find_turn(hertz, quality);
 
@@ -47,8 +47,8 @@ export function create_bandpass(hertz: number, quality: number): Filter {
 }
 
 export function create_highpass(hertz: number, quality = FLAT): Filter {
-    assert(hertz > 0, 'a filter works around some frequency');
-    assert(quality > 0, 'a filter has a quality');
+    assert(hertz > 0, 'the filter frequency is not positive');
+    assert(quality > 0, 'the filter quality is not positive');
 
     const turn = find_turn(hertz, quality);
     const half = (1 + turn.cosine) / 2;
@@ -57,8 +57,8 @@ export function create_highpass(hertz: number, quality = FLAT): Filter {
 }
 
 export function create_lowpass(hertz: number, quality = FLAT): Filter {
-    assert(hertz > 0, 'a filter works around some frequency');
-    assert(quality > 0, 'a filter has a quality');
+    assert(hertz > 0, 'the filter frequency is not positive');
+    assert(quality > 0, 'the filter quality is not positive');
 
     const turn = find_turn(hertz, quality);
     const half = (1 - turn.cosine) / 2;
@@ -70,8 +70,8 @@ export function filter_samples(
     samples: Float32Array,
     ...filters: readonly Filter[]
 ): Float32Array {
-    assert(samples.length > 0, 'there is nothing to filter');
-    assert(filters.length > 0, 'there is nothing to filter with');
+    assert(samples.length > 0, 'the list of samples is empty');
+    assert(filters.length > 0, 'the list of filters is empty');
 
     const filtered = Float64Array.from(samples);
 

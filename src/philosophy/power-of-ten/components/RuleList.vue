@@ -30,8 +30,8 @@ const list = useTemplateRef<HTMLOListElement>('list');
 const placed = new Map<number, string>();
 
 function place(spots: readonly Pair[], active: number | null): void {
-    assert(Array.isArray(spots), 'the rules have no spots');
-    assert(active === null || active >= 0, 'the rules are counted from zero');
+    assert(Array.isArray(spots), 'the positions are not an array');
+    assert(active === null || active >= 0, 'the rule index is negative');
 
     const items = [...list.value?.children ?? []] as HTMLElement[];
 

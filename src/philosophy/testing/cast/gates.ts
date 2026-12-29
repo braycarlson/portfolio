@@ -23,18 +23,18 @@ export interface Gate {
 }
 
 export function find_string(x: number): Pair {
-    assert(Number.isFinite(x), 'the gate stands nowhere');
-    assert(PEG_Z > 0, 'the string does not cross the path');
+    assert(Number.isFinite(x), 'the x coordinate of the gate is not finite');
+    assert(PEG_Z > 0, 'the z coordinate of the peg is not positive');
 
     return [mix(find_peg(x), x + SHAFT, PEG_Z / (PEG_Z - POST_Z)), 0];
 }
 
 export function stand_gate({ light, rung = -1, string, x }: Gate, time: number): Part {
-    assert(light.share >= 0, 'light is never negative');
-    assert(Number.isFinite(rung), 'the bells never ring');
-    assert(string.length > 0, 'the string is neither up nor down');
-    assert(Number.isFinite(x), 'the gate stands nowhere');
-    assert(time >= 0, 'time ran backwards');
+    assert(light.share >= 0, 'the light level of the lantern is negative');
+    assert(Number.isFinite(rung), 'the time since the bells rang is not finite');
+    assert(string.length > 0, 'the state of the string is empty');
+    assert(Number.isFinite(x), 'the x coordinate of the gate is not finite');
+    assert(time >= 0, 'the time is negative');
 
     const beat = rung < 0 ? RINGS.length - 1 : Math.floor(rung / BEAT);
     const picture = at(RINGS, Math.min(beat, RINGS.length - 1));
@@ -56,8 +56,8 @@ export function stand_gate({ light, rung = -1, string, x }: Gate, time: number):
 }
 
 function find_peg(x: number): number {
-    assert(Number.isFinite(x), 'the gate stands nowhere');
-    assert(SEEN < 1, 'the peg is nearer than the post');
+    assert(Number.isFinite(x), 'the x coordinate of the gate is not finite');
+    assert(SEEN < 1, 'the peg is not closer to the camera than the post');
 
     return (x + SHAFT) * SEEN - STRING_WIDE;
 }

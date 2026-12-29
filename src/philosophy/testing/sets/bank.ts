@@ -40,16 +40,16 @@ export interface Lodger {
 }
 
 export function attend(now: Now, narrow = ASIDE_NARROW, script = STANDS): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(script.beats.length > 0, 'she does nothing at all');
-    assert(narrow[1] === 0, 'she stands on the ground');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(script.beats.length > 0, 'the script has no beats');
+    assert(narrow[1] === 0, 'the y coordinate of the narrow position is not 0');
 
     return [{ motes: [FIREFLIES] }, stand_aside(now, narrow, script)];
 }
 
 export function build_bank(area: AreaName, plants: readonly Sprite[]): Sprite[] {
-    assert(area.length > 0, 'the bank is nowhere');
-    assert(plants.length > 0, 'nothing grows around the bank');
+    assert(area.length > 0, 'the area name is empty');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     const frame = find_thing(area, 'bank');
 
@@ -57,9 +57,9 @@ export function build_bank(area: AreaName, plants: readonly Sprite[]): Sprite[] 
 }
 
 export function hang_row(lights: readonly Light[], time: number, hooks = HOOKS): Part[] {
-    assert(lights.length === BURROWS.length, 'every burrow has a lantern');
-    assert(hooks.length === BURROWS.length, 'every burrow has a branch');
-    assert(time >= 0, 'time ran backwards');
+    assert(lights.length === BURROWS.length, 'the numbers of lights and burrows differ');
+    assert(hooks.length === BURROWS.length, 'the numbers of hooks and burrows differ');
+    assert(time >= 0, 'the time is negative');
 
     return lights.map((light, index) => {
         const [x, y] = at(hooks, index);
@@ -69,10 +69,10 @@ export function hang_row(lights: readonly Light[], time: number, hooks = HOOKS):
 }
 
 export function lodge({ caught = Infinity, comes, index, shell }: Lodger, clock: number): Part {
-    assert(caught > comes, 'the beetle is caught before it comes out');
-    assert(index < BURROWS.length, 'there are fewer burrows');
-    assert(shell.length > 0, 'a beetle has a color');
-    assert(clock >= 0, 'the step has not begun');
+    assert(caught > comes, 'the catch is not later than the appearance of the beetle');
+    assert(index < BURROWS.length, 'the burrow index is out of range');
+    assert(shell.length > 0, 'the shell name is empty');
+    assert(clock >= 0, 'the step time is negative');
 
     const out = smooth(comes, comes + OUT_SECONDS, clock);
     const place: Vector = [at(BURROWS, index), mix(2, 0, out), mix(DEEP + 3, PATH, out)];
@@ -83,9 +83,9 @@ export function lodge({ caught = Infinity, comes, index, shell }: Lodger, clock:
 }
 
 export function stand_aside(now: Now, narrow = ASIDE_NARROW, script = STANDS): Part {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(script.beats.length > 0, 'she does nothing at all');
-    assert(narrow[1] === 0, 'she stands on the ground');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(script.beats.length > 0, 'the script has no beats');
+    assert(narrow[1] === 0, 'the y coordinate of the narrow position is not 0');
 
     return carry(gesture(script, now, choose_place(now, ASIDE, narrow)), now.time);
 }

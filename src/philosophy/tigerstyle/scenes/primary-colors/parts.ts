@@ -26,13 +26,13 @@ export const PLAYED: Quartet = Object.freeze({
 });
 
 function read_answer(voice: string): Line {
-    assert(voice.length > 0, 'a voice has a name');
+    assert(voice.length > 0, 'the voice name is empty');
 
     return join_takes(score, { clips: ['answers'], every: ANSWER_LONG, voice });
 }
 
 function read_song(voice: string): Line {
-    assert(voice.length > 0, 'a voice has a name');
+    assert(voice.length > 0, 'the voice name is empty');
 
     return join_takes(score, { clips: [`${voice}-1`, `${voice}-2`], every: SONG_LONG, voice });
 }

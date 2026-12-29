@@ -58,7 +58,7 @@ interface Moment {
 const MOMENTS = Object.freeze(await list_moments());
 
 async function list_moments(): Promise<readonly Moment[]> {
-    assert(skins.length === PLAYERS.length, 'every player has a skin');
+    assert(skins.length === PLAYERS.length, 'the numbers of skins and players differ');
 
     const moments: Moment[] = [];
     const scene = await load_scene('biodigital-jazz', library);
@@ -80,17 +80,17 @@ async function list_moments(): Promise<readonly Moment[]> {
         });
     }
 
-    assert(moments.length > 8, 'the band is watched more than once');
+    assert(moments.length > 8, 'fewer than 9 moments were recorded');
 
     return moments;
 }
 
 function list_players({ casts }: Picture): readonly Solid[] {
-    assert(casts.length > PLAYERS.length, 'the stage and five players are seen');
+    assert(casts.length > PLAYERS.length, 'the picture has too few casts');
 
     return PLAYERS.map(([layout], index) => {
         const cast = casts.find(({ layout: { bones } }) => bones === layout.bones);
-        assert(cast !== undefined, 'every player is on stage');
+        assert(cast !== undefined, 'the cast of the player is missing');
         const skin = at(skins, index);
 
         return pick_solid(skin, read_places(cast, skin), (lead) => lead.length > 0);
@@ -98,9 +98,9 @@ function list_players({ casts }: Picture): readonly Solid[] {
 }
 
 function list_seen(group: string, { casts, shot }: Picture): readonly Pair[] {
-    assert(group.length > 0, 'the paint has a name');
-    assert(casts.length > 0, 'the sign is on stage');
-    assert(shot.angle > 0, 'nobody is looking');
+    assert(group.length > 0, 'the group name is empty');
+    assert(casts.length > 0, 'the list of casts is empty');
+    assert(shot.angle > 0, 'the angle of the shot is not positive');
 
     const { matrix } = create_view(shot, WIDE / TALL);
     const rows = [0, 1, 3].map((row) => [0, 4, 8, 12].map((column) => at(matrix, row + column)));
@@ -121,7 +121,7 @@ function list_seen(group: string, { casts, shot }: Picture): readonly Pair[] {
 }
 
 describe('the band on the closing page', () => {
-    test('comes back one after the other when the bow is over', async () => {
+    test('the players reappear one by one after the bow', async () => {
         const scene = await load_scene('biodigital-jazz', library);
         const shown = new Map<Cast, number>();
         let played = 0;
@@ -161,7 +161,7 @@ describe('the band on the closing page', () => {
         });
     }, LONG);
 
-    test('nobody touches anybody', () => {
+    test('the players are at least 0.3 apart', () => {
         for (const { players, time } of MOMENTS) {
             for (const [index, one] of players.entries()) {
                 for (const [other, two] of players.entries()) {
@@ -174,9 +174,9 @@ describe('the band on the closing page', () => {
         }
     }, LONG);
 
-    test('the drum kit stands on the platform and nobody else does', () => {
+    test('only the drum kit stands on the platform', () => {
         for (const { platform, players: [kit, ...others], time } of MOMENTS) {
-            assert(kit !== undefined, 'the drummer is on stage');
+            assert(kit !== undefined, 'the solid of the drummer is missing');
             const top = platform.corners.map((corner) => at(platform.places, corner));
             const { high, low } = find_box(top);
             const feet = kit.places.filter((place) => place[1] < high[1] + FEET);
@@ -196,7 +196,7 @@ describe('the band on the closing page', () => {
         }
     }, LONG);
 
-    test('the neon sign never covers the menu', () => {
+    test('the neon sign does not cover the menu', () => {
         for (const { sign, time } of MOMENTS.filter(({ time }) => time > 5)) {
             const covered = sign.filter(([x, y]) => x < MENU[0] && y < MENU[1]);
 

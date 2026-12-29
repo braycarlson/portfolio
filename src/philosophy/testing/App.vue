@@ -33,7 +33,7 @@
                     role="alert"
                     @click.stop
                 >
-                    The picture didn’t load.
+                    The picture could not be loaded.
                     <button type="button" @click="reload">Reload the page</button>
                 </p>
 
@@ -135,7 +135,7 @@ let losses = 0;
 let player: Watch | null = null;
 
 async function begin(): Promise<void> {
-    assert(canvas.value !== null, 'the canvas is missing');
+    assert(canvas.value !== null, 'the canvas element is null');
 
     const begun = turn.value;
     const need = find_need(page.value.id);
@@ -195,7 +195,7 @@ function follow_fit(): void {
 }
 
 function go_on(): void {
-    assert(!plain.value, 'there is nobody to listen to');
+    assert(!plain.value, 'the plain page without animations is shown');
 
     if (!talk.finish()) move(1);
 }
@@ -205,7 +205,7 @@ function has_picture(): boolean {
 }
 
 async function look_ahead(shown: Watch, id: string): Promise<void> {
-    assert(id.length > 0, 'a page has an id');
+    assert(id.length > 0, 'the page id is empty');
 
     try {
         await Promise.all([load_scene(id), shown.prepare(find_need(id))]);
@@ -273,7 +273,7 @@ async function show(): Promise<void> {
 }
 
 function speak(now: Place, before: Place): void {
-    assert(now !== before, 'nothing is new');
+    assert(now !== before, 'the new and the previous place are the same object');
 
     const { heading, text } = step_now.value;
     const words = [heading, text];
@@ -282,7 +282,7 @@ function speak(now: Place, before: Place): void {
 }
 
 function warn(error: unknown): null {
-    assert(error !== undefined, 'something went wrong without a reason');
+    assert(error !== undefined, 'the error is undefined');
     console.warn('The picture is unavailable:', error);
 
     return null;
@@ -302,7 +302,9 @@ useEventListener('resize', () => { player?.fit(); });
 useRafFn(({ delta }) => { if (is_set.value) talk.advance(delta / 1000); });
 
 useEventListener('pointermove', (event: PointerEvent) => {
-    player?.point([event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2]);
+    const across = clamp(event.clientX / innerWidth * 2 - 1, -1, 1);
+    const along = clamp(1 - event.clientY / innerHeight * 2, -1, 1);
+    player?.point([across, along]);
 });
 
 watch(place, speak);

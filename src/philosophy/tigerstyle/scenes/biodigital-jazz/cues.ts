@@ -44,8 +44,8 @@ export const PROGRAM: Program = Object.freeze({
 });
 
 function play_part(name: string, parts: Partial<Cue>): Cue {
-    assert(name.length > 0, 'a player has a name');
-    assert(parts !== null, 'a player is plain or has settings');
+    assert(name.length > 0, 'the player name is empty');
+    assert(parts !== null, 'the cue settings are null');
 
     return music(name, {
         clips: [`${name}-1`, `${name}-2`],

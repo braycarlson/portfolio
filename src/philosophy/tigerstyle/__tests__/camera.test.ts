@@ -28,8 +28,8 @@ const PLAN: CameraPlan = Object.freeze({
 const SCREEN = create_spots(31, 200, 0.95);
 
 function project({ matrix }: View, [x, y, z]: Vector): Vector {
-    assert(matrix.length === 16, 'a view is made of sixteen numbers');
-    assert(Number.isFinite(x + y + z), 'a place is somewhere');
+    assert(matrix.length === 16, 'the view matrix does not have 16 elements');
+    assert(Number.isFinite(x + y + z), 'the position is not finite');
 
     const [across, up, deep, far] = [0, 1, 2, 3].map((row) => (
         at(matrix, row) * x + at(matrix, row + 4) * y + at(matrix, row + 8) * z
@@ -40,17 +40,17 @@ function project({ matrix }: View, [x, y, z]: Vector): Vector {
 }
 
 function read_across({ angle }: Shot, aspect: number): number {
-    assert(angle > 0, 'a shot has an angle');
-    assert(aspect > 0, 'the picture has no width');
+    assert(angle > 0, 'the angle of the shot is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     return Math.tan(angle * Math.PI / 360) * aspect;
 }
 
 function watch(step: number, aspect: number, seconds: number, frame: number): Shot {
-    assert(step < PLAN.shots.length, 'the plan has no such step');
-    assert(aspect > 0, 'the picture has no width');
-    assert(seconds > 0, 'watching takes time');
-    assert(frame > 0, 'a frame takes time');
+    assert(step < PLAN.shots.length, 'the step index is out of range');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(frame > 0, 'the frame time is not positive');
 
     const camera = new Camera(PLAN);
     const lean: Pair = [0, 0];
@@ -65,8 +65,8 @@ function watch(step: number, aspect: number, seconds: number, frame: number): Sh
     return shot;
 }
 
-describe('a view', () => {
-    test('puts what lies along the ray of a pixel on that pixel', () => {
+describe('the matrix of a view', () => {
+    test('projects a point on the ray of a pixel to that pixel', () => {
         const view = create_view(WIDE, 1.6);
         const { u_ahead, u_eye, u_lens, u_right, u_up } = read_rays(view) as Record<string, Vector>;
 
@@ -86,7 +86,7 @@ describe('a view', () => {
         }
     });
 
-    test('shows its goal where it is shifted to', () => {
+    test('projects the goal to the shift of the shot', () => {
         const [left, high, deep] = project(create_view(NEAR, 1.778), NEAR.goal);
 
         expect(left).toBeCloseTo(NEAR.shift[0], 4);
@@ -95,8 +95,8 @@ describe('a view', () => {
     });
 });
 
-describe('a camera', () => {
-    test.each([0, 1])('comes to rest on the shot of step %d', (step) => {
+describe('Camera', () => {
+    test.each([0, 1])('reaches the shot of step %d after 30 seconds', (step) => {
         const [shot, wanted] = [watch(step, 1.778, 30, 1 / 60), at(PLAN.shots, step)];
 
         expect(shot.angle).toBeCloseTo(wanted.angle, 2);
@@ -104,13 +104,13 @@ describe('a camera', () => {
         expect(distance(shot.eye, wanted.eye)).toBeLessThan(1);
     });
 
-    test.each([1.6, 1.4, 1.1])('shows as much from side to side at %d', (aspect) => {
+    test.each([1.6, 1.4, 1.1])('shows the same width at an aspect ratio of %d', (aspect) => {
         const wide = read_across(watch(1, 1.778, 30, 1 / 60), 1.778);
 
         expect(read_across(watch(1, aspect, 30, 1 / 60), aspect)).toBeCloseTo(wide, 3);
     });
 
-    test('uses the narrow shot on a phone', () => {
+    test('uses the narrow shot for portrait aspect ratios', () => {
         const wanted = at(PLAN.narrow, 1);
 
         expect(watch(1, 0.75, 30, 1 / 60).angle).toBeCloseTo(wanted.angle, 2);
@@ -120,7 +120,7 @@ describe('a camera', () => {
         );
     });
 
-    test('has moved as far after a second on a slow screen as on a fast one', () => {
+    test('the position after 1 second does not depend on the frame rate', () => {
         const [slow, fast] = [watch(1, 1.778, 1, 1 / 30), watch(1, 1.778, 1, 1 / 240)];
 
         expect(distance(slow.eye, fast.eye)).toBeLessThan(0.05);

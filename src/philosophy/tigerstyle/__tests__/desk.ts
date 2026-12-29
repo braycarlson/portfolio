@@ -23,19 +23,19 @@ export class FakeBuffer {
     public readonly sampleRate = RATE;
 
     constructor(seconds: number) {
-        assert(seconds > 0, 'the recording is empty');
+        assert(seconds > 0, 'the duration of the buffer is not positive');
 
         this.duration = seconds;
         this.length = Math.ceil(seconds * RATE);
     }
 
     public copyToChannel(samples: Float32Array, side: number): void {
-        assert(samples.length <= this.length, 'the recording is too short');
-        assert(side < this.numberOfChannels, 'there are two sides');
+        assert(samples.length <= this.length, 'the list of samples is longer than the buffer');
+        assert(side < this.numberOfChannels, 'the channel index is out of range');
     }
 
     public getChannelData(side: number): Float32Array {
-        assert(side < this.numberOfChannels, 'there are two sides');
+        assert(side < this.numberOfChannels, 'the channel index is out of range');
 
         return new Float32Array(this.length);
     }
@@ -46,8 +46,8 @@ export class FakeParam {
     private readonly clock: Clock;
 
     constructor(clock: Clock, value: number) {
-        assert(clock.now >= 0, 'the sound has a time');
-        assert(Number.isFinite(value), 'a setting has a value');
+        assert(clock.now >= 0, 'the audio time is negative');
+        assert(Number.isFinite(value), 'the value is not finite');
 
         this.changes = [{ at: 0, kind: 'set', slow: 0, value }];
         this.clock = clock;
@@ -58,27 +58,27 @@ export class FakeParam {
     }
 
     public set value(value: number) {
-        assert(Number.isFinite(value), 'a setting has a value');
+        assert(Number.isFinite(value), 'the value is not finite');
 
         this.setValueAtTime(value, this.clock.now);
     }
 
     public cancelScheduledValues(when: number): void {
-        assert(when >= 0, 'the sound has a time');
+        assert(when >= 0, 'the start time of the sound is negative');
 
         const kept = this.changes.filter((change) => change.at < when).length;
         this.changes.length = kept;
     }
 
     public linearRampToValueAtTime(value: number, when: number): void {
-        assert(Number.isFinite(value), 'a setting has a value');
-        assert(when >= 0, 'the sound has a time');
+        assert(Number.isFinite(value), 'the value is not finite');
+        assert(when >= 0, 'the start time of the sound is negative');
 
         this.add({ at: when, kind: 'line', slow: 0, value });
     }
 
     public read_at(time: number): number {
-        assert(time >= 0, 'the sound has a time');
+        assert(time >= 0, 'the time is negative');
 
         let last = at(this.changes, 0);
         let { value } = last;
@@ -98,22 +98,22 @@ export class FakeParam {
     }
 
     public setTargetAtTime(value: number, when: number, slow: number): void {
-        assert(Number.isFinite(value), 'a setting has a value');
-        assert(when >= 0, 'the sound has a time');
-        assert(slow > 0, 'a setting moves over some time');
+        assert(Number.isFinite(value), 'the value is not finite');
+        assert(when >= 0, 'the start time of the sound is negative');
+        assert(slow > 0, 'the time constant is not positive');
 
         this.add({ at: when, kind: 'target', slow, value });
     }
 
     public setValueAtTime(value: number, when: number): void {
-        assert(Number.isFinite(value), 'a setting has a value');
-        assert(when >= 0, 'the sound has a time');
+        assert(Number.isFinite(value), 'the value is not finite');
+        assert(when >= 0, 'the start time of the sound is negative');
 
         this.add({ at: when, kind: 'set', slow: 0, value });
     }
 
     private add(change: Change): void {
-        assert(change.at >= at(this.changes, 0).at, 'the sound has a time');
+        assert(change.at >= at(this.changes, 0).at, 'the change is before the first change');
 
         const earlier = this.changes.findLastIndex((other) => other.at <= change.at);
         this.changes.splice(earlier + 1, 0, change);
@@ -127,13 +127,13 @@ export class FakeNode {
     public readonly numberOfInputs = 1;
 
     constructor(clock: Clock) {
-        assert(clock.now >= 0, 'the sound has a time');
+        assert(clock.now >= 0, 'the audio time is negative');
 
         this.gain = new FakeParam(clock, 1);
     }
 
     public connect(goal: FakeNode): FakeNode {
-        assert(goal !== this, 'a sound goes somewhere else');
+        assert(goal !== this, 'the source and the destination are the same node');
 
         this.goals = [...this.goals, goal];
 
@@ -155,7 +155,7 @@ export class FakeNode {
             way.push(next);
         }
 
-        assert(way.length <= NODES_MOST, 'a sound never arrives');
+        assert(way.length <= NODES_MOST, 'the path has more than 12 nodes');
 
         return way;
     }
@@ -169,7 +169,7 @@ export class FakeGuard extends FakeNode {
     public readonly threshold: FakeParam;
 
     constructor(clock: Clock) {
-        assert(clock.now >= 0, 'the sound has a time');
+        assert(clock.now >= 0, 'the audio time is negative');
 
         super(clock);
         this.attack = new FakeParam(clock, 0);
@@ -193,8 +193,8 @@ export class FakeSource extends FakeNode {
     private long = Infinity;
 
     constructor(clock: Clock, begin: (source: FakeSource) => void) {
-        assert(clock.now >= 0, 'the sound has a time');
-        assert(typeof begin === 'function', 'nobody writes down what is played');
+        assert(clock.now >= 0, 'the audio time is negative');
+        assert(typeof begin === 'function', 'the begin callback is not a function');
 
         super(clock);
         this.begin = begin;
@@ -203,14 +203,14 @@ export class FakeSource extends FakeNode {
 
     public get ends(): number {
         const whole = this.loop ? Infinity : this.find_when(this.from + this.long);
-        assert(whole >= this.begins, 'a sound begins before it ends');
+        assert(whole >= this.begins, 'the end of the sound is before its start');
 
         return Math.min(this.stops, whole);
     }
 
     public find_when(spot: number): number {
-        assert(Number.isFinite(this.begins), 'the recording is not playing');
-        assert(!Number.isNaN(spot), 'a recording has places');
+        assert(Number.isFinite(this.begins), 'the start time of the source is not finite');
+        assert(!Number.isNaN(spot), 'the position in the recording is not a number');
 
         let place = this.from;
         let rate = 1;
@@ -227,15 +227,15 @@ export class FakeSource extends FakeNode {
         }
 
         const found = when + (spot - place) / rate;
-        assert(!Number.isNaN(found), 'a recording plays forwards');
+        assert(!Number.isNaN(found), 'the computed time is not a number');
 
         return found;
     }
 
     public start(when: number, from: number, long = Infinity): void {
-        assert(when >= 0, 'the sound has a time');
-        assert(from >= 0, 'a recording begins at zero');
-        assert(long > 0, 'there is nothing to play');
+        assert(when >= 0, 'the start time of the sound is negative');
+        assert(from >= 0, 'the start offset is negative');
+        assert(long > 0, 'the duration is not positive');
 
         this.begins = when;
         this.from = from;
@@ -244,17 +244,17 @@ export class FakeSource extends FakeNode {
     }
 
     public stop(when: number): void {
-        assert(when >= 0, 'the sound has a time');
-        assert(Number.isFinite(this.begins), 'the recording is not playing');
+        assert(when >= 0, 'the start time of the sound is negative');
+        assert(Number.isFinite(this.begins), 'the start time of the source is not finite');
 
         this.stops = when;
     }
 }
 
 function settle(change: Change, value: number, time: number): number {
-    assert(change.at <= time, 'a setting is read after it was made');
-    assert(Number.isFinite(value), 'a setting has a value');
-    assert(time >= 0, 'the sound has a time');
+    assert(change.at <= time, 'the read time is before the change');
+    assert(Number.isFinite(value), 'the value is not finite');
+    assert(time >= 0, 'the time is negative');
 
     if (change.kind !== 'target') return value;
 

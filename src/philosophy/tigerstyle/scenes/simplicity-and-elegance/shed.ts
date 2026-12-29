@@ -57,10 +57,10 @@ export class Shed {
     private clock = -1;
 
     constructor(cast: Cast, group: string, ink: Ink, fall: Fall) {
-        assert(cast !== null, 'the strokes come from a cast');
-        assert(group.length > 0, 'the strokes share a group');
-        assert(ink !== null, 'loose strokes are drawn with live ink');
-        assert(fall.drag >= 0, 'the air never pushes a stroke along');
+        assert(cast !== null, 'the cast is null');
+        assert(group.length > 0, 'the group name is empty');
+        assert(ink !== null, 'the ink is null');
+        assert(fall.drag >= 0, 'the drag is negative');
 
         const random = create_random(group.length * 7 + group.charCodeAt(group.length - 1));
         this.cast = cast;
@@ -91,7 +91,7 @@ export class Shed {
     }
 
     public advance(spent: number): void {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         if (this.clock < 0) return;
 
@@ -114,7 +114,7 @@ export class Shed {
     }
 
     public read_fallen(): number {
-        assert(this.strokes.length > 0, 'nothing can fall');
+        assert(this.strokes.length > 0, 'the list of strokes is empty');
 
         if (this.clock < 0) return 0;
 
@@ -125,7 +125,7 @@ export class Shed {
         }
 
         const fallen = Math.max(0, total / this.strokes.length);
-        assert(Number.isFinite(fallen), 'a stroke came apart');
+        assert(Number.isFinite(fallen), 'the fallen distance is not finite');
 
         return fallen;
     }
@@ -150,9 +150,9 @@ export class Shed {
     }
 
     public show(light: number, grown: number, kept: number): void {
-        assert(light >= 0, 'paint is never darker than black');
-        assert(grown >= 0, 'a stroke is never shorter than nothing');
-        assert(kept >= 0, 'a stroke is never fainter than nothing');
+        assert(light >= 0, 'the light level is negative');
+        assert(grown >= 0, 'the growth is negative');
+        assert(kept >= 0, 'the opacity is negative');
 
         this.cast.level(this.group, { cover: this.loose ? 0 : 1, grown, light });
         this.ink.level('shed', { cover: kept, light });
@@ -160,7 +160,7 @@ export class Shed {
 
     private draw(): void {
         const { asleep, ink, places, strokes } = this;
-        assert(ink.size.strokes >= strokes.length, 'there is no ink left');
+        assert(ink.size.strokes >= strokes.length, 'the ink has fewer strokes than the shed');
 
         let count = 0;
 
@@ -178,8 +178,8 @@ export class Shed {
     }
 
     private flatten(first: number, last: number): void {
-        assert(first < last, 'nothing moves');
-        assert(last <= this.moving.length, 'more moves than there is');
+        assert(first < last, 'the range is empty');
+        assert(last <= this.moving.length, 'the end of the range is out of bounds');
 
         const { moving, places } = this;
         const { smooth } = this.fall;
@@ -197,9 +197,9 @@ export class Shed {
     }
 
     private float(first: number, last: number, spent: number): void {
-        assert(first < last, 'nothing moves');
-        assert(last <= this.moving.length, 'more moves than there is');
-        assert(spent > 0, 'time ran backwards');
+        assert(first < last, 'the range is empty');
+        assert(last <= this.moving.length, 'the end of the range is out of bounds');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         const { clock, levels, links, moving, olds, phases, places, speeds } = this;
         const { coil, drag, flutter } = this.fall;
@@ -248,7 +248,7 @@ export class Shed {
     }
 
     private follow(stroke: number): void {
-        assert(stroke >= 0, 'the strokes are counted from zero');
+        assert(stroke >= 0, 'the stroke index is negative');
 
         const { bones, lines, weights } = at(this.strokes, stroke);
         const { places } = this;
@@ -280,9 +280,9 @@ export class Shed {
     }
 
     private land(first: number, last: number, spent: number): void {
-        assert(first < last, 'nothing moves');
-        assert(last <= this.moving.length, 'more moves than there is');
-        assert(spent > 0, 'time ran backwards');
+        assert(first < last, 'the range is empty');
+        assert(last <= this.moving.length, 'the end of the range is out of bounds');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         const { asleep, levels, moving, olds, places, speeds } = this;
         const slides = Math.exp(-GRIP * spent);
@@ -312,10 +312,10 @@ export class Shed {
     }
 
     private measure(stroke: number): void {
-        assert(stroke >= 0, 'the strokes are counted from zero');
+        assert(stroke >= 0, 'the stroke index is negative');
 
         const { lines } = at(this.strokes, stroke);
-        assert(lines.length === SHED_POINTS * INK_FIELDS, 'a stroke has as many points as nodes');
+        assert(lines.length === SHED_POINTS * INK_FIELDS, 'the number of values is incorrect');
 
         for (let link = 0; link < LINKS; link += 1) {
             this.links[stroke * LINKS + link] = read_gap(lines, link, link + 1);
@@ -327,8 +327,8 @@ export class Shed {
     }
 
     private prime(stroke: number, lines: Float32Array): void {
-        assert(stroke >= 0, 'the strokes are counted from zero');
-        assert(lines.length === SHED_POINTS * INK_FIELDS, 'a stroke has as many points as nodes');
+        assert(stroke >= 0, 'the stroke index is negative');
+        assert(lines.length === SHED_POINTS * INK_FIELDS, 'the number of values is incorrect');
 
         const list = this.ink.lines;
         const first = stroke * SHED_POINTS * INK_FIELDS;
@@ -347,10 +347,10 @@ export class Shed {
     }
 
     private pull(first: number, last: number, link: number, gap: number): void {
-        assert(first < last, 'nothing moves');
-        assert(last <= this.moving.length, 'more moves than there is');
-        assert(link + gap < NODES, 'the stroke has no such point');
-        assert(gap > 0, 'a link joins two points');
+        assert(first < last, 'the range is empty');
+        assert(last <= this.moving.length, 'the end of the range is out of bounds');
+        assert(link + gap < NODES, 'the node index is out of range');
+        assert(gap > 0, 'the node distance is not positive');
 
         const { moving, places } = this;
         const rests = gap === 1 ? this.links : this.bends;
@@ -382,7 +382,7 @@ export class Shed {
     }
 
     private push(stroke: number): void {
-        assert(stroke >= 0, 'the strokes are counted from zero');
+        assert(stroke >= 0, 'the stroke index is negative');
 
         const { push, tumble } = this.fall;
         const phase = at(this.phases, stroke);
@@ -400,7 +400,7 @@ export class Shed {
 
     private rouse(): number {
         const { asleep, clock, moving, starts, strokes } = this;
-        assert(clock >= 0, 'the strokes still hang where they were painted');
+        assert(clock >= 0, 'the fall time is negative');
 
         let count = 0;
 
@@ -412,13 +412,13 @@ export class Shed {
             count += 1;
         }
 
-        assert(count <= strokes.length, 'a stroke moves twice');
+        assert(count <= strokes.length, 'the number of moving strokes is too large');
 
         return count;
     }
 
     private step(spent: number): void {
-        assert(spent > 0, 'time ran backwards');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         const count = this.rouse();
 
@@ -433,8 +433,8 @@ export class Shed {
     }
 
     private tighten(first: number, last: number): void {
-        assert(first < last, 'nothing moves');
-        assert(last <= this.moving.length, 'more moves than there is');
+        assert(first < last, 'the range is empty');
+        assert(last <= this.moving.length, 'the end of the range is out of bounds');
 
         const { bend, smooth } = this.fall;
         const bends = bend > 0 ? BENDS : 0;
@@ -450,8 +450,8 @@ export class Shed {
 }
 
 function curve(places: Float64Array, start: number, lines: Float32Array, first: number): void {
-    assert(places.length >= start + NODES * 3, 'there is no such stroke');
-    assert(lines.length >= first + SHED_POINTS * INK_FIELDS, 'there is no ink left');
+    assert(places.length >= start + NODES * 3, 'the stroke index is out of range');
+    assert(lines.length >= first + SHED_POINTS * INK_FIELDS, 'the line array is too short');
 
     for (let node = 0; node < NODES; node += 1) {
         const to = first + node * 2 * INK_FIELDS;
@@ -470,13 +470,13 @@ function curve(places: Float64Array, start: number, lines: Float32Array, first: 
         }
     }
 
-    assert(Number.isFinite(lines[first] ?? 0), 'a stroke came apart');
+    assert(Number.isFinite(lines[first] ?? 0), 'the start of the line is not finite');
 }
 
 function read_gap(lines: Float32Array, from: number, to: number): number {
-    assert(lines.length > to * 2 * INK_FIELDS, 'the stroke has no such point');
-    assert(from >= 0, 'the points are counted from zero');
-    assert(to > from, 'a gap lies between two points');
+    assert(lines.length > to * 2 * INK_FIELDS, 'the point index is out of range');
+    assert(from >= 0, 'the point index is negative');
+    assert(to > from, 'the second point is not after the first point');
 
     const a = from * 2 * INK_FIELDS;
     const b = to * 2 * INK_FIELDS;
@@ -485,14 +485,14 @@ function read_gap(lines: Float32Array, from: number, to: number): number {
         at(lines, b + 1) - at(lines, a + 1),
         at(lines, b + 2) - at(lines, a + 2),
     );
-    assert(gap >= 0, 'a gap is never less than nothing');
+    assert(gap >= 0, 'the gap is negative');
 
     return gap;
 }
 
 function trace(lines: Float32Array, first: number): void {
-    assert(first >= 0, 'the strokes are counted from zero');
-    assert(lines.length >= first + SHED_POINTS * INK_FIELDS, 'there is no ink left');
+    assert(first >= 0, 'the start index is negative');
+    assert(lines.length >= first + SHED_POINTS * INK_FIELDS, 'the line array is too short');
 
     const last = first + (SHED_POINTS - 1) * INK_FIELDS;
     let along = 0;

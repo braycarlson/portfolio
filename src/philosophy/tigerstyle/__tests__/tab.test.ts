@@ -15,20 +15,20 @@ const PAID_LOOP = 8.6;
 const STROKES = 10;
 
 function count({ drawn }: Tab): number {
-    assert(drawn.length === MARKS, 'the tab has room for so many marks');
+    assert(drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
     return drawn.reduce((sum, [from, to]) => sum + to - from, 0);
 }
 
 function list_tabs(step: number, seconds: number): readonly Tab[] {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(seconds > 0, 'watching takes time');
+    assert(step >= 0, 'the step index is negative');
+    assert(seconds > 0, 'the number of seconds is not positive');
 
     return list_frames(seconds).map((clock) => read_tab(step, clock));
 }
 
 test.each([[0, 'drinks on credit', CREDIT_LONG], [1, 'debt', 6]] as const)(
-    'on step %d the %s only ever grow',
+    'on step %d the amount of %s does not decrease',
     (step, _, seconds) => {
         const tabs = list_tabs(step, seconds);
 
@@ -47,7 +47,7 @@ describe.each([0, 6.2, 17, 31.6, 44.5, 61, CREDIT_LONG])('interest after %d seco
     const start = read_tab(0, seconds);
     const tabs = Object.freeze(list_frames(6).map((clock) => read_tab(1, clock, start)));
 
-    test('leaves every mark on the board and fills the rest of it', () => {
+    test('does not erase marks and fills the board with 20 marks', () => {
         for (const tab of tabs) {
             for (const [index, [from, to]] of tab.drawn.entries()) {
                 expect(from).toBe(0);
@@ -58,7 +58,7 @@ describe.each([0, 6.2, 17, 31.6, 44.5, 61, CREDIT_LONG])('interest after %d seco
         expect(count(at(tabs, tabs.length - 1))).toBe(MARKS);
     });
 
-    test('is written in ten strokes from one place to the next', () => {
+    test('is written in 10 consecutive strokes', () => {
         const written = tabs.filter(({ reach }) => reach > 0.99).map(({ mark }) => mark);
         const marks = written.filter((mark, index) => mark !== written[index - 1]);
         const first = at(marks, 0);
@@ -69,7 +69,7 @@ describe.each([0, 6.2, 17, 31.6, 44.5, 61, CREDIT_LONG])('interest after %d seco
     });
 });
 
-test('debt grows faster and faster until it takes up the whole room', () => {
+test('the debt grows at an increasing rate until it reaches 1', () => {
     const debts = list_tabs(1, 9).map(({ debt }) => debt);
     const full = debts.indexOf(1);
 
@@ -86,9 +86,9 @@ test('debt grows faster and faster until it takes up the whole room', () => {
 });
 
 describe.each([[0, 'credit', 24], [2, 'paid', PAID_LOOP * 2]] as const)(
-    'on step %d (%s)',
+    'the tab on step %d (%s)',
     (step, _, seconds) => {
-        test('the chalk only touches the board while the arm reaches it', () => {
+        test('the marks change only while the arm reaches the board', () => {
             const tabs = list_tabs(step, seconds);
 
             for (let index = 1; index < tabs.length; index += 1) {
@@ -103,7 +103,7 @@ describe.each([[0, 'credit', 24], [2, 'paid', PAID_LOOP * 2]] as const)(
             }
         });
 
-        test('the arms never jump', () => {
+        test('the arms move without jumps', () => {
             const jump = find_jump(seconds, (clock) => {
                 const { drink, reach, shrug, sweep } = read_tab(step, clock);
 

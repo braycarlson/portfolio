@@ -29,14 +29,14 @@ interface Onset {
 }
 
 function list_heads(flight: Flight, player: number): readonly Head[] {
-    assert(flight.pace > 0, 'a sound flies forwards');
-    assert(player < PLAYERS, 'there are four players');
+    assert(flight.pace > 0, 'the pace of the flight is not positive');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     const heads: Head[] = [];
     const ink = {
         lay(stroke: InkStroke, path: (share: number) => Vector, swell?: Swell): void {
-            assert(stroke.width > 0, 'a stroke is seen');
-            assert(typeof path === 'function', 'a stroke goes somewhere');
+            assert(stroke.width > 0, 'the width of the stroke is not positive');
+            assert(typeof path === 'function', 'the path callback is not a function');
 
             if (!swell) return;
 
@@ -51,9 +51,9 @@ function list_heads(flight: Flight, player: number): readonly Head[] {
 }
 
 function list_onsets(step: number, player: number, clock: number): readonly Onset[] {
-    assert(step < SONGS.length, 'the scene has no such step');
-    assert(player < PLAYERS, 'there are four players');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step < SONGS.length, 'the step index is out of range');
+    assert(player < PLAYERS, 'the player index is out of range');
+    assert(clock >= 0, 'the clock is negative');
 
     const { clips, every, from } = at(SONGS, step);
 
@@ -67,8 +67,8 @@ function list_onsets(step: number, player: number, clock: number): readonly Onse
     )).flat();
 }
 
-describe.each([0, 1, 2])('the notes that are painted on step %d', (step) => {
-    test('come out of the horn one after the other just behind their sound', () => {
+describe.each([0, 1, 2])('the painted notes on step %d', (step) => {
+    test('follow the sound of the notes with a constant delay', () => {
         const behind: number[] = [];
 
         for (const clock of list_frames(at(SONGS, step).every * 2 + 6, 0.21)) {
@@ -89,8 +89,8 @@ describe.each([0, 1, 2])('the notes that are painted on step %d', (step) => {
 
                 for (const [index, { far, high }] of heads.entries()) {
                     const [first, own] = [heard[0]?.[0], heard[index]?.[0]];
-                    assert(first !== undefined, 'the first painted note is heard');
-                    assert(own !== undefined, 'a painted note is heard');
+                    assert(first !== undefined, 'the onset of the first note is missing');
+                    assert(own !== undefined, 'the onset of the note is missing');
 
                     behind.push(own.late - far / flight.pace);
                     const above = high - at(heads, 0).high;

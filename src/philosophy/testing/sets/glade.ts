@@ -49,7 +49,7 @@ function build_glade(): Sprite[] {
     }));
 
     const plants = plant_caves(43, CLEAR);
-    assert(plants.length > 0, 'nothing grows around the glade');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return sort_deep([...plants, mushroom, ...skirt]);
 }

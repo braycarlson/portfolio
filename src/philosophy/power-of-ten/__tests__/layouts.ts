@@ -124,10 +124,10 @@ export const PAGE_SIZES = Object.freeze([
 ] as const);
 
 export function layout_of({ bar, controls, header, height, script, width }: PageBoxes): Layout {
-    assert(bar.bottom < header.bottom, 'the bar ends below the title');
-    assert(header.bottom < script.top, 'the title and the sentence overlap');
-    assert(script.top < controls.top, 'the sentence starts below the player');
-    assert(Math.min(height, width) > 0, 'the page has no size');
+    assert(bar.bottom < header.bottom, 'the bar does not end above the bottom of the header');
+    assert(header.bottom < script.top, 'the header does not end above the script');
+    assert(script.top < controls.top, 'the script does not start above the controls');
+    assert(Math.min(height, width) > 0, 'the page size is not positive');
 
     return {
         bar_bottom: bar.bottom,

@@ -34,11 +34,11 @@ export interface Fall {
 }
 
 export function paint_drink(ink: Ink, { level, middle, slosh }: Drink, time: number): void {
-    assert(ink !== null, 'there is nothing to drink');
-    assert(level >= EMPTY, 'a glass holds nothing or more');
-    assert(is_vector(middle), 'a glass stands somewhere');
-    assert(Number.isFinite(slosh), 'the drink sloshes by an angle');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(level >= EMPTY, 'the level is below the level of an empty glass');
+    assert(is_vector(middle), 'the glass position is not a valid vector');
+    assert(Number.isFinite(slosh), 'the slosh angle is not finite');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     if (level < EMPTY + 0.05) return;
 
@@ -68,11 +68,11 @@ export function paint_drink(ink: Ink, { level, middle, slosh }: Drink, time: num
 }
 
 export function paint_stream(ink: Ink, { from, level, mouth, to }: Fall, time: number): void {
-    assert(ink !== null, 'there is nothing to pour');
-    assert(from <= to, 'the stream falls down');
-    assert(level >= EMPTY, 'a glass holds nothing or more');
-    assert(is_vector(mouth), 'the stream leaves the bottle somewhere');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(from <= to, 'the start of the stream is after its end');
+    assert(level >= EMPTY, 'the level is below the level of an empty glass');
+    assert(is_vector(mouth), 'the position of the bottle mouth is not a valid vector');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     for (const [strand, { tone, width }] of STRANDS.entries()) {
         ink.lay({
@@ -99,9 +99,9 @@ export function paint_stream(ink: Ink, { from, level, mouth, to }: Fall, time: n
 }
 
 function paint_splash(ink: Ink, level: number, time: number): void {
-    assert(ink !== null, 'there is nothing to splash');
-    assert(level >= EMPTY, 'a glass holds nothing or more');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(level >= EMPTY, 'the level is below the level of an empty glass');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     for (let index = 0; index < DROPS; index += 1) {
         const turns = time * 2.1 + index * 0.381;
@@ -127,11 +127,11 @@ function paint_splash(ink: Ink, level: number, time: number): void {
 }
 
 function paint_surface(ink: Ink, { level, middle, slosh }: Drink, time: number): void {
-    assert(ink !== null, 'there is nothing to drink');
-    assert(level >= EMPTY, 'a glass holds nothing or more');
-    assert(is_vector(middle), 'a glass stands somewhere');
-    assert(Number.isFinite(slosh), 'the drink sloshes by an angle');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(level >= EMPTY, 'the level is below the level of an empty glass');
+    assert(is_vector(middle), 'the glass position is not a valid vector');
+    assert(Number.isFinite(slosh), 'the slosh angle is not finite');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const reach = 2.68 + level * 0.055;
 

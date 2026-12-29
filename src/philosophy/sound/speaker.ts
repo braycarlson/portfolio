@@ -26,8 +26,8 @@ export class Speaker {
     private worker: Worker | null = null;
 
     constructor(wanted: boolean, devices = DEVICES) {
-        assert(typeof wanted === 'boolean', 'sound is wanted or it is not');
-        assert(typeof devices.create_context === 'function', 'sound needs a way out');
+        assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
+        assert(typeof devices.create_context === 'function', 'create_context is not a function');
 
         this.devices = devices;
         this.library = new Library(devices);
@@ -77,14 +77,14 @@ export class Speaker {
     }
 
     private sleep(context: AudioContext): void {
-        assert(context.state !== 'closed', 'nothing can be heard any more');
+        assert(context.state !== 'closed', 'the audio context is closed');
 
         clearTimeout(this.asleep);
         this.asleep = setTimeout(() => void context.suspend(), SLEEP_MILLISECONDS);
     }
 
     private wake(context: AudioContext): void {
-        assert(context.state !== 'closed', 'nothing can be heard any more');
+        assert(context.state !== 'closed', 'the audio context is closed');
 
         clearTimeout(this.asleep);
 
@@ -100,7 +100,7 @@ export class Speaker {
     }
 
     public freeze(frozen: boolean): void {
-        assert(typeof frozen === 'boolean', 'the picture stands still or it moves');
+        assert(typeof frozen === 'boolean', 'the frozen flag is not a boolean');
 
         if (frozen === this.frozen) return;
 
@@ -109,7 +109,7 @@ export class Speaker {
     }
 
     public hear(heard: Heard): void {
-        assert(heard.pace > 0, 'time never stops');
+        assert(heard.pace > 0, 'the pace is not positive');
 
         if (!this.wanted) return;
         if (!heard.cuts) this.load();
@@ -119,7 +119,7 @@ export class Speaker {
     }
 
     public hide(hidden: boolean): void {
-        assert(typeof hidden === 'boolean', 'the page is hidden or it is seen');
+        assert(typeof hidden === 'boolean', 'the hidden flag is not a boolean');
 
         if (hidden === this.hidden) return;
 
@@ -128,7 +128,7 @@ export class Speaker {
     }
 
     public hush(quiet: boolean): void {
-        assert(typeof quiet === 'boolean', 'the picture is quiet or it is not');
+        assert(typeof quiet === 'boolean', 'the quiet flag is not a boolean');
 
         this.quiet = quiet;
         this.soundtrack?.hush(quiet, this.time, HUSH_SECONDS);
@@ -158,14 +158,14 @@ export class Speaker {
     }
 
     public turn(music: Music): void {
-        assert(music.tune >= 0, 'the tunes are counted from zero');
+        assert(music.tune >= 0, 'the tune index is negative');
 
         this.music = music;
         this.soundtrack?.turn(music, this.time);
     }
 
     public want(wanted: boolean): void {
-        assert(typeof wanted === 'boolean', 'sound is wanted or it is not');
+        assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
 
         if (wanted === this.wanted) return;
 

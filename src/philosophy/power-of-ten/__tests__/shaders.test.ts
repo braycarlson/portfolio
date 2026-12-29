@@ -24,7 +24,7 @@ function count_outputs({ fragment }: ProgramSource): number {
     const lines = fragment.split('\n');
     const plain = lines.filter((line) => line.startsWith('out '));
     const placed = lines.filter((line) => line.startsWith('layout('));
-    assert(plain.length + placed.length > 0, 'the program draws nothing');
+    assert(plain.length + placed.length > 0, 'the fragment shader has no outputs');
 
     return plain.length + placed.length;
 }
@@ -42,7 +42,7 @@ function find_undeclared(source: string): readonly string[] {
         DECLARING.some((start) => line.startsWith(start))
     ));
 
-    assert(heads.length > 0, 'the shader declares nothing');
+    assert(heads.length > 0, 'the shader has no declarations');
 
     const declared = new Set(list_words(heads.join('\n')));
 
@@ -50,7 +50,7 @@ function find_undeclared(source: string): readonly string[] {
 }
 
 function find_unfed({ fragment, vertex }: ProgramSource): readonly string[] {
-    assert(fragment !== vertex, 'one shader can not do the work of both');
+    assert(fragment !== vertex, 'the fragment shader and the vertex shader are the same');
 
     const given = new Set(vertex.split('\n'));
 
@@ -63,8 +63,8 @@ function find_unfed({ fragment, vertex }: ProgramSource): readonly string[] {
 }
 
 function is_ignored(source: string, name: string): boolean {
-    assert(name.length > 0, 'a function has a name');
-    assert(source.includes(`${name}(`), 'the shader has no such function');
+    assert(name.length > 0, 'the function name is empty');
+    assert(source.includes(`${name}(`), 'the shader does not contain the function');
 
     return source.split(`${name}(`).slice(0, -1).some((before) => {
         const text = before.trimEnd();
@@ -74,7 +74,7 @@ function is_ignored(source: string, name: string): boolean {
 }
 
 function list_answering(source: string): readonly string[] {
-    assert(source.length > 0, 'the shader is empty');
+    assert(source.length > 0, 'the shader source is empty');
 
     const heads = source.split('\n').map((line) => line.split('(')).filter((parts) => (
         parts.length > 1
@@ -90,8 +90,8 @@ function list_answering(source: string): readonly string[] {
 }
 
 function list_kit_programs(kit: Kit, index: number, multipass: boolean): readonly Named[] {
-    assert(KITS.includes(kit), 'no page uses this kit');
-    assert(index >= 0, 'the kits are counted from zero');
+    assert(KITS.includes(kit), 'no page uses the kit');
+    assert(index >= 0, 'the kit index is negative');
 
     const sparks = kit.sparks ? create_sparks_source(kit.sparks, kit.constants ?? {}) : null;
     const programs = Object.entries({ ...create_kit_sources(kit, multipass), sparks });
@@ -103,19 +103,19 @@ function list_kit_programs(kit: Kit, index: number, multipass: boolean): readonl
 
 function list_programs(multipass: boolean): readonly Named[] {
     const kits = KITS.flatMap((kit, index) => list_kit_programs(kit, index, multipass));
-    assert(kits.length > KITS.length, 'every kit has a scene and some fog');
+    assert(kits.length > KITS.length, 'there are not more programs than kits');
 
     const shared = Object.entries(create_shared_sources(multipass)).flatMap(([name, source]) => (
         source ? [[name, source] as const] : []
     ));
 
-    assert(shared.length > 0, 'the kits share nothing');
+    assert(shared.length > 0, 'the list of shared programs is empty');
 
     return [...shared, ...kits];
 }
 
 function list_words(source: string): readonly string[] {
-    assert(source.length > 0, 'the shader is empty');
+    assert(source.length > 0, 'the shader source is empty');
 
     const words = new Set<string>();
     let word = '';
@@ -129,7 +129,7 @@ function list_words(source: string): readonly string[] {
         }
     }
 
-    assert(word === '', 'the last word is left out');
+    assert(word === '', 'the last word is missing from the list');
 
     return [...words].filter((name) => PREFIXES.some((prefix) => name.startsWith(prefix)));
 }
@@ -140,7 +140,7 @@ describe.each<[string, boolean, readonly string[]]>([
 ])('the programs for %s', (_, multipass, rays) => {
     const programs = list_programs(multipass);
 
-    test('use whatever a function returns, because ignoring it crashed the compiler', () => {
+    test('do not ignore the return value of a function', () => {
         const ignored = programs.flatMap(([name, { fragment, vertex }]) => (
             [fragment, vertex].flatMap(find_ignored).map((found) => `${found} in ${name}`)
         ));
@@ -152,13 +152,13 @@ describe.each<[string, boolean, readonly string[]]>([
         expect(ignored).toEqual([]);
     });
 
-    test('have one output, because a second one is compiled again in the first frame', () => {
+    test('have 1 output except for the program sort', () => {
         const several = programs.filter(([, source]) => count_outputs(source) > 1);
 
         expect(several.map(([name]) => name)).toEqual(['sort']);
     });
 
-    test('declare whatever they use', () => {
+    test('declare all constants, uniforms and varyings that they use', () => {
         const undeclared = programs.flatMap(([name, { fragment, vertex }]) => (
             [fragment, vertex].flatMap(find_undeclared).map((found) => `${found} in ${name}`)
         ));
@@ -169,7 +169,7 @@ describe.each<[string, boolean, readonly string[]]>([
         expect(undeclared).toEqual([]);
     });
 
-    test('take in what their vertex shader gives out', () => {
+    test('the vertex shader has an output for each fragment shader input', () => {
         const unfed = programs.flatMap(([name, source]) => (
             find_unfed(source).map((found) => `${found} in ${name}`)
         ));
@@ -177,7 +177,7 @@ describe.each<[string, boolean, readonly string[]]>([
         expect(unfed).toEqual([]);
     });
 
-    test('know their version, and whether they follow the first rays or the second ones', () => {
+    test('define the correct values of multipass and ray_second', () => {
         const tracing = programs.filter(([, { fragment }]) => fragment.includes('void trace('));
 
         const wrong = tracing.filter(([name, { fragment }]) => {
@@ -191,7 +191,7 @@ describe.each<[string, boolean, readonly string[]]>([
         expect(wrong.map(([name]) => name)).toEqual([]);
     });
 
-    test('take several samples of a pixel only where no filter smooths the edges', () => {
+    test('use either several samples per pixel or the fxaa program', () => {
         const several = programs.filter(([, { fragment }]) => fragment.includes(' u_samples;'));
 
         expect(several.length > 0).toBe(!multipass);

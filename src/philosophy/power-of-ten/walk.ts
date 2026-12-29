@@ -15,7 +15,7 @@ export interface WalkState {
 }
 
 function find_next(place: Place): Place | null {
-    assert(place.step >= 0, 'the steps are counted from zero');
+    assert(place.step >= 0, 'the step index is negative');
 
     const next = move_place(place, 1);
 
@@ -23,7 +23,7 @@ function find_next(place: Place): Place | null {
 }
 
 export function end_step(state: WalkState): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
+    assert(state.run >= 0, 'the run index is negative');
 
     const next = state.auto ? find_next(state.place) : null;
 
@@ -31,9 +31,9 @@ export function end_step(state: WalkState): WalkState {
 }
 
 export function move_step(state: WalkState, stride: number, auto: boolean): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
-    assert(Math.abs(stride) === 1, 'a move is one step forward or back');
-    assert(typeof auto === 'boolean', 'the next step follows by itself or not');
+    assert(state.run >= 0, 'the run index is negative');
+    assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
+    assert(typeof auto === 'boolean', 'the auto flag is not a boolean');
 
     const wanted = move_place(state.place, stride);
 
@@ -41,15 +41,15 @@ export function move_step(state: WalkState, stride: number, auto: boolean): Walk
 }
 
 export function pick_step(state: WalkState, step: number): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(state.run >= 0, 'the run index is negative');
+    assert(step >= 0, 'the step index is negative');
 
     return visit_place(state, { page: state.place.page, step }, state.auto);
 }
 
 export function seek_step(state: WalkState, step: number): WalkState {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(step < at(PAGES, state.place.page).steps.length, 'the page has no such step');
+    assert(step >= 0, 'the step index is negative');
+    assert(step < at(PAGES, state.place.page).steps.length, 'the step index is out of range');
 
     const { calm, mode, place } = state;
 
@@ -61,20 +61,20 @@ export function seek_step(state: WalkState, step: number): WalkState {
 }
 
 function start_mode(calm: boolean): Mode {
-    assert(typeof calm === 'boolean', 'the scenes move or they do not');
+    assert(typeof calm === 'boolean', 'the calm flag is not a boolean');
 
     return calm ? 'ended' : 'playing';
 }
 
 export function start_walk(place: Place, calm: boolean): WalkState {
-    assert(place.step >= 0, 'the steps are counted from zero');
-    assert(typeof calm === 'boolean', 'the scenes move or they do not');
+    assert(place.step >= 0, 'the step index is negative');
+    assert(typeof calm === 'boolean', 'the calm flag is not a boolean');
 
     return { auto: true, calm, grabbed: false, mode: start_mode(calm), place, run: 0 };
 }
 
 export function toggle_play(state: WalkState): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
+    assert(state.run >= 0, 'the run index is negative');
 
     const { calm, mode, place } = state;
 
@@ -86,9 +86,9 @@ export function toggle_play(state: WalkState): WalkState {
 }
 
 export function visit_place(state: WalkState, place: Place, auto: boolean): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
-    assert(place.step < at(PAGES, place.page).steps.length, 'the page has no such step');
-    assert(typeof auto === 'boolean', 'the next step follows by itself or not');
+    assert(state.run >= 0, 'the run index is negative');
+    assert(place.step < at(PAGES, place.page).steps.length, 'the step index is out of range');
+    assert(typeof auto === 'boolean', 'the auto flag is not a boolean');
 
     return { ...state, auto, mode: start_mode(state.calm), place, run: state.run + 1 };
 }

@@ -72,7 +72,7 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     gap: 20px;
-    padding: 2rem;
+    padding: clamp(16px, 2.5vmin, 32px);
     background: rgba(8, 8, 11, 0.7);
     cursor: pointer;
     overflow-y: auto;

@@ -45,9 +45,9 @@ export const PROGRAM: Program = Object.freeze({
 });
 
 function pour(name: string, step: number, from: number): Cue {
-    assert(name.length > 0, 'a pour has a name');
-    assert(step < POURS.length, 'the scene has no such step');
-    assert(from >= 0, 'a pour belongs to its own round');
+    assert(name.length > 0, 'the effect name is empty');
+    assert(step < POURS.length, 'the step index is out of range');
+    assert(from >= 0, 'the start time is negative');
 
     return effect(name, { clock: 'since', every: at(POURS, step).end, from });
 }

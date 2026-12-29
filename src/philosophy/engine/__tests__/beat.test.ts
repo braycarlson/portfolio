@@ -15,21 +15,21 @@ function create_world(): World {
     const world = new World();
     world.stones.arrange(create_row(0, 0, STONES));
     world.stones.finish();
-    assert(world.stones.total === STONES, 'a stone is missing');
+    assert(world.stones.total === STONES, 'the number of stones is incorrect');
 
     return world;
 }
 
 function find_stray(seconds: number, beat: number): number {
-    assert(seconds >= 0, 'time starts at zero');
-    assert(beat > 0, 'a beat takes time');
+    assert(seconds >= 0, 'the number of seconds is negative');
+    assert(beat > 0, 'the beat length is not positive');
 
     return seconds - Math.round(seconds / beat) * beat;
 }
 
 function listen(world: World, seconds: number): readonly number[] {
-    assert(seconds > 0, 'nothing is heard in no time');
-    assert(world.movers.length > 0, 'nobody is there to land');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(world.movers.length > 0, 'the world has no movers');
 
     const landings: number[] = [];
 
@@ -44,7 +44,7 @@ function listen(world: World, seconds: number): readonly number[] {
 }
 
 function send_all(sends: 'send' | 'send_in_time'): readonly number[] {
-    assert(sends.length > 0, 'a ball is sent one way or the other');
+    assert(sends.length > 0, 'the method name is empty');
 
     const world = create_world();
 
@@ -57,7 +57,7 @@ function send_all(sends: 'send' | 'send_in_time'): readonly number[] {
     });
 }
 
-describe('a ball that hops in time', () => {
+describe('the timing of World.hops', () => {
     const world = create_world();
     const ball = world.spare();
     const plan = { seconds: BEAT_SECONDS };
@@ -66,19 +66,19 @@ describe('a ball that hops in time', () => {
     const landings = listen(world, STONES * BEAT_SECONDS + 0.5);
     const strays = landings.map((landing, index) => landing - (index + 1) * BEAT_SECONDS);
 
-    test('comes down on every beat and never drifts away from it', () => {
+    test('hops of one beat land within 20 ms of each beat and exactly on the last one', () => {
         expect(landings).toHaveLength(STONES - 1);
         expect(Math.max(...strays.map(Math.abs))).toBeLessThan(STRAY_MAX);
         expect(at(strays, STONES - 2)).toBeCloseTo(0, 6);
     });
 
-    test('is a little early or late, the way a player is', () => {
+    test('the landings deviate from the beat in both directions by different amounts', () => {
         expect(Math.max(...strays)).toBeGreaterThan(0.002);
         expect(Math.min(...strays)).toBeLessThan(-0.002);
         expect(new Set(strays.map((stray) => stray.toFixed(4))).size).toBeGreaterThan(STONES / 2);
     });
 
-    test('hops at the pace of a ball that nobody hurries', () => {
+    test('hops without a given duration last one beat on average', () => {
         const free = create_world();
         const other = free.spare();
         other.rest_on(free.stones.ground(0), BALL_SIZE);
@@ -90,8 +90,8 @@ describe('a ball that hops in time', () => {
     });
 });
 
-describe('balls that are sent in time', () => {
-    test('share one beat, whenever each of them is asked to go', () => {
+describe('World.send_in_time', () => {
+    test('balls sent with different delays all land on multiples of half a beat', () => {
         const world = create_world();
 
         for (const delay of DELAYS) {
@@ -107,7 +107,7 @@ describe('balls that are sent in time', () => {
         expect(Math.max(...strays.map(Math.abs))).toBeLessThan(STRAY_MAX);
     });
 
-    test('never go early, and wait for less than half a beat', () => {
+    test('delays a ball by less than half a beat and does not start it early', () => {
         const asked = send_all('send');
         const waits = send_all('send_in_time').map((seconds, index) => seconds - at(asked, index));
 

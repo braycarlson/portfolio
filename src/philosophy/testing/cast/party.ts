@@ -18,7 +18,7 @@ export interface Places {
 }
 
 export function act(role: Role): Part {
-    assert(role.sheet !== 'angela', 'she carries the light');
+    assert(role.sheet !== 'angela', 'the sheet of the role is angela, not ellie or mamas');
 
     const { contacts, shades, sprite } = play(role);
 
@@ -26,13 +26,13 @@ export function act(role: Role): Part {
 }
 
 export function carry(role: Omit<Role, 'glow' | 'sheet'>, time: number): Part {
-    assert(role.clock >= 0, 'the film has not begun');
-    assert(time >= 0, 'time ran backwards');
+    assert(role.clock >= 0, 'the film time is negative');
+    assert(time >= 0, 'the time is negative');
 
     const flame = 0.94 + 0.04 * Math.sin(time * 9.1) + 0.02 * Math.sin(time * 23.7);
     const played = play({ ...role, glow: flame, sheet: 'angela' });
     const { contacts, face, lamp, shades, sprite } = played;
-    assert(lamp !== null, 'her lantern is missing');
+    assert(lamp !== null, 'the position of the lamp is null');
 
     const [x, y, z] = lamp;
 
@@ -46,15 +46,15 @@ export function carry(role: Omit<Role, 'glow' | 'sheet'>, time: number): Part {
 }
 
 export function choose_place({ aspect }: Now, wide: Vector, narrow: Vector): Vector {
-    assert(aspect > 0, 'the picture has no width');
-    assert(is_vector(wide, narrow), 'one of the places is nowhere');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(is_vector(wide, narrow), 'the wide or narrow position is not a valid vector');
 
     return aspect > 1 ? wide : narrow;
 }
 
 export function give_room({ angela, ellie, mamas }: Places): Post[] {
-    assert(is_vector(angela, ellie, mamas), 'one of the three is nowhere');
-    assert(LEGS.wide < BODY.wide, 'a cat is longer than she is wide');
+    assert(is_vector(angela, ellie, mamas), 'the position of an actor is not a valid vector');
+    assert(LEGS.wide < BODY.wide, 'the legs of Angela are not narrower than the body of a cat');
 
     return [
         { ...LEGS, place: [angela[0], angela[2]] },

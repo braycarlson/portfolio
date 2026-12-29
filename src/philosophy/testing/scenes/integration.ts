@@ -117,7 +117,7 @@ export const SCENE = direct({
 });
 
 function cross(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const low = mix(GAP, 0, smooth(0.3, REPAIRS, clock));
@@ -142,14 +142,14 @@ function cross(now: Now): Part[] {
 }
 
 function find_share(since: number): number {
-    assert(Number.isFinite(since), 'the half never moves');
+    assert(Number.isFinite(since), 'the time since the start of the movement is not finite');
 
     return 1 - smooth(0, DOWN, since) + smooth(DOWN + REST, DOWN * 2 + REST, since);
 }
 
 function light_row(lights: readonly Light[], time: number): Part[] {
-    assert(lights.length === LANTERNS.length, 'every lantern is on or off');
-    assert(time >= 0, 'time ran backwards');
+    assert(lights.length === LANTERNS.length, 'the numbers of lights and lanterns differ');
+    assert(time >= 0, 'the time is negative');
 
     return lights.map((light, index) => (
         hang_on(ROPE, { ...light, kind: at(KINDS, index), x: at(LANTERNS, index) }, time)
@@ -157,7 +157,7 @@ function light_row(lights: readonly Light[], time: number): Part[] {
 }
 
 function miss(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const share = 1 - smooth(0.3, DOWN + 0.3, clock);
@@ -175,7 +175,7 @@ function miss(now: Now): Part[] {
 }
 
 function try_halves(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const [left, right] = [clock - 0.6, clock - 0.6 - TURN];
@@ -194,7 +194,7 @@ function try_halves(now: Now): Part[] {
 }
 
 function wait(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const acts = now.step === 0 ? perform(WAKER, clock) : { clock: time, ...MOVES.sit };

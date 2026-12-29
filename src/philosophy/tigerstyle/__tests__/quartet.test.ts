@@ -46,13 +46,13 @@ const words = await library.load(words_layout, words_address);
 afterAll(() => { mock.restore(); });
 
 function list_gaps(rooms: readonly Room[]): readonly number[] {
-    assert(rooms.length > 1, 'a gap lies between two things');
+    assert(rooms.length > 1, 'there are fewer than 2 ranges');
 
     return rooms.slice(1).map(({ low }, index) => low - at(rooms, index).high);
 }
 
 function list_ink(group: string): readonly Vector[] {
-    assert(group.length > 0, 'a word has a name');
+    assert(group.length > 0, 'the group name is empty');
 
     const places = words.read_strokes(group).flatMap(({ lines }) => (
         Array.from({ length: lines.length / FIELDS }, (_, index): Vector => [
@@ -61,13 +61,13 @@ function list_ink(group: string): readonly Vector[] {
             lines[index * FIELDS + 2] ?? 0,
         ])
     ));
-    assert(places.length > 0, 'a word is written');
+    assert(places.length > 0, 'the strokes of the group have no points');
 
     return places;
 }
 
 function read_ink(group: string): Room {
-    assert(group.length > 0, 'a word has a name');
+    assert(group.length > 0, 'the group name is empty');
 
     const across = list_ink(group).map(([x]) => x);
 
@@ -75,21 +75,21 @@ function read_ink(group: string): Room {
 }
 
 function read_middle({ high, low }: Room): number {
-    assert(high > low, 'a thing has a width');
+    assert(high > low, 'the width of the range is not positive');
 
     return (low + high) / 2;
 }
 
 function read_seen(places: readonly Vector[], { shot }: Picture): Room {
-    assert(places.length > 0, 'nothing is seen');
-    assert(shot.angle > 0, 'nobody is looking');
+    assert(places.length > 0, 'the list of positions is empty');
+    assert(shot.angle > 0, 'the view angle is not positive');
 
     const { matrix } = create_view(shot, WIDE / TALL);
     const [across, away] = [0, 3].map((row) => [0, 4, 8, 12].map((column) => (
         at(matrix, row + column)
     )));
-    assert(across !== undefined, 'a view has a first row');
-    assert(away !== undefined, 'a view has a last row');
+    assert(across !== undefined, 'the first row of the view matrix is missing');
+    assert(away !== undefined, 'the last row of the view matrix is missing');
 
     let [low, high] = [WIDE, 0];
 
@@ -102,32 +102,32 @@ function read_seen(places: readonly Vector[], { shot }: Picture): Room {
 }
 
 function project(row: readonly number[], [x, y, z]: Vector): number {
-    assert(row.length === 4, 'a view has four columns');
-    assert(is_vector([x, y, z]), 'a place is somewhere');
+    assert(row.length === 4, 'the row of the matrix does not have 4 values');
+    assert(is_vector([x, y, z]), 'the position is not a valid vector');
 
     const value = at(row, 0) * x + at(row, 1) * y + at(row, 2) * z + at(row, 3);
-    assert(Number.isFinite(value), 'a place is seen somewhere');
+    assert(Number.isFinite(value), 'the projected value is not finite');
 
     return value;
 }
 
-describe('the four words over the band', () => {
-    test.each(['word', 'wait'])('every %s has as much room as the next', (kind) => {
+describe('the words above the band', () => {
+    test.each(['word', 'wait'])('the gaps between the %s groups are nearly equal', (kind) => {
         const gaps = list_gaps([0, 1, 2, 3].map((index) => read_ink(`${kind}_${index}`)));
 
         expect(Math.min(...gaps)).toBeGreaterThan(3);
         expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.3);
     });
 
-    test('fill the stage evenly to the left and to the right', () => {
+    test('are centered on the stage', () => {
         const [first, last] = [read_ink('word_0'), read_ink('word_3')];
 
         expect(Math.abs(first.low + last.high)).toBeLessThan(1.5);
     });
 });
 
-describe('the four players under the words', () => {
-    test('stand apart by nearly the same room, each under its own word', async () => {
+describe('the players below the words', () => {
+    test('have nearly equal gaps and are centered below their words', async () => {
         const scene = await load_scene('primary-colors', library);
         const seen: { readonly players: readonly Room[]; readonly written: readonly Room[] }[] = [];
         const started = play_run(scene, { frame: 0.1, seconds: 9, started: 0, step: 0 }, skip);

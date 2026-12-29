@@ -51,7 +51,7 @@
             <div class="modal-footer-meta">
                 <div class="modal-footer-cell">
                     <span class="modal-footer-label">License</span>
-                    <span class="modal-footer-value">{{ repo.license?.spdx_id || '—' }}</span>
+                    <span class="modal-footer-value">{{ repo.license?.spdx_id || 'None' }}</span>
                 </div>
                 <div class="modal-footer-cell modal-footer-cell-border">
                     <span class="modal-footer-label">Created</span>
@@ -146,9 +146,14 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 </script>
 
 <style scoped>
+.modal-card,
 .modal-nav {
-    width: 48px;
-    height: 48px;
+    --scale: clamp(50px, min(100vw / 7.8, (100vh - 240px) / 6.6), 120px);
+}
+
+.modal-nav {
+    width: max(40px, 0.48 * var(--scale));
+    height: max(40px, 0.48 * var(--scale));
     border-radius: 50%;
     border: 1px solid rgba(245, 245, 247, 0.12);
     background: #0d0d12;
@@ -158,7 +163,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 16px;
+    font-size: max(14px, 0.16 * var(--scale));
     transition: all 0.2s ease;
 }
 
@@ -174,26 +179,34 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
 .modal-card {
     position: relative;
-    width: min(580px, 100%);
-    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, max(540px, 5.8 * var(--scale)));
+    max-height: 100%;
+    margin: auto 0;
+    border-radius: max(20px, 0.24 * var(--scale));
     background: #0d0d12;
     border: 1px solid rgba(245, 245, 247, 0.12);
-    padding: 44px;
+    padding: calc(0.44 * var(--scale));
     cursor: default;
     touch-action: none;
 }
 
+.modal-card > * {
+    flex-shrink: 0;
+}
+
 .modal-close {
     position: absolute;
-    top: 20px;
-    right: 20px;
-    width: 36px;
-    height: 36px;
+    top: calc(0.2 * var(--scale));
+    right: calc(0.2 * var(--scale));
+    width: max(32px, 0.36 * var(--scale));
+    height: max(32px, 0.36 * var(--scale));
     border-radius: 10px;
     border: none;
     background: transparent;
     color: rgba(245, 245, 247, 0.28);
-    font-size: 22px;
+    font-size: max(20px, 0.22 * var(--scale));
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -206,31 +219,32 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 }
 
 .modal-header {
-    margin-bottom: 28px;
+    margin-bottom: calc(0.28 * var(--scale));
 }
 
 .modal-tags {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: calc(0.16 * var(--scale));
 }
 
 .modal-lang {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: max(13px, 0.13 * var(--scale));
     font-weight: 600;
 }
 
 .modal-archived {
     display: flex;
     align-items: center;
+    margin: -2px 0;
     padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid rgba(245, 245, 247, 0.12);
-    font-size: 11px;
+    font-size: max(11px, 0.11 * var(--scale));
     font-weight: 500;
     letter-spacing: 0.02em;
     color: var(--text-tertiary);
@@ -243,15 +257,15 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 }
 
 .modal-name {
-    font-size: 34px;
+    font-size: max(24px, 0.34 * var(--scale));
     font-weight: 600;
     letter-spacing: -0.03em;
     color: #f5f5f7;
-    margin: 0 0 12px;
+    margin: 0 0 calc(0.12 * var(--scale));
 }
 
 .modal-desc {
-    font-size: 16px;
+    font-size: max(14px, 0.16 * var(--scale));
     font-weight: 400;
     line-height: 1.7;
     color: var(--text-secondary);
@@ -266,8 +280,8 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 .modal-stats-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 28px;
+    gap: max(6px, 0.08 * var(--scale));
+    margin-bottom: calc(0.28 * var(--scale));
 }
 
 .modal-stat-block {
@@ -276,44 +290,47 @@ useEventListener('keydown', (event: KeyboardEvent) => {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 18px 0;
-    height: 64px;
-    border-radius: 14px;
+    height: max(54px, 0.64 * var(--scale));
+    border-radius: max(10px, 0.14 * var(--scale));
     background: rgba(255, 255, 255, 0.02);
     border: 1px solid rgba(245, 245, 247, 0.06);
 }
 
 .modal-stat-num {
     font-family: "Inter", sans-serif;
-    font-size: 20px;
+    font-size: max(min(3.2vw, 16px), 0.2 * var(--scale));
     font-weight: 600;
     line-height: 1.2;
     color: #f5f5f7;
 }
 
 .modal-stat-label {
-    font-size: 11px;
+    font-size: max(11px, 0.11 * var(--scale));
     font-weight: 500;
     line-height: 1.2;
     color: var(--text-tertiary);
 }
 
 .modal-story {
-    padding: 24px 28px;
-    border-radius: 16px;
-    margin-bottom: 28px;
+    display: flex;
+    flex-shrink: 1;
+    min-height: 0;
+    height: calc(12em + 0.48 * var(--scale) + 2px);
+    padding: calc(0.24 * var(--scale)) calc(0.28 * var(--scale));
+    font-size: max(clamp(13px, 3.6vw, 14px), 0.15 * var(--scale));
+    border-radius: max(12px, 0.16 * var(--scale));
+    margin-bottom: calc(0.28 * var(--scale));
     background: rgba(255, 255, 255, 0.015);
     border: 1px solid rgba(245, 245, 247, 0.06);
 }
 
 .modal-story-text {
-    font-size: 15px;
+    flex: 1;
     font-weight: 400;
     line-height: 1.8;
     color: var(--text-secondary);
     margin: 0;
-    padding-right: 12px;
-    height: 12em;
+    padding-right: calc(0.12 * var(--scale));
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.06) transparent;
@@ -324,16 +341,15 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 .modal-footer-meta {
     display: flex;
     gap: 0;
-    margin-bottom: 28px;
-    border-radius: 14px;
+    margin-bottom: calc(0.28 * var(--scale));
+    border-radius: max(12px, 0.14 * var(--scale));
     overflow: hidden;
     border: 1px solid rgba(245, 245, 247, 0.06);
 }
 
 .modal-footer-cell {
     flex: 1;
-    padding: 14px 0;
-    height: 48px;
+    height: max(46px, 0.48 * var(--scale));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -347,14 +363,14 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 }
 
 .modal-footer-label {
-    font-size: 11px;
+    font-size: max(11px, 0.11 * var(--scale));
     font-weight: 500;
     line-height: 1.2;
     color: var(--text-tertiary);
 }
 
 .modal-footer-value {
-    font-size: 14px;
+    font-size: max(12px, 0.14 * var(--scale));
     font-weight: 600;
     line-height: 1.2;
     color: var(--text-secondary);
@@ -366,19 +382,19 @@ useEventListener('keydown', (event: KeyboardEvent) => {
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 15px 0;
-    border-radius: 14px;
+    padding: max(12px, 0.15 * var(--scale)) 0;
+    border-radius: max(12px, 0.14 * var(--scale));
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(245, 245, 247, 0.12);
     color: #f5f5f7;
-    font-size: 15px;
+    font-size: max(14px, 0.15 * var(--scale));
     font-weight: 600;
     text-decoration: none;
     transition: background 0.25s ease, border-color 0.25s ease;
 }
 
 .modal-github-btn .icon {
-    font-size: 15px;
+    font-size: 1em;
 }
 
 .modal-github-btn:hover {
@@ -386,68 +402,24 @@ useEventListener('keydown', (event: KeyboardEvent) => {
     border-color: rgba(245, 245, 247, 0.2);
 }
 
+@media (max-width: 700px) {
+    .modal-story {
+        height: calc(14.4em + 0.48 * var(--scale) + 2px);
+    }
+}
+
 @media (max-width: 600px) {
-    .modal-card {
-        padding: 1.5rem;
-        border-radius: 20px;
-    }
-
-    .modal-header {
-        margin-bottom: 16px;
-    }
-
-    .modal-name {
-        font-size: 24px;
-        margin-bottom: 6px;
-    }
-
     .modal-desc {
-        font-size: 14px;
         height: auto;
-        -webkit-line-clamp: 2;
-    }
-
-    .modal-stats-row {
-        gap: 6px;
-        margin-bottom: 14px;
-    }
-
-    .modal-stat-block {
-        padding: 12px 0;
-        border-radius: 10px;
-    }
-
-    .modal-stat-num {
-        font-size: 11px;
+        -webkit-line-clamp: 4;
     }
 
     .modal-story {
-        padding: 16px 18px;
-        margin-bottom: 14px;
-        border-radius: 12px;
+        height: auto;
     }
 
     .modal-story-text {
-        font-size: 13px;
         line-height: 1.6;
-        height: 8em;
-    }
-
-    .modal-footer-meta {
-        margin-bottom: 14px;
-    }
-
-    .modal-footer-cell {
-        padding: 10px 0;
-    }
-
-    .modal-footer-value {
-        font-size: 12px;
-    }
-
-    .modal-github-btn {
-        padding: 12px 0;
-        font-size: 14px;
     }
 
     .modal-close {
@@ -461,6 +433,17 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
     .modal-nav {
         display: none;
+    }
+}
+
+@media (max-height: 590px), (max-width: 700px) and (max-height: 690px) {
+    .modal-card {
+        max-height: none;
+        touch-action: pan-y;
+    }
+
+    .modal-story-text {
+        overflow-y: visible;
     }
 }
 </style>

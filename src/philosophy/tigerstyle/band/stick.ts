@@ -37,11 +37,11 @@ export interface Turned {
 }
 
 export function hold_stick(reached: Reached, turned: Turned, pinch: Pinch): Stick {
-    assert(reached.size > 0, 'a hand has a size');
-    assert(Number.isFinite(turned.bent), 'a wrist is bent by an angle');
-    assert(Number.isFinite(turned.roll), 'a palm is turned inward by an angle');
-    assert(Number.isFinite(turned.tipped), 'a stick is tipped up by an angle');
-    assert(pinch.tilt < 0, 'a stick points toward the thumb');
+    assert(reached.size > 0, 'the size of the hand is not positive');
+    assert(Number.isFinite(turned.bent), 'the bend angle of the wrist is not finite');
+    assert(Number.isFinite(turned.roll), 'the roll angle of the palm is not finite');
+    assert(Number.isFinite(turned.tipped), 'the tipping angle of the stick is not finite');
+    assert(pinch.tilt < 0, 'the tilt of the pinch is not negative');
 
     const { elbow, side, size, wrist } = reached;
     const hand = side === 'Left' ? -1 : 1;
@@ -64,9 +64,9 @@ export function hold_stick(reached: Reached, turned: Turned, pinch: Pinch): Stic
 }
 
 function lean(from: Vector, to: Vector, degrees: number): Vector {
-    assert(from.length === 3, 'a direction points somewhere');
-    assert(to.length === 3, 'a direction points somewhere');
-    assert(Number.isFinite(degrees), 'a direction turns by an angle');
+    assert(from.length === 3, 'the start direction does not have 3 components');
+    assert(to.length === 3, 'the end direction does not have 3 components');
+    assert(Number.isFinite(degrees), 'the rotation angle is not finite');
 
     const angle = degrees * TURN;
 

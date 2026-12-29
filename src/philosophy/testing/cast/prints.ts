@@ -45,10 +45,10 @@ interface Step extends Landing {
 }
 
 export function follow({ beats, places, runs, sheet, starts }: Script, clock: number): Sprite[] {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(beats.length === runs.length, 'nobody knows who runs');
-    assert(starts.length === places.length, 'somebody is nowhere for a while');
-    assert(clock >= 0, 'the scene has not begun');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(beats.length === runs.length, 'the numbers of beats and runs differ');
+    assert(starts.length === places.length, 'the numbers of start times and places differ');
+    assert(clock >= 0, 'the step time is negative');
 
     return runs.flatMap((run, index) => {
         const since = clock - at(starts, index);
@@ -71,10 +71,10 @@ export function follow({ beats, places, runs, sheet, starts }: Script, clock: nu
 }
 
 export function tread(route: readonly Pair[]): Sprite[] {
-    assert(route.length > 1, 'the route has no length');
+    assert(route.length > 1, 'the route has fewer than 2 points');
 
     const [from, to] = [at(route, 0)[0], at(route, route.length - 1)[0]];
-    assert(from < to, 'the route leads nowhere');
+    assert(from < to, 'the x range of the route is empty');
 
     const long = to - from;
     const { stride } = find_film('mamas', 'trot');
@@ -89,15 +89,15 @@ function find_steps(
     stride: number,
     { long, phase, stretch }: { long: number; phase: number; stretch: number },
 ): Step[] {
-    assert(film in LANDINGS, 'nobody knows where the paws land');
-    assert(long > 0, 'nobody goes anywhere');
-    assert(phase >= 0, 'the walk begins before its film');
-    assert(stride > 0, 'nobody moves in this film');
-    assert(stretch > 0, 'nobody gets ahead');
+    assert(film in LANDINGS, 'the film has no paw landings');
+    assert(long > 0, 'the length of the run is not positive');
+    assert(phase >= 0, 'the phase of the run is negative');
+    assert(stride > 0, 'the stride of the film is not positive');
+    assert(stretch > 0, 'the stretch factor is not positive');
 
     const landings = LANDINGS[film] ?? [];
     const count = Math.ceil((phase + long * stretch) / stride) + 1;
-    assert(count <= STEPS_MOST, 'the walk is too long');
+    assert(count <= STEPS_MOST, 'the number of strides exceeds the maximum');
 
     return Array.from({ length: count }, (_, turn) => (
         landings.map((landing): Step => (
@@ -107,9 +107,9 @@ function find_steps(
 }
 
 function press([x, z]: Pair, paw: Paw): Sprite {
-    assert(paw in SOLES, 'nobody has this paw');
-    assert(Number.isFinite(x), 'the paw lands nowhere');
-    assert(Number.isFinite(z), 'the paw lands beside the world');
+    assert(paw in SOLES, 'the name of the paw is unknown');
+    assert(Number.isFinite(x), 'the x coordinate of the paw print is not finite');
+    assert(Number.isFinite(z), 'the z coordinate of the paw print is not finite');
 
     return {
         cast: 0,

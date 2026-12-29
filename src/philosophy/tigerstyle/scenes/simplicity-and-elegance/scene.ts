@@ -176,9 +176,9 @@ export class SimplicityAndElegance implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, sheds: readonly Shed[], sparks: Ink) {
-        assert(cast.layout.bones.length > 1, 'the singer has bones');
-        assert(sheds.length === FALLS.length, 'every layer falls in its own way');
-        assert(sparks !== null, 'a snap is drawn with live ink');
+        assert(cast.layout.bones.length > 1, 'the cast has fewer than 2 bones');
+        assert(sheds.length === FALLS.length, 'the numbers of sheds and falls differ');
+        assert(sparks !== null, 'the ink of the sparks is null');
 
         this.cast = cast;
         this.sheds = sheds;
@@ -187,7 +187,7 @@ export class SimplicityAndElegance implements Scene {
     }
 
     public static async load(library: Library): Promise<SimplicityAndElegance> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(cast_layout, cast_address);
 
@@ -209,8 +209,8 @@ export class SimplicityAndElegance implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { cast } = this;
         const { since, spent, started, step } = now;
@@ -249,9 +249,9 @@ export class SimplicityAndElegance implements Scene {
     }
 
     private dress(spent: number, started: number, step: number): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         const fallen = this.sheds.some(({ loose }) => loose);
         const hung = started > 0.7 && this.closed === 1;
@@ -274,7 +274,7 @@ export class SimplicityAndElegance implements Scene {
     }
 
     private paint(started: number): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { cast, dressed, kept, plain, sheds } = this;
         const drawn = smooth(0.1, 1.8, started);
@@ -297,7 +297,7 @@ export class SimplicityAndElegance implements Scene {
     }
 
     private read_glows(late: number): readonly Glow[] {
-        assert(Number.isFinite(late), 'a snap happens at a moment');
+        assert(Number.isFinite(late), 'the delay is not finite');
 
         const { cast, dressed, out, snaps, world } = this;
         const lit = smooth(0.4, 0.7, at(dressed, LIGHTS)) * (1 - out);
@@ -319,7 +319,7 @@ export class SimplicityAndElegance implements Scene {
 
     private restore(): void {
         const { sheds } = this;
-        assert(this.kept === 0, 'the fallen paint is still on the floor');
+        assert(this.kept === 0, 'the fallen paint is still visible');
 
         if (at(sheds, CURTAIN).loose) this.closed = 0;
 
@@ -329,7 +329,7 @@ export class SimplicityAndElegance implements Scene {
     }
 
     private spark(late: number): void {
-        assert(Number.isFinite(late), 'a snap happens at a moment');
+        assert(Number.isFinite(late), 'the delay is not finite');
 
         const { cast, snaps, sparks } = this;
         sparks.clear();
@@ -360,9 +360,9 @@ export class SimplicityAndElegance implements Scene {
     }
 
     private undress({ since, spent, step }: Now): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         const { sheds } = this;
 
@@ -385,11 +385,11 @@ export class SimplicityAndElegance implements Scene {
 }
 
 function read_late(since: number): number {
-    assert(since >= 0, 'time ran backwards');
+    assert(since >= 0, 'the elapsed time is negative');
 
     const beat = Math.max(0, Math.round((since - SNAP_FIRST) / BEAT));
     const late = since - SNAP_FIRST - beat * BEAT;
-    assert(late <= BEAT, 'the next snap is already due');
+    assert(late <= BEAT, 'the delay is longer than a beat');
 
     return late;
 }

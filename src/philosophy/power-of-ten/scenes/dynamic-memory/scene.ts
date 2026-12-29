@@ -55,8 +55,8 @@ class DynamicMemoryScene extends Scene {
     ]);
 
     private arrive(wait: number, seat: number | null): Mover {
-        assert(wait >= 0, 'a wait can not be negative');
-        assert(seat === null || seat < CROWD, 'there is no such seat');
+        assert(wait >= 0, 'the wait time is negative');
+        assert(seat === null || seat < CROWD, 'the seat index is out of range');
 
         const { world } = this;
         const ball = world.spare();
@@ -81,9 +81,9 @@ class DynamicMemoryScene extends Scene {
     }
 
     private jump_aboard(ball: Mover, seat: number, rests: boolean): void {
-        assert(ball.size > 0, 'whoever comes aboard can be seen');
-        assert(seat < CROWD, 'there is no such seat');
-        assert(typeof rests === 'boolean', 'whoever comes aboard has waited or not');
+        assert(ball.size > 0, 'the size of the ball is not positive');
+        assert(seat < CROWD, 'the seat index is out of range');
+        assert(typeof rests === 'boolean', 'the rests flag is not a boolean');
 
         const { raft, world } = this;
         const to = raft.target(seat);
@@ -99,7 +99,7 @@ class DynamicMemoryScene extends Scene {
     }
 
     private make_room(next: Mover): void {
-        assert(next.size > 0, 'whoever waits can be seen');
+        assert(next.size > 0, 'the size of the ball is not positive');
 
         const { raft, world } = this;
         const ball = raft.release(0);
@@ -128,7 +128,7 @@ class DynamicMemoryScene extends Scene {
     }
 
     private pose(seated: boolean, riders: number): void {
-        assert(riders <= CROWD, 'the raft is full');
+        assert(riders <= CROWD, 'the number of riders exceeds the capacity');
 
         const { raft, world } = this;
         raft.drop();
@@ -180,7 +180,7 @@ class DynamicMemoryScene extends Scene {
     }
 
     private start(seated: boolean, aboard_max: number): Start {
-        assert(aboard_max < CROWD, 'the raft would sink at once');
+        assert(aboard_max < CROWD, 'the number of riders is not less than the capacity');
 
         const { raft, world } = this;
         const { crew } = raft;
@@ -227,8 +227,8 @@ class DynamicMemoryScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.raft.advance(paced, this.world.pond, this.random);
 

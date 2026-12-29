@@ -49,15 +49,15 @@ export class Drops {
     private random: Random = create_random(SEED);
 
     private add(drop: Drop): void {
-        assert(drop.size > 0, 'a drop can be seen');
-        assert(is_vector(drop.pace, drop.spot), 'a drop flies somewhere');
+        assert(drop.size > 0, 'the size of the drop is not positive');
+        assert(is_vector(drop.pace, drop.spot), 'the drop has an invalid velocity or position');
 
         this.drops = [...this.drops, drop].slice(-DROP_TOTAL);
     }
 
     private find_tip({ leading, seed }: Wake): number {
-        assert(Number.isFinite(seed), 'no two falls look the same');
-        assert(Math.hypot(...leading) < 1, 'the water ahead rises, and the water behind stays');
+        assert(Number.isFinite(seed), 'the seed of the wake is not finite');
+        assert(Math.hypot(...leading) < 1, 'the lead of the wake is not less than 1');
 
         let turn = 0;
 
@@ -73,27 +73,27 @@ export class Drops {
             if (this.random() < 0.4 + 0.45 * lobes + ahead) break;
         }
 
-        assert(Number.isFinite(turn), 'a drop leaves the rim somewhere');
+        assert(Number.isFinite(turn), 'the angle of the drop on the rim is not finite');
 
         return turn;
     }
 
     private pick_size(): number {
         const size = mix(SIZE_SMALLEST, SIZE_LARGEST, this.random() ** 2.2);
-        assert(size > 0, 'a drop can be seen');
+        assert(size > 0, 'the size of the drop is not positive');
 
         return size;
     }
 
     public get count(): number {
-        assert(this.drops.length <= DROP_TOTAL, 'there are too many drops');
+        assert(this.drops.length <= DROP_TOTAL, 'the number of drops exceeds the capacity');
 
         return this.drops.length;
     }
 
     public advance(elapsed: number, pond: Pond): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'a drop falls into water');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
 
         const moved = this.drops.map(({ pace, size, spot }) => {
             const after = add(pace, [0, -GRAVITY * elapsed, 0]);
@@ -121,10 +121,10 @@ export class Drops {
     }
 
     public fling(wake: Wake, { size, spot, velocity }: Wader, elapsed: number): void {
-        assert(wake.hole >= 0, 'the water is open or it is not');
-        assert(size > 0, 'whatever wades can be seen');
-        assert(is_vector(spot, velocity), 'whatever wades moves some way');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(wake.hole >= 0, 'the radius of the hole is negative');
+        assert(size > 0, 'the size of the wader is not positive');
+        assert(is_vector(spot, velocity), 'the wader has an invalid position or velocity');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { center, hole } = wake;
         const pace = Math.abs(velocity[1]);
@@ -162,7 +162,7 @@ export class Drops {
     }
 
     public pack(): Float32Array {
-        assert(this.drops.length <= DROP_TOTAL, 'there are too many drops');
+        assert(this.drops.length <= DROP_TOTAL, 'the number of drops exceeds the capacity');
 
         const packed = new Float32Array(DROP_TOTAL * DROP_FLOATS);
 
@@ -174,7 +174,7 @@ export class Drops {
     }
 
     public spurt(wake: Wake): void {
-        assert(wake.spurt > 0, 'only water that jumps up throws a drop');
+        assert(wake.spurt > 0, 'the spurt speed of the wake is not positive');
 
         const [x, z] = wake.center;
         const total = Math.min(SPURTS_MAX, Math.floor(wake.spurt / SPURT_PACE));
@@ -191,8 +191,8 @@ export class Drops {
     }
 
     public trail({ size, spot, velocity }: Wader): void {
-        assert(size > 0, 'whatever comes up can be seen');
-        assert(is_vector(spot, velocity), 'whatever comes up moves some way');
+        assert(size > 0, 'the size of the wader is not positive');
+        assert(is_vector(spot, velocity), 'the wader has an invalid position or velocity');
 
         if (velocity[1] < PACE_LEAST) return;
 

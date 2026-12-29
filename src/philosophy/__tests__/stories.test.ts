@@ -68,23 +68,23 @@ const TOLD: readonly (readonly [string, Told])[] = Object.freeze([
 ]);
 
 function list_entries({ groups, opening }: Outline): readonly Entry[] {
-    assert(groups.length > 0, 'a story is more than its opening');
-    assert(opening.index === 0, 'a story starts with its opening');
+    assert(groups.length > 0, 'the outline has no groups');
+    assert(opening.index === 0, 'the index of the opening is not 0');
 
     return [opening, ...groups.flatMap(({ entries }) => entries)];
 }
 
 function read_shell({ href }: Story): string {
-    assert(href.startsWith('/'), 'a story has an address on this site');
+    assert(href.startsWith('/'), 'the address of the story does not start with a slash');
 
     return readFileSync(join(PROJECT, href, 'index.html'), 'utf8');
 }
 
-describe.each(TOLD)('the list of the scenes of %s', (_, told) => {
+describe.each(TOLD)('the outline of %s', (_, told) => {
     const { find_place, parts, scenes, story } = told;
     const listed = outline(scenes, parts, story);
 
-    test('holds every scene once, in the order of the story', () => {
+    test('lists each scene once in the order of the story', () => {
         const entries = list_entries(listed);
 
         expect(entries.map(({ index }) => index)).toEqual(scenes.map((__, index) => index));
@@ -92,14 +92,14 @@ describe.each(TOLD)('the list of the scenes of %s', (_, told) => {
         expect(listed.opening.name).toBe(story.name);
     });
 
-    test('leads to the scenes that it names', () => {
+    test('links each entry to the first step of its scene', () => {
         for (const { href, index } of list_entries(listed)) {
             expect(href).toStartWith('#');
             expect(find_place(href.slice(1))).toEqual({ page: index, step: 0 });
         }
     });
 
-    test('names every part once, over the scenes that belong to it', () => {
+    test('has 1 group for each part with the scenes of that part', () => {
         const names = listed.groups.map(({ name }) => name).filter(Boolean);
 
         expect(names).toEqual(parts.map(({ name }) => name));
@@ -112,14 +112,14 @@ describe.each(TOLD)('the list of the scenes of %s', (_, told) => {
         }
     });
 
-    test('ends with the other two stories', () => {
+    test('lists the other 2 stories', () => {
         expect(listed.others).toHaveLength(2);
         expect(new Set([story, ...listed.others])).toEqual(new Set(STORIES));
     });
 });
 
-describe.each(TOLD)('the way through %s', (_, { pages, parts, row, scenes, story }) => {
-    test('goes from every scene to the one after it, and then to the next story', () => {
+describe.each(TOLD)('the navigation of %s', (_, { pages, parts, row, scenes, story }) => {
+    test('links each scene to the next one and the last scene to the next story', () => {
         const [, ...entries] = list_entries(outline(scenes, parts, story));
         const ways = scenes.map((__, index) => find_next(scenes, index, story));
         const after = find_story_after(story);
@@ -130,7 +130,7 @@ describe.each(TOLD)('the way through %s', (_, { pages, parts, row, scenes, story
         ]);
     });
 
-    test('is bright only where a scene has nothing else to show', () => {
+    test('is_lit returns true only for the opening and the last step of the story', () => {
         const last = pages.length - 1;
 
         const lit = pages.flatMap(({ steps }, index) => {
@@ -144,7 +144,7 @@ describe.each(TOLD)('the way through %s', (_, { pages, parts, row, scenes, story
         expect(lit).toEqual([[0, 0], [last, at(pages, last).steps.length - 1]]);
     });
 
-    test('has names for its steps that fit in one row on a phone', () => {
+    test('the step names of a scene fit in 1 row on a phone', () => {
         for (const { steps } of pages) {
             const letters = steps.map(({ name }) => name.length);
 
@@ -158,7 +158,7 @@ describe.each(TOLD)('the way through %s', (_, { pages, parts, row, scenes, story
 });
 
 describe('the stories', () => {
-    test.each(TOLD)('come one after the other and lead back to %s', (_, { story }) => {
+    test.each(TOLD)('find_story_after visits each story and returns to %s', (_, { story }) => {
         const visited = [story];
 
         for (const _story of STORIES) {
@@ -169,7 +169,7 @@ describe('the stories', () => {
         expect(at(visited, STORIES.length)).toBe(story);
     });
 
-    test.each(TOLD)('have a page with their name and a way back without scripts: %s', (_, told) => {
+    test.each(TOLD)('have a title and a link to the home page without scripts: %s', (_, told) => {
         const shell = read_shell(told.story);
         const [, notice = ''] = shell.split('<noscript>');
         const [words = ''] = notice.split('</noscript>');

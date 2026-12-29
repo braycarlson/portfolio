@@ -48,22 +48,22 @@ afterAll(() => {
 });
 
 function find_string(pitch: number): number {
-    assert(pitch >= at(OPEN, 0), 'the bass has no string that is so low');
-    assert(Number.isInteger(pitch), 'a bass plays the notes of the scale');
+    assert(pitch >= at(OPEN, 0), 'the pitch is below the lowest open string');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
 
     const string = OPEN.filter((open) => open <= pitch).length - 1;
-    assert(string >= 0, 'every note is played on a string');
+    assert(string >= 0, 'the string index is negative');
 
     return string;
 }
 
 function read_painted(cast: Cast, string: number, high: number): Vector {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(string < OPEN.length, 'a bass has four strings');
-    assert(high > BRIDGE, 'a string is played above the bridge');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(string < OPEN.length, 'the string index is out of range');
+    assert(high > BRIDGE, 'the height is not above the bridge');
 
     const [stroke] = cast.read_strokes(`string_${string}`);
-    assert(stroke !== undefined, 'every string is painted');
+    assert(stroke !== undefined, 'the painted stroke of the string is missing');
 
     const { lines } = stroke;
     const points = Array.from({ length: lines.length / NUMBERS }, (_, index): Vector => [
@@ -72,7 +72,7 @@ function read_painted(cast: Cast, string: number, high: number): Vector {
         at(lines, index * NUMBERS + 2),
     ]);
     const slot = points.findIndex(([, y]) => y > high);
-    assert(slot > 0, 'the string is painted where it is played');
+    assert(slot > 0, 'the stroke has no segment at this height');
 
     const { near, past }: Segment = { near: at(points, slot - 1), past: at(points, slot) };
     const share = (high - near[1]) / (past[1] - near[1]);
@@ -81,8 +81,8 @@ function read_painted(cast: Cast, string: number, high: number): Vector {
 }
 
 function read_reached(cast: Cast, side: Side): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(side.length > 0, 'an arm is left or right');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(side.length > 0, 'the side is empty');
 
     const { names, rest } = find_rig(cast, '');
     const joints = [`${side}Arm`, `${side}ForeArm`, `${side}Hand`];
@@ -90,26 +90,26 @@ function read_reached(cast: Cast, side: Side): number {
     const held = joints.map((name) => read_joint(cast, '', name));
     const long = distance(at(places, 0), at(places, 1)) + distance(at(places, 1), at(places, 2));
     const reached = distance(at(held, 0), at(held, 2)) / long;
-    assert(reached < 1.01, 'an arm is only so long');
+    assert(reached < 1.01, 'the reach exceeds the length of the arm');
 
     return reached;
 }
 
 function read_stopped(cast: Cast, { finger, name }: Heard): number {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(finger > 0, 'an open string takes no finger');
-    assert(Number(name) > 0, 'a string sounds at some pitch');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(finger > 0, 'the finger index is not positive');
+    assert(Number(name) > 0, 'the pitch of the note is not positive');
 
     const [, high] = find_within(cast, read_tip(cast, '', 'Left', finger), 'bass');
     const open = at(OPEN, find_string(Number(name)));
     const pitch = open + 12 * Math.log2((NUT - BRIDGE) / (high - BRIDGE));
-    assert(pitch > open - 1, 'a string is stopped below its nut');
+    assert(pitch > open - 1, 'the stopped pitch is too far below the open string');
 
     return pitch;
 }
 
 describe.each(CONCERTS)('the bass on step $step of $page', ({ cast: index, notes, page, step }) => {
-    test('is stopped and plucked where the note that is heard comes from', async () => {
+    test('is plucked on the string and stopped at the pitch of the audible note', async () => {
         const show = { frame: FRAME, notes, page, step, voices: ['bass'] };
         const wrong: string[] = [];
         let struck = 0;
@@ -144,7 +144,7 @@ describe.each(CONCERTS)('the bass on step $step of $page', ({ cast: index, notes
 });
 
 describe('the bassist', () => {
-    test('lets only the plucked string swing', () => {
+    test('only the plucked string swings', () => {
         const notes = OPEN.map((pitch, index) => (
             { finger: 0, force: 0.8, from: index * 0.5, long: 0.45, pitch }
         ));
@@ -166,7 +166,7 @@ describe('the bassist', () => {
         level.mockRestore();
     });
 
-    test('never stretches an arm until it is straight', () => {
+    test('the arms are extended to less than 96 percent of their length', () => {
         const pitches = [29, 45, 31, 40, 33, 43, 36, 47];
         const notes = pitches.map((pitch, index) => (
             { finger: 1, force: 0.8, from: index * 0.5, long: 0.45, pitch }

@@ -30,8 +30,8 @@ class FakeProgram {
     public sent = 0;
 
     public hold(name: string, value: ArrayLike<number> | number): void {
-        assert(name.length > 0, 'a uniform has a name');
-        assert(value !== undefined, 'nothing is sent');
+        assert(name.length > 0, 'the uniform name is empty');
+        assert(value !== undefined, 'the uniform value is undefined');
 
         this.held.set(name, typeof value === 'number' ? [value] : Array.from(value));
         this.sent += 1;
@@ -45,26 +45,26 @@ class FakeChip {
     public is_lost = false;
     public readonly marks = new Set<object>();
     public program: FakeProgram | null = null;
-    public renderer = 'a chip that draws nothing';
+    public renderer = 'a fake renderer';
     public readonly textures = new Set<object>();
 
     private readonly turns: number;
 
     constructor(turns: number) {
-        assert(turns >= 0, 'a chip is not done before it begins');
+        assert(turns >= 0, 'the number of polls is negative');
 
         this.turns = turns;
     }
 
     public bind(kind: number, buffer: object | null): void {
-        assert(kind === FRAMEBUFFER, 'a target is drawn into and read at once');
-        assert(buffer === null || this.buffers.has(buffer), 'nobody made this target');
+        assert(kind === FRAMEBUFFER, 'the binding target is not FRAMEBUFFER');
+        assert(buffer === null || this.buffers.has(buffer), 'the framebuffer does not exist');
 
         this.bound = buffer;
     }
 
     public create(things: Set<object>): object {
-        assert(things.size < TURNS_MOST, 'nobody deletes anything');
+        assert(things.size < TURNS_MOST, 'the number of objects is not less than TURNS_MOST');
 
         const thing = {};
         things.add(thing);
@@ -73,14 +73,14 @@ class FakeChip {
     }
 
     public drop(things: Set<object>, thing: object): void {
-        assert(things.size > 0, 'there is nothing to delete');
-        assert(things.has(thing), 'nothing is deleted twice');
+        assert(things.size > 0, 'the set of objects is empty');
+        assert(things.has(thing), 'the object does not exist or is already deleted');
 
         things.delete(thing);
     }
 
     public read_mark(mark: object): number {
-        assert(this.marks.has(mark), 'nobody left this mark');
+        assert(this.marks.has(mark), 'the sync object does not exist');
 
         this.asked += 1;
 
@@ -88,16 +88,16 @@ class FakeChip {
     }
 
     public read_name(what: number): string {
-        assert(what === RENDERER, 'nobody needs this number');
-        assert(this.renderer.length > 0, 'the chip has a name');
+        assert(what === RENDERER, 'the parameter is not RENDERER');
+        assert(this.renderer.length > 0, 'the renderer name is empty');
 
         return this.renderer;
     }
 
     public send({ name, program }: FakePlace, value: ArrayLike<number> | number): void {
-        assert(name.length > 0, 'a uniform has a name');
-        assert(program === this.program, 'another program is in use');
-        assert(value !== null, 'nothing is sent');
+        assert(name.length > 0, 'the uniform name is empty');
+        assert(program === this.program, 'the program of the uniform is not in use');
+        assert(value !== null, 'the uniform value is null');
 
         program.hold(name, value);
     }
@@ -107,19 +107,19 @@ class FakeChip {
     }
 
     public use(program: FakeProgram): void {
-        assert(program instanceof FakeProgram, 'nobody made this program');
-        assert(this.marks.size < TURNS_MOST, 'nobody deletes anything');
+        assert(program instanceof FakeProgram, 'the program is not a FakeProgram');
+        assert(this.marks.size < TURNS_MOST, 'the number of syncs is not less than TURNS_MOST');
 
         this.program = program;
     }
 }
 
 function build(gpu: Gpu): { held: FakeProgram; program: Program } {
-    assert(gpu.busy, 'the chip tells when a program is linked');
+    assert(gpu.busy, 'the busy flag of the GPU is not set');
 
     const program = gpu.finish(gpu.link({ fragment: '#version', vertex: '#version' }));
     const held = program.handle as unknown as FakeProgram;
-    assert(held.sent === 0, 'a program begins without values');
+    assert(held.sent === 0, 'the new program already received uniform values');
 
     return { held, program };
 }
@@ -129,8 +129,8 @@ function create_program(): FakeProgram {
 }
 
 function find_place(program: FakeProgram, name: string): FakePlace {
-    assert(program instanceof FakeProgram, 'nobody made this program');
-    assert(name.length > 0, 'a uniform has a name');
+    assert(program instanceof FakeProgram, 'the program is not a FakeProgram');
+    assert(name.length > 0, 'the uniform name is empty');
 
     return { name: name.replace('[0]', ''), program };
 }
@@ -140,7 +140,7 @@ function ignore(): void {
 }
 
 function open(turns: number): { chip: FakeChip; gpu: Gpu } {
-    assert(turns >= 0, 'a chip is not done before it begins');
+    assert(turns >= 0, 'the number of polls is negative');
 
     const chip = new FakeChip(turns);
     const { buffers, marks, textures } = chip;
@@ -180,14 +180,14 @@ function open(turns: number): { chip: FakeChip; gpu: Gpu } {
 }
 
 function is_program(program: unknown): boolean {
-    assert(program !== undefined, 'there is no program to ask about');
+    assert(program !== undefined, 'the program is undefined');
 
     return program instanceof FakeProgram;
 }
 
 function read_call(calls: object, name: string | symbol): unknown {
-    assert(Object.keys(calls).length > 0, 'the chip can do nothing');
-    assert(typeof name === 'string', 'WebGL is asked by name');
+    assert(Object.keys(calls).length > 0, 'the list of WebGL calls is empty');
+    assert(typeof name === 'string', 'the name is not a string');
 
     return name in calls ? Reflect.get(calls, name) : ignore;
 }
@@ -201,18 +201,18 @@ function read_total(): number {
 }
 
 function read_uniform(program: FakeProgram, index: number): object | null {
-    assert(index >= 0, 'the uniforms are counted from zero');
-    assert(program instanceof FakeProgram, 'nobody made this program');
+    assert(index >= 0, 'the uniform index is negative');
+    assert(program instanceof FakeProgram, 'the program is not a FakeProgram');
 
     return UNIFORMS[index] ?? null;
 }
 
-describe('the kind of a graphics chip', () => {
+describe('Gpu.mobile and Gpu.software', () => {
     test.each([
         ['Adreno (TM) 619', true, false],
         ['llvmpipe (LLVM 21.1.8, 256 bits)', false, true],
         ['NVIDIA GeForce GTX 980, or similar', false, false],
-    ])('is known for %s', (name, mobile, software) => {
+    ])('match the renderer name %s', (name, mobile, software) => {
         const { chip, gpu } = open(0);
         chip.renderer = name;
 
@@ -220,17 +220,17 @@ describe('the kind of a graphics chip', () => {
     });
 });
 
-describe('the values of a program', () => {
+describe('Gpu.use', () => {
     const random = create_random(7);
 
     function pick(): number {
         const value = Math.floor(3 * random()) / 10;
-        assert(value < 1, 'the values repeat too seldom');
+        assert(value < 1, 'the value is not less than 1');
 
         return value;
     }
 
-    test('reach the chip when they changed, and only then', () => {
+    test('sends only the uniform values that have changed', () => {
         const { gpu } = open(0);
         const programs = [build(gpu), build(gpu)];
         const balls = new Float32Array(8);
@@ -263,10 +263,10 @@ describe('the values of a program', () => {
     });
 });
 
-describe('a page that waits for the graphics chip', () => {
+describe('Gpu.settle', () => {
     afterEach(close_browser);
 
-    test('goes on when everything is drawn', async () => {
+    test('resolves once the sync object is signaled and deletes it', async () => {
         const { chip, gpu } = open(5);
         await gpu.settle();
 
@@ -274,7 +274,7 @@ describe('a page that waits for the graphics chip', () => {
         expect(chip.marks.size).toBe(0);
     });
 
-    test('does not wait for a chip that is gone', async () => {
+    test('resolves without polling if the WebGL context is lost', async () => {
         const { chip, gpu } = open(Infinity);
         const waiting = gpu.settle();
         chip.is_lost = true;
@@ -284,7 +284,7 @@ describe('a page that waits for the graphics chip', () => {
         expect(chip.asked).toBe(0);
     });
 
-    test('does not wait forever', async () => {
+    test('resolves after a limited number of polls without a signal', async () => {
         const { chip, gpu } = open(Infinity);
         vi.stubGlobal('setTimeout', queueMicrotask);
         await gpu.settle();
@@ -294,8 +294,8 @@ describe('a page that waits for the graphics chip', () => {
     });
 });
 
-describe('a new target', () => {
-    test('waits until somebody draws into it', () => {
+describe('the framebuffer binding', () => {
+    test('is set by draw_into and reset by create_target and create_view', () => {
         const { chip, gpu } = open(0);
         const target = gpu.create_target(4, 3, [{ format: 1, smooth: false }]);
 
@@ -312,7 +312,7 @@ describe('a new target', () => {
 });
 
 describe('a view of one texture', () => {
-    test('comes and goes without the texture', () => {
+    test('create_view and drop_view do not create or delete a texture', () => {
         const { chip, gpu } = open(0);
         const layer = { format: 1, smooth: false };
         const target = gpu.create_target(4, 3, [layer, layer]);

@@ -17,11 +17,11 @@ export interface Flight {
 }
 
 export function fly({ from, high, index, seconds, to }: Flight, since: number): Part {
-    assert(is_vector(from, to), 'the scrap flies nowhere');
-    assert(high >= 0, 'a scrap flies up first');
-    assert(index >= 0, 'the scraps are counted from zero');
-    assert(seconds > 0, 'a flight takes some time');
-    assert(Number.isFinite(since), 'the scrap never leaves');
+    assert(is_vector(from, to), 'the start or end position is not a valid vector');
+    assert(high >= 0, 'the height of the flight is negative');
+    assert(index >= 0, 'the scrap index is negative');
+    assert(seconds > 0, 'the duration of the flight is not positive');
+    assert(Number.isFinite(since), 'the time since the throw is not finite');
 
     if (since < 0) return {};
     if (since > seconds) return {};

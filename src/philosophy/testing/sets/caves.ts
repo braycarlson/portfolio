@@ -122,7 +122,7 @@ export const SPORES = Object.freeze<Motes>({
 });
 
 export function glimmer(time: number): Part {
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     return {
         lamps: GLIMMERS.map(({ place, tint }, index) => {
@@ -136,8 +136,8 @@ export function glimmer(time: number): Part {
 }
 
 export function plant_caves(seed: number, clear = 0): readonly Sprite[] {
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(clear >= 0, 'the clearing has no width');
+    assert(seed >= 0, 'the seed is negative');
+    assert(clear >= 0, 'the width of the clearing is negative');
 
     return Object.freeze(plant_garden({ area: 'caves', clear, rows: ROWS, seed }));
 }

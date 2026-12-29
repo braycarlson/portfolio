@@ -30,9 +30,9 @@ export interface Garden {
 export type Thing = readonly [string, Vector];
 
 export function build(area: AreaName, things: readonly Thing[], glow = 0): Sprite[] {
-    assert(area.length > 0, 'the things stand nowhere');
-    assert(things.length > 0, 'there is nothing to build');
-    assert(glow >= 0, 'light is never negative');
+    assert(area.length > 0, 'the area name is empty');
+    assert(things.length > 0, 'the list of things is empty');
+    assert(glow >= 0, 'the glow is negative');
 
     return things.map(([name, place]): Sprite => ({
         cast: 1,
@@ -44,10 +44,10 @@ export function build(area: AreaName, things: readonly Thing[], glow = 0): Sprit
 }
 
 export function plant_garden({ area, clear, rows, seed }: Garden): Sprite[] {
-    assert(area.length > 0, 'the garden is nowhere');
+    assert(area.length > 0, 'the area name is empty');
     assert(rows.length > 0, 'the garden has no rows');
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(clear >= 0, 'the clearing has no width');
+    assert(seed >= 0, 'the seed is negative');
+    assert(clear >= 0, 'the width of the clearing is negative');
 
     const random = create_random(seed);
 
@@ -57,26 +57,26 @@ export function plant_garden({ area, clear, rows, seed }: Garden): Sprite[] {
         return row.frames ? plants.filter(({ place }) => Math.abs(place[0]) >= clear) : plants;
     });
 
-    assert(sprites.length > 0, 'nothing grows here');
+    assert(sprites.length > 0, 'the list of sprites is empty');
 
     return sort_deep(sprites);
 }
 
 export function sort_deep(sprites: readonly Sprite[]): Sprite[] {
-    assert(sprites.length > 0, 'there is nothing to sort');
+    assert(sprites.length > 0, 'the list of sprites is empty');
 
     return [...sprites].sort((left, right) => left.place[2] - right.place[2]);
 }
 
 function plant_row(area: AreaName, row: Row, random: Random): Sprite[] {
-    assert(area.length > 0, 'the garden is nowhere');
-    assert(row.names.length > 0, 'nothing grows in this row');
-    assert(typeof random === 'function', 'the row is left to chance');
+    assert(area.length > 0, 'the area name is empty');
+    assert(row.names.length > 0, 'the row has no frame names');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { cast, gap, glow = 0, high = 0, names, size = 1, sway, z } = row;
     const count = Math.round(PERIOD / gap);
-    assert(count > 0, 'the row is empty');
-    assert(count <= ROW_MOST, 'the row is too dense');
+    assert(count > 0, 'the number of plants is not positive');
+    assert(count <= ROW_MOST, 'the number of plants exceeds the maximum');
 
     return Array.from({ length: count }, (_, index): Sprite => {
         const share = (index + 0.5 + (random() - 0.5) * 2 * JITTER) / count;

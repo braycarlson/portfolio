@@ -12,7 +12,7 @@ export class Warmup {
     private spent = 0;
 
     constructor(left: number, costly: boolean) {
-        assert(left >= 0, 'there can not be fewer programs than none');
+        assert(left >= 0, 'the number of remaining kits is negative');
 
         this.costly = costly;
         this.first = left;
@@ -33,8 +33,8 @@ export class Warmup {
     }
 
     public note(seconds: number, left: number): void {
-        assert(seconds >= 0, 'time ran backwards');
-        assert(left <= this.left, 'a program that was built is gone');
+        assert(seconds >= 0, 'the number of seconds is negative');
+        assert(left <= this.left, 'the number of remaining kits increases');
 
         if (seconds > STALL_SECONDS) this.costly = true;
 

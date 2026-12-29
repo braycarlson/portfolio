@@ -51,7 +51,7 @@ export class Bottle {
     private most = 0;
 
     public follow(after: Seen, before: Seen): Strike[] {
-        assert(after.now.step === before.now.step, 'the bottle belongs to another step');
+        assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
         const [bottle, last] = [after, before].map((seen) => (
             find_things(seen, 'spill', 'tilt-')[0]
@@ -64,7 +64,7 @@ export class Bottle {
         const level = this.most / TILTS;
         const lands = tilted !== 0 && tilt * tilted <= 0;
         this.most = lands ? Math.abs(tilt) : Math.max(this.most, Math.abs(tilt));
-        assert(level <= 1, 'the bottle has fallen already');
+        assert(level <= 1, 'the level of the clink is greater than 1');
 
         return lands ? [strike('clink', pan_to(after, bottle.sprite.place[0]), level)] : [];
     }
@@ -75,8 +75,8 @@ export class Bottle {
 }
 
 export function hear_arrivals(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the things belong to another step');
-    assert(ARRIVALS.length > 0, 'nothing ever arrives');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(ARRIVALS.length > 0, 'the list of arrivals is empty');
 
     return ARRIVALS.flatMap(({ name, sheet, start }) => {
         const [now, old] = [find_things(after, sheet, start), find_things(before, sheet, start)];
@@ -90,11 +90,11 @@ export function hear_arrivals(after: Seen, before: Seen): Strike[] {
 }
 
 export function hear_bells(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the bells belong to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const now = find_things(after, 'common', 'wire-');
     const old = find_things(before, 'common', 'wire-');
-    assert(now.length < STRINGS_MOST, 'there are too many strings');
+    assert(now.length < STRINGS_MOST, 'the number of strings is not less than the limit');
 
     if (now.length !== old.length) return [];
 
@@ -108,7 +108,7 @@ export function hear_bells(after: Seen, before: Seen): Strike[] {
 }
 
 export function hear_landings(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the bridge belongs to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const old = find_things(before, 'bridge', 'half-');
 
@@ -117,17 +117,17 @@ export function hear_landings(after: Seen, before: Seen): Strike[] {
     ));
 
     const half = landed[0];
-    assert(landed.length <= old.length, 'the bridge has two halves');
+    assert(landed.length <= old.length, 'there are more landed halves than previous halves');
 
     return half ? [strike('thud', pan_to(after, half.sprite.place[0]))] : [];
 }
 
 export function hear_lights(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the lights belong to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const [flash, flashed] = [find_power(after, FLASH_TINT), find_power(before, FLASH_TINT)];
     const [gold, golden] = [find_power(after, GOLD_TINT), find_power(before, GOLD_TINT)];
-    assert(flash.power * gold.power === 0, 'the gate opens in the workshop');
+    assert(flash.power * gold.power === 0, 'the flash and the gold light are both lit');
 
     const opens = gold.power > 0 && golden.power === 0;
 
@@ -136,7 +136,8 @@ export function hear_lights(after: Seen, before: Seen): Strike[] {
 }
 
 export function hear_scraps(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the scraps belong to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     const [now, old] = [after, before].map((seen) => (
         find_things(seen, 'common', 'scrap-').filter(({ sprite: { place } }) => (
@@ -144,17 +145,15 @@ export function hear_scraps(after: Seen, before: Seen): Strike[] {
         )).length
     )) as [number, number];
 
-    assert(now >= 0, 'less than no scrap is left');
-
     return now < old ? [strike('flap', pan_to(after, SLOT[0]))] : [];
 }
 
 export function hear_smoke(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the smoke belongs to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const now = find_things(after, 'common', 'smoke-');
     const old = find_things(before, 'common', 'smoke-');
-    assert(SMOKE_WIDE > 0, 'the smoke has no width');
+    assert(SMOKE_WIDE > 0, 'the width of the smoke is not positive');
 
     const first = now.find(({ sprite }) => !old.some((cloud) => (
         Math.abs(cloud.sprite.place[0] - sprite.place[0]) < SMOKE_WIDE
@@ -164,7 +163,7 @@ export function hear_smoke(after: Seen, before: Seen): Strike[] {
 }
 
 export function hear_windows(after: Seen, before: Seen): Strike[] {
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     const old = new Map(find_things(before, 'caves', 'wall-').map(({ name, sprite }) => (
         [name, sprite.glow ?? 0]
@@ -175,7 +174,7 @@ export function hear_windows(after: Seen, before: Seen): Strike[] {
         const was = old.get(name) ?? 0;
         const pan = pan_to(after, place[0]);
         const [red, note] = [name.startsWith('wall-red-'), read_number(name)];
-        assert(was >= 0, 'light is never negative');
+        assert(was >= 0, 'the previous glow of the window is negative');
 
         if (was >= GONE) return glow < GONE ? [strike('out', pan)] : [];
         if (was >= LIT) return [];
@@ -185,8 +184,8 @@ export function hear_windows(after: Seen, before: Seen): Strike[] {
 }
 
 export function watch_glides(after: Seen, before: Seen): Glide[] {
-    assert(after.now.step === before.now.step, 'the things belong to another step');
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     return [
         find_lift(after, before),
@@ -199,8 +198,8 @@ export function watch_glides(after: Seen, before: Seen): Glide[] {
 }
 
 function find_lift(after: Seen, before: Seen): Glide {
-    assert(after.now.step === before.now.step, 'the pier belongs to another step');
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     const [now, old] = [after, before].map((seen) => find_things(seen, 'props', 'pier-'));
 
@@ -217,9 +216,9 @@ function find_most(
     things: readonly Thing[],
     read_way: (thing: Thing) => number,
 ): Glide {
-    assert(name.length > 0, 'a sound has a name');
-    assert(seen.now.aspect > 0, 'the picture has no width');
-    assert(things.length <= seen.moment.sprites.length, 'there are too many things');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(seen.now.aspect > 0, 'the aspect ratio is not positive');
+    assert(things.length <= seen.moment.sprites.length, 'there are more things than sprites');
 
     const moved = things
         .filter(({ sprite: { place } }) => is_near(seen, place[0]))
@@ -228,36 +227,36 @@ function find_most(
 
     if (!moved) return { name, pan: 0, way: 0 };
 
-    assert(moved.way >= 0, 'something glides backwards');
+    assert(moved.way >= 0, 'the distance covered by the thing is negative');
 
     return { name, pan: pan_to(seen, moved.x), way: moved.way };
 }
 
 function find_power({ moment }: Seen, tint: Vector): Power {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(tint.length === 3, 'a light has a color');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(tint.length === 3, 'the tint does not have 3 channels');
 
     const strongest = moment.halos
         .filter((halo) => halo.tint.every((value, axis) => Math.abs(value - at(tint, axis)) < 0.01))
         .sort((one, other) => other.power - one.power)[0];
 
-    assert(!strongest || strongest.power >= 0, 'light is never negative');
+    assert(!strongest || strongest.power >= 0, 'the power of the strongest halo is negative');
 
     return { power: strongest?.power ?? 0, x: strongest?.place[0] ?? 0 };
 }
 
 function find_slab(after: Seen, before: Seen): Glide {
-    assert(after.now.step === before.now.step, 'the stone belongs to another step');
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     return find_most(after, 'grind', find_slabs(after), (slab) => find_way(slab, before));
 }
 
 function find_slide(after: Seen, before: Seen, { name, sheet, start }: Sort): Glide {
-    assert(after.now.step === before.now.step, 'the thing belongs to another step');
-    assert(name.length > 0, 'a sound has a name');
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
-    assert(start.length > 0, 'a thing has a name');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(start.length > 0, 'the name prefix is empty');
 
     const now = find_things(after, sheet, start);
     const old = find_things(before, sheet, start);
@@ -270,10 +269,10 @@ function find_slide(after: Seen, before: Seen, { name, sheet, start }: Sort): Gl
 }
 
 function find_turn(after: Seen, before: Seen, { name, sheet, start }: Sort): Glide {
-    assert(after.now.step === before.now.step, 'the thing belongs to another step');
-    assert(name.length > 0, 'a sound has a name');
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
-    assert(start.length > 0, 'a thing has a name');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(start.length > 0, 'the name prefix is empty');
 
     const now = find_things(after, sheet, start);
     const old = find_things(before, sheet, start);
@@ -286,10 +285,10 @@ function find_turn(after: Seen, before: Seen, { name, sheet, start }: Sort): Gli
 }
 
 function read_tilt({ name }: Thing): number {
-    assert(name.startsWith('tilt-'), 'the bottle stands or falls');
+    assert(name.startsWith('tilt-'), 'the name of the bottle does not start with tilt');
 
     const tilt = read_number(name) - PLUMB;
-    assert(Math.abs(tilt) <= TILTS, 'the bottle has fallen already');
+    assert(Math.abs(tilt) <= TILTS, 'the tilt of the bottle exceeds the maximum');
 
     return tilt;
 }

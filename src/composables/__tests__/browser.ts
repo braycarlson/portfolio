@@ -40,14 +40,14 @@ class FakeContext {
     private readonly measure: Measure;
 
     constructor(measure: Measure) {
-        assert(typeof measure === 'function', 'a context needs a ruler');
+        assert(typeof measure === 'function', 'the measure callback is not a function');
 
         this.measure = measure;
     }
 
     public measureText(text: string): { width: number } {
-        assert(text.length > 0, 'there is nothing to measure');
-        assert(this.font.length > 0, 'the letters have no font');
+        assert(text.length > 0, 'the text is empty');
+        assert(this.font.length > 0, 'the font is empty');
 
         return { width: this.measure(this.font, text) };
     }
@@ -57,20 +57,20 @@ export class FakeStorage {
     private readonly entries = new Map<string, string>();
 
     public getItem(key: string): string | null {
-        assert(key.length > 0, 'an entry has a name');
+        assert(key.length > 0, 'the key is empty');
 
         return this.entries.get(key) ?? null;
     }
 
     public removeItem(key: string): void {
-        assert(key.length > 0, 'an entry has a name');
+        assert(key.length > 0, 'the key is empty');
 
         this.entries.delete(key);
     }
 
     public setItem(key: string, value: string): void {
-        assert(key.length > 0, 'an entry has a name');
-        assert(typeof value === 'string', 'only text can be stored');
+        assert(key.length > 0, 'the key is empty');
+        assert(typeof value === 'string', 'the value is not a string');
 
         this.entries.set(key, value);
     }
@@ -99,26 +99,26 @@ function find_nothing(): null {
 }
 
 function find_parent(leaf: Leaf): Leaf | null {
-    assert(leaf !== null, 'only a leaf has a parent');
+    assert(leaf !== null, 'the leaf is null');
 
     return leaf.parent;
 }
 
 function insert(leaf: Leaf, parent: Leaf): void {
-    assert(leaf !== parent, 'a leaf cannot hold itself');
+    assert(leaf !== parent, 'the leaf and the parent are the same');
 
     leaf.parent = parent;
 }
 
 function remove(leaf: Leaf): void {
-    assert(leaf.parent !== null, 'the leaf was never inserted');
+    assert(leaf.parent !== null, 'the leaf has no parent');
 
     leaf.parent = null;
 }
 
 export function answer_media(query: string, media: readonly string[]): boolean {
-    assert(query.startsWith('('), 'nothing is asked');
-    assert(media.length > 0, 'the device has no features');
+    assert(query.startsWith('('), 'the query does not start with a parenthesis');
+    assert(media.length > 0, 'the list of media features is empty');
 
     return query.split(', ').some((part) => (
         part.split(' and ').every((feature) => media.includes(feature))
@@ -139,7 +139,7 @@ export function open_browser(answers: readonly Response[]): Browser {
     const tab = new FakeTab();
 
     async function answer(address: string): Promise<Response> {
-        assert(address.length > 0, 'a request needs an address');
+        assert(address.length > 0, 'the address is empty');
 
         const response = answers[requests.length];
         requests.push(address);
@@ -156,7 +156,7 @@ export function open_browser(answers: readonly Response[]): Browser {
 }
 
 export function open_canvas(measure: Measure): void {
-    assert(typeof measure === 'function', 'a canvas needs a ruler');
+    assert(typeof measure === 'function', 'the measure callback is not a function');
 
     class FakeCanvas {
         public getContext(): FakeContext {
@@ -186,7 +186,7 @@ export function visit<T>(use: () => T): { leave: () => void; state: T } {
     app.mount(create_leaf());
 
     const state = states[0];
-    assert(state !== undefined, 'the composable returned nothing');
+    assert(state !== undefined, 'the composable returned no state');
 
     return { leave, state };
 }

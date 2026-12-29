@@ -19,8 +19,8 @@ const BANDS = Object.freeze([
 ]);
 
 function add_echoes(target: Float32Array, random: Random): void {
-    assert(target.length > 0, 'there is nothing to mix into');
-    assert(typeof random === 'function', 'no two walls are equally far');
+    assert(target.length > 0, 'the target buffer is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const wait = count_samples(0.006);
     const echo = filter_samples(create_noise(random, wait), create_lowpass(1800));
@@ -32,7 +32,7 @@ function add_echoes(target: Float32Array, random: Random): void {
 }
 
 export function render_room(random: Random): Float32Array {
-    assert(typeof random === 'function', 'a room needs a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const room = create_samples(ROOM_SECONDS);
     const total = room.length - count_samples(WAIT_SECONDS);
@@ -56,7 +56,7 @@ export function render_room(random: Random): Float32Array {
 
     for (const sample of room) energy += sample ** 2;
 
-    assert(energy > 0, 'the room swallows everything');
+    assert(energy > 0, 'the energy of the room is not positive');
 
     return room.map((sample) => sample / Math.sqrt(energy));
 }

@@ -27,8 +27,8 @@ const REDS: ReadonlySet<string> = new Set(
 );
 
 function find_loose(film: Film, look: string): number {
-    assert(look in FACES, 'nobody looks like that');
-    assert(film.frames.length > 0, 'the film is empty');
+    assert(look in FACES, 'the look does not exist');
+    assert(film.frames.length > 0, 'the film has no frames');
 
     let loose = 0;
 
@@ -51,14 +51,14 @@ function find_loose(film: Film, look: string): number {
         }
     }
 
-    assert(loose >= 0, 'less than nothing is loose');
+    assert(loose >= 0, 'the number of loose pixels is negative');
 
     return loose;
 }
 
 function find_shown(sprites: readonly Sprite[]): string {
-    assert(sprites.length > 0, 'nobody is there');
-    assert(LOOKS.length > 0, 'she has no expression at all');
+    assert(sprites.length > 0, 'the list of sprites is empty');
+    assert(LOOKS.length > 0, 'the list of looks is empty');
 
     const face = sprites.find(is_face);
 
@@ -67,15 +67,15 @@ function find_shown(sprites: readonly Sprite[]): string {
 }
 
 function has_red(sprites: readonly Sprite[]): boolean {
-    assert(sprites.length > 0, 'nobody is there');
-    assert(REDS.size > 0, 'there is no red lantern');
+    assert(sprites.length > 0, 'the list of sprites is empty');
+    assert(REDS.size > 0, 'the set of red lantern frames is empty');
 
     return sprites.some(({ frame, sheet }) => REDS.has(`${sheet} ${frame}`));
 }
 
 function* watch(scene: Scene): Generator<readonly Sprite[]> {
-    assert(scene.stills.length > 0, 'the scene has no step');
-    assert(TICK > 0, 'time stands still');
+    assert(scene.stills.length > 0, 'the scene has no steps');
+    assert(TICK > 0, 'the time step is not positive');
 
     for (const [step, lasts] of scene.lasts.entries()) {
         for (let clock = 0; clock < Math.min(lasts, WATCHED); clock += TICK) {
@@ -85,16 +85,16 @@ function* watch(scene: Scene): Generator<readonly Sprite[]> {
     }
 }
 
-describe.each(HEADS)('her head in the film $name', ({ film }) => {
-    test.each([...LOOKS, 'half', 'shut'])('carries the look %s and nothing beside it', (look) => {
+describe.each(HEADS)('the head of Angela in the film $name', ({ film }) => {
+    test.each([...LOOKS, 'half', 'shut'])('the look %s is inside the drawn head', (look) => {
         expect(find_loose(film, look)).toBe(0);
     });
 });
 
-describe('a new look', () => {
+describe('find_look', () => {
     const looks: readonly Look[] = [{ look: 'low', since: 1 }, { look: 'calm', since: 3 }];
 
-    test('comes with a blink', () => {
+    test('returns a blink before each new look', () => {
         const seen = [0, 0.99, 1.01, 1.08, 1.16, 1.3, 2.9, 3.01, 3.08, 3.16, 3.3];
 
         expect(seen.map((clock) => find_look(looks, clock))).toEqual([
@@ -112,14 +112,14 @@ describe('a new look', () => {
         ]);
     });
 
-    test('that is there from the beginning needs no blink', () => {
+    test('returns a look that starts at 0 without a blink', () => {
         expect(find_look([{ look: 'worry', since: 0 }], 0)).toBe('worry');
         expect(find_look([{ look: 'worry', since: 0 }], 0.05)).toBe('worry');
     });
 });
 
-describe.each(ROWS)('in the scene $id she', ({ scene }) => {
-    test('never smiles at a red lantern', () => {
+describe.each(ROWS)('Angela in the scene $id', ({ scene }) => {
+    test('does not smile while the scene has a red lantern', () => {
         const smiles = [...watch(scene)].filter((sprites) => (
             has_red(sprites) && ['glad', 'laugh'].includes(find_shown(sprites))
         ));
@@ -128,7 +128,7 @@ describe.each(ROWS)('in the scene $id she', ({ scene }) => {
     });
 });
 
-test('her reflection has the same face', () => {
+test('the reflection of Angela has the same face', () => {
     const seen = ROWS.flatMap(({ scene }) => [...watch(scene)]);
 
     const pairs = seen.map((sprites) => {
@@ -143,7 +143,7 @@ test('her reflection has the same face', () => {
     expect(pairs.filter(({ above, below }) => above[0] !== below[0])).toHaveLength(0);
 });
 
-test('every look is seen somewhere', () => {
+test('each look appears in at least one scene', () => {
     const seen = new Set(ROWS.flatMap(({ scene }) => [...watch(scene)].map(find_shown)));
 
     expect([...seen].toSorted()).toEqual([...LOOKS, 'blink', 'calm'].toSorted());

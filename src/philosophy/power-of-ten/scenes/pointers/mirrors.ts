@@ -64,15 +64,15 @@ export interface Opening {
 }
 
 function widen_from({ size, spot }: Opening): number {
-    assert(size > 0, 'no light comes through a closed hole');
-    assert(spot[0] < MEASURES.glass_center[0], 'the light goes away from the bowl');
+    assert(size > 0, 'the size of the opening is not positive');
+    assert(spot[0] < MEASURES.glass_center[0], 'the opening is not left of the glass center');
 
     return (size + 0.12) / (MEASURES.glass_center[0] - spot[0]);
 }
 
 export function measure_mirrors({ size, spot }: Opening, first: Vector) {
-    assert(size > 0, 'no light comes through a closed hole');
-    assert(is_vector(spot, first), 'the light goes from the hole to the first mirror');
+    assert(size > 0, 'the size of the opening is not positive');
+    assert(is_vector(spot, first), 'the opening or the first mirror is not a valid vector');
 
     return Object.freeze({
         beam_edge: BEAM_EDGE,
@@ -96,7 +96,7 @@ export function measure_mirrors({ size, spot }: Opening, first: Vector) {
 }
 
 export function aim_between(from: Vector, spot: Vector, to: Vector): Vector {
-    assert(is_vector(from, spot, to), 'a mirror stands between two spots');
+    assert(is_vector(from, spot, to), 'a position is not a valid vector');
 
     const back = normalize(subtract(from, spot));
     const ahead = normalize(subtract(to, spot));
@@ -105,8 +105,8 @@ export function aim_between(from: Vector, spot: Vector, to: Vector): Vector {
 }
 
 export function turn_aside(facing: Vector, degrees: number): Vector {
-    assert(is_vector(facing), 'a mirror faces some way');
-    assert(Math.abs(degrees) < 180, 'a mirror turns less than half way round');
+    assert(is_vector(facing), 'the mirror direction is not a valid vector');
+    assert(Math.abs(degrees) < 180, 'the angle is not between -180 and 180 degrees');
 
     const angle = degrees * Math.PI / 180;
     const [x, y, z] = facing;
@@ -119,13 +119,13 @@ export function turn_aside(facing: Vector, degrees: number): Vector {
 }
 
 function rest(value: number): Sprung {
-    assert(Number.isFinite(value), 'a mirror rests at some angle');
+    assert(Number.isFinite(value), 'the angle is not finite');
 
     return { speed: 0, value };
 }
 
 function angles_of(facing: Vector): { readonly tip: number; readonly turn: number } {
-    assert(Math.abs(length(facing) - 1) < 0.01, 'a mirror faces some way');
+    assert(Math.abs(length(facing) - 1) < 0.01, 'the mirror direction is not a unit vector');
 
     const [x, y, z] = facing;
 
@@ -146,8 +146,8 @@ export class Mirror {
     public readonly soak = new Soak();
 
     constructor(base: Vector, facing: Vector) {
-        assert(is_vector(base), 'a mirror stands at a spot');
-        assert(Math.abs(length(facing) - 1) < 0.01, 'a mirror faces some way');
+        assert(is_vector(base), 'the mirror position is not a valid vector');
+        assert(Math.abs(length(facing) - 1) < 0.01, 'the mirror direction is not a unit vector');
 
         const { tip, turn } = angles_of(facing);
         this.base = base;
@@ -166,7 +166,7 @@ export class Mirror {
     public get normal(): Vector {
         const tip = this.tip.value;
         const turn = this.turn.value;
-        assert(Math.abs(tip) < 1.5, 'a mirror fell over');
+        assert(Math.abs(tip) < 1.5, 'the tip angle is not between -1.5 and 1.5');
 
         const own = [Math.cos(tip) * Math.cos(turn), Math.sin(tip), Math.cos(tip) * Math.sin(turn)];
 
@@ -188,9 +188,9 @@ export class Mirror {
     }
 
     public advance(elapsed: number, pond: Pond, random: Random): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'a mirror stands in water');
-        assert(typeof random === 'function', 'the water needs a source of chance');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         const { tip, turn } = angles_of(this.goal);
         const round = 2 * Math.PI * Math.round((this.turn.value - turn) / (2 * Math.PI));
@@ -231,8 +231,8 @@ export class Mirror {
     }
 
     public bound(index: number): Bound {
-        assert(index >= 0, 'a mirror has a bit of its own');
-        assert(this.up, 'a mirror under the water is not looked for');
+        assert(index >= 0, 'the mirror index is negative');
+        assert(this.up, 'the mirror is not up');
 
         const wide = MIRROR_SIZE + MIRROR_RIM + 0.01;
         const [x, y, z] = this.base;
@@ -250,16 +250,16 @@ export class Mirror {
     }
 
     public face(facing: Vector, rate = TURN_RATE): void {
-        assert(Math.abs(length(facing) - 1) < 0.01, 'a mirror faces some way');
-        assert(rate > 0, 'a mirror turns at some speed');
+        assert(Math.abs(length(facing) - 1) < 0.01, 'the mirror direction is not a unit vector');
+        assert(rate > 0, 'the turn rate is not positive');
 
         this.goal = facing;
         this.rate = rate;
     }
 
     public knock(facing: Vector, rate: number): void {
-        assert(Math.abs(length(facing) - 1) < 0.01, 'a mirror faces some way');
-        assert(rate > 0, 'a mirror turns at some speed');
+        assert(Math.abs(length(facing) - 1) < 0.01, 'the mirror direction is not a unit vector');
+        assert(rate > 0, 'the turn rate is not positive');
 
         const { turn } = angles_of(facing);
         const way = Math.sign(Math.sin(turn - this.turn.value));
@@ -275,7 +275,7 @@ export class Mirror {
     }
 
     public move(up: boolean, delay = 0): void {
-        assert(delay >= 0, 'a mirror can not move before it is told to');
+        assert(delay >= 0, 'the delay is negative');
 
         const goal = up ? 0 : DEPTH_DOWN;
 
@@ -287,7 +287,7 @@ export class Mirror {
     }
 
     public set(up: boolean, facing: Vector): void {
-        assert(is_vector(facing), 'a mirror faces some way');
+        assert(is_vector(facing), 'the mirror direction is not a valid vector');
 
         const { tip, turn } = angles_of(facing);
         this.move(up);
@@ -301,8 +301,8 @@ export class Mirror {
 }
 
 export function bound_light(mirrors: readonly Mirror[], opening: Opening): readonly Bound[] {
-    assert(mirrors.length > 0, 'there are no mirrors to look for');
-    assert(opening.size > 0, 'no light comes through a closed hole');
+    assert(mirrors.length > 0, 'the list of mirrors is empty');
+    assert(opening.size > 0, 'the size of the opening is not positive');
 
     const beams = trace_ways(mirrors).map((way, index) => {
         const from = index === 0 ? opening.spot : at(mirrors, index - 1).center;
@@ -322,7 +322,7 @@ export function bound_light(mirrors: readonly Mirror[], opening: Opening): reado
 
 export function trace_ways(mirrors: readonly Mirror[]): readonly Vector[] {
     assert(mirrors.length <= MIRROR_TOTAL, 'there are too many mirrors');
-    assert(mirrors.length < BEAM_TOTAL, 'every mirror sends the light on');
+    assert(mirrors.length < BEAM_TOTAL, 'there are too many mirrors for the beams');
 
     const first = normalize(subtract(at(mirrors, 0).base, MEASURES.glass_center));
     const ways: Vector[] = [first];
@@ -342,7 +342,7 @@ export function trace_ways(mirrors: readonly Mirror[]): readonly Vector[] {
 
 export function pack_rows(rows: readonly (readonly number[])[], total: number): Float32Array {
     assert(rows.length <= total, 'there are too many rows');
-    assert(rows.every((row) => row.length === 4), 'a row has four values');
+    assert(rows.every((row) => row.length === 4), 'a row does not have 4 values');
 
     const packed = new Float32Array(total * 4);
     packed.set(rows.flat());
@@ -351,22 +351,22 @@ export function pack_rows(rows: readonly (readonly number[])[], total: number): 
 }
 
 function reach(from: Vector, way: Vector, { size, spot }: Goal): number {
-    assert(is_vector(from, way), 'light goes some way from somewhere');
-    assert(is_vector(spot), 'the light is meant for some spot');
-    assert(size > 0, 'nothing is lit that has no size');
+    assert(is_vector(from, way), 'the position or the direction is not a valid vector');
+    assert(is_vector(spot), 'the goal position is not a valid vector');
+    assert(size > 0, 'the size of the goal is not positive');
 
     const across = subtract(spot, from);
     const along = dot(across, way);
     const beside = length(subtract(across, scale(way, along)));
     const share = along > 0 ? 1 - smooth(NEAR_SHARE * size, FAR_SHARE * size, beside) : 0;
-    assert(share >= 0, 'no less than no light arrives');
+    assert(share >= 0, 'the share is negative');
 
     return share;
 }
 
 export function find_arrival(mirrors: readonly Mirror[], goal: Goal): number {
-    assert(mirrors.length > 0, 'there are no mirrors to send the light on');
-    assert(goal.size > 0, 'nothing is lit that has no size');
+    assert(mirrors.length > 0, 'the list of mirrors is empty');
+    assert(goal.size > 0, 'the size of the goal is not positive');
 
     const ways = trace_ways(mirrors).slice(1);
 
@@ -378,13 +378,13 @@ export function find_arrival(mirrors: readonly Mirror[], goal: Goal): number {
     });
 
     const arrival = shares.length > 0 ? Math.min(...shares) : 0;
-    assert(arrival <= 1, 'no more light arrives than was sent');
+    assert(arrival <= 1, 'the share of arriving light is greater than 1');
 
     return arrival;
 }
 
 export function describe_light(mirrors: readonly Mirror[]): Uniforms {
-    assert(mirrors.length > 0, 'there are no mirrors to describe');
+    assert(mirrors.length > 0, 'the list of mirrors is empty');
 
     const ways = trace_ways(mirrors);
     const centers = mirrors.map(({ center, up }) => [...center, up ? 1 : 0]);

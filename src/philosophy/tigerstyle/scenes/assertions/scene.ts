@@ -71,24 +71,24 @@ export class Assertions implements Scene {
     private world = 0;
 
     private constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'the player has no bones');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
 
         this.bassist = new Bassist(cast);
         this.camera = new Camera(PLAN);
         this.cast = cast;
         this.ghosts = cast.layout.bones.filter((name) => name.startsWith(GHOST));
-        assert(this.ghosts.length > 0, 'the painted arm cannot leave the bass');
+        assert(this.ghosts.length > 0, 'the cast has no ghost bones');
     }
 
     public static async load(library: Library): Promise<Assertions> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         return new Assertions(await library.load(layout, address));
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const turned = now.step === 2 ? now.since % ROUND : 0;
         const frozen = turned > FREEZE_AT && turned < FREEZE_END;
@@ -129,7 +129,7 @@ export class Assertions implements Scene {
     }
 
     private pose(now: Now): void {
-        assert(now.started >= 0, 'the scene never opened');
+        assert(now.started >= 0, 'the scene time is negative');
 
         const grown = this.read_grown(now);
         const cover = smooth(0, 0.04, this.paint);
@@ -157,7 +157,7 @@ export class Assertions implements Scene {
     private read_breath(): number {
         const bar = this.world / BEAT % 16 / 16;
         const breath = smooth(0.29, 0.35, bar) * (1 - smooth(0.36, 0.46, bar));
-        assert(breath >= 0, 'nobody breathes less than nothing');
+        assert(breath >= 0, 'the breath level is negative');
 
         return breath;
     }
@@ -167,29 +167,29 @@ export class Assertions implements Scene {
         const drawn = smooth(0.02, 0.09, bar) * (1 - smooth(0.12, 0.24, bar));
         const flicker = Math.sin(this.world * 9.1) * Math.sin(this.world * 5.3);
         const ember = 0.42 + 1.5 * drawn + 0.06 * flicker;
-        assert(ember > 0, 'the cigarette went out');
+        assert(ember > 0, 'the brightness of the ember is not positive');
 
         return ember;
     }
 
     private read_grown({ started, step }: Now): number {
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (step > 0) return 1;
 
         const beats = Math.max(0, started / BEAT - 1.5);
         const whole = Math.floor(beats);
         const grown = (whole + smooth(0, 0.72, beats - whole)) / (BEATS_PAINT - 1.5);
-        assert(grown >= 0, 'the paint never dries backwards');
+        assert(grown >= 0, 'the growth is negative');
 
         return clamp(grown, 0, 1);
     }
 
     private settle({ spent, step }: Now, turned: number): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(turned >= 0, 'the round never began');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
+        assert(turned >= 0, 'the time in the round is negative');
 
         const [haze, paint, title] = at(GOALS, step);
         this.haze = ease(this.haze, haze, step === 1 ? 2.6 : 4.5, spent);
@@ -207,8 +207,8 @@ export class Assertions implements Scene {
         }
     }
     private slip_arm(): void {
-        assert(this.slip >= 0, 'the paint slips one way');
-        assert(this.ghosts.length > 0, 'the painted arm cannot leave the bass');
+        assert(this.slip >= 0, 'the slip of the arm is negative');
+        assert(this.ghosts.length > 0, 'the cast has no ghost bones');
 
         const pivot = this.cast.read_spot('shoulder');
         const tilted = spin([0, 0, 1], this.slip * SLIP_DEGREES);

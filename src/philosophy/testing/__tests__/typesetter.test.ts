@@ -44,11 +44,11 @@ function ends_small(line: string): boolean {
 }
 
 function fill({ size, top, leading }: Block, words: string, room: Room, tail: number): string[] {
-    assert(leading >= size, 'the lines lie on one another');
-    assert(room.width > room.corner[0], 'the portrait leaves no room for words');
-    assert(tail >= 0, 'the arrow has no size');
-    assert(top >= 0, 'the words begin above the box');
-    assert(words.length > 0, 'nothing is written');
+    assert(leading >= size, 'the line height is less than the font size');
+    assert(room.width > room.corner[0], 'the text box is not wider than the portrait');
+    assert(tail >= 0, 'the width of the arrow is negative');
+    assert(top >= 0, 'the top of the block is negative');
+    assert(words.length > 0, 'the text is empty');
 
     const list = words.split(' ');
     const lines = [''];
@@ -72,22 +72,22 @@ function fill({ size, top, leading }: Block, words: string, room: Room, tail: nu
 }
 
 function find_high(typesetter: Typesetter, step: PageStep, room: Room): number {
-    assert(typesetter !== null, 'nobody sets the words');
-    assert(step.text.length > 0, 'there is nothing to say');
-    assert(room.width > 0, 'there is no room for words');
+    assert(typesetter !== null, 'the typesetter is null');
+    assert(step.text.length > 0, 'the text of the step is empty');
+    assert(room.width > 0, 'the width of the text box is not positive');
 
     return typesetter.fit_step(step, room, Infinity).height;
 }
 
 function measure(text: string, size: number): number {
-    assert(size > 0, 'the letters have no size');
-    assert(text.length > 0, 'there is nothing to measure');
+    assert(size > 0, 'the font size is not positive');
+    assert(text.length > 0, 'the text is empty');
 
     return [...text].reduce((sum, letter) => sum + size * measure_letter(letter), 0);
 }
 
 function measure_letter(letter: string): number {
-    assert(letter.length > 0, 'there is no letter');
+    assert(letter.length > 0, 'the letter is empty');
 
     if (SLIM.includes(letter)) return LETTER_SLIM;
     return BROAD.includes(letter) ? LETTER_BROAD : LETTER;
@@ -97,7 +97,7 @@ function read_size(font: string): number {
     assert(font.includes('px '), 'the font has no size in pixels');
 
     const size = Number.parseFloat(at(font.split(' '), 1));
-    assert(size > 0, 'the letters have no size');
+    assert(size > 0, 'the font size is not positive');
 
     return size;
 }
@@ -112,7 +112,7 @@ afterAll(() => {
     new Typesetter().forget_fonts();
 });
 
-describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
+describe.each(Object.entries(ROOMS))('the text on %s', (_, room) => {
     const typesetter = new Typesetter();
 
     function write(): readonly (readonly [string, Block, number])[] {
@@ -128,14 +128,14 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         });
     }
 
-    test('are all there, in their order', () => {
+    test('contains all words in the original order', () => {
         for (const [words, { lines }] of write()) {
             expect(lines.map((line) => line.words).join('').trimEnd()).toBe(words);
             expect(lines.slice(1).every((line) => !line.words.startsWith(' '))).toBe(true);
         }
     });
 
-    test('stay inside the box and leave room for the arrow behind the last one', () => {
+    test('fits into the box with room for the arrow after the last line', () => {
         for (const [, { lines, size }, tail] of write()) {
             const ends = lines.map(({ indent, words }, index) => (
                 indent + measure(words.trimEnd(), size) + (index === lines.length - 1 ? tail : 0)
@@ -145,7 +145,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         }
     });
 
-    test('step aside for the portrait and nowhere else', () => {
+    test('only the lines beside the portrait are indented', () => {
         for (const [, { leading, lines, top }] of write()) {
             const beside = lines.map((__, index) => top + index * leading < room.corner[1]);
 
@@ -155,7 +155,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         }
     });
 
-    test('never lie on one another', () => {
+    test('the heading and the lines of the text do not overlap', () => {
         const blocks = write().map(([, block]) => block);
 
         for (let index = 0; index < blocks.length; index += 2) {
@@ -166,7 +166,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         }
     });
 
-    test('need no more lines than a writer who fills every line', () => {
+    test('has no more lines than greedy line breaking', () => {
         for (const [words, block, tail] of write()) {
             const filled = fill(block, words, room, tail);
             expect(block.lines.length).toBeLessThanOrEqual(filled.length);
@@ -175,7 +175,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         }
     });
 
-    test('break after a sentence more often and after a small word less often than his', () => {
+    test('breaks more after sentences and less after short words than greedy line breaking', () => {
         const written = write();
 
         const ours = written.flatMap(([, { lines }]) => (
@@ -190,7 +190,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         expect(ours.filter(ends_small).length).toBeLessThan(his.filter(ends_small).length);
     });
 
-    test('are as large as they can be in the height they get', () => {
+    test('fit_step returns the largest font size that fits the height', () => {
         const least = Math.ceil(room.size * 0.9);
         const sizes = Array.from({ length: room.size - least + 1 }, (__, step) => room.size - step);
 
@@ -206,7 +206,7 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
         }
     });
 
-    test('fit into one box for the whole way, almost all of them in the full size', () => {
+    test('find_tall returns a height that fits almost all texts at full size', () => {
         const tall = typesetter.find_tall(STEPS, room);
         const notes = STEPS.map((step) => typesetter.fit_step(step, room, tall));
         const full = notes.filter(({ text }) => text.size === room.size);
@@ -219,11 +219,11 @@ describe.each(Object.entries(ROOMS))('the words on %s', (_, room) => {
     });
 });
 
-describe('a box that changes its size', () => {
+describe('a text box with a variable size', () => {
     const typesetter = new Typesetter();
     const widths = Array.from({ length: 24 }, (_, index) => 260 + index * 20);
 
-    test.each(widths)('holds every word at %i pixels', (width) => {
+    test.each(widths)('contains all words at a width of %i pixels', (width) => {
         const room = { ...at(Object.values(ROOMS), 0), width };
         const tall = typesetter.find_tall(STEPS, room);
         const notes = STEPS.map((step) => typesetter.fit_step(step, room, tall));
@@ -237,7 +237,7 @@ describe('a box that changes its size', () => {
         }
     });
 
-    test.each(Object.entries(ROOMS))('is as high as almost every text on %s', (_, room) => {
+    test.each(Object.entries(ROOMS))('fits at least 95 percent of texts on %s', (_, room) => {
         for (const size of [16, 19, 22]) {
             for (const width of [room.width - 40, room.width, room.width + 90]) {
                 const place = { ...room, size, width };
@@ -255,8 +255,8 @@ describe('a box that changes its size', () => {
     });
 
     test.each([
-        ['every page when one text is a little longer', 1],
-        ['one page alone when its text is much longer', 4],
+        ['all pages when one text is slightly longer', 1],
+        ['one page only when its text is much longer', 4],
     ])('grows for %s', (_, more) => {
         const room = at(Object.values(ROOMS), 2);
         const sentence = 'One run stores the whole output and every later run compares its own. ';
@@ -272,7 +272,7 @@ describe('a box that changes its size', () => {
         expect(typesetter.fit_step(long, room, tall).height > tall).toBe(more > 1);
     });
 
-    test('lets a word that is longer than the box stand alone', () => {
+    test('puts a word that is wider than the box on its own line', () => {
         const step = {
             ...at(STEPS, 0),
             heading: 'Incomprehensibilities.',
@@ -286,7 +286,7 @@ describe('a box that changes its size', () => {
         expect(text.lines.map(({ words }) => words)).toEqual(['So ', 'unbelievably ', 'long.']);
     });
 
-    test('ends a line with a sentence when the rest still fits', () => {
+    test('breaks after a sentence if the rest fits into the next line', () => {
         const step = {
             ...at(STEPS, 0),
             heading: 'Once.',

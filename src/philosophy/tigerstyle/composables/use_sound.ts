@@ -20,9 +20,9 @@ export interface Club {
 }
 
 export function use_sound(club: Club): Speaker {
-    assert(typeof club.has_picture === 'function', 'the page has a picture or it is plain');
-    assert(typeof club.is_still === 'function', 'the page is still or it moves');
-    assert(club.page.value.steps.length > 0, 'a page has at least one step');
+    assert(typeof club.has_picture === 'function', 'the has_picture callback is not a function');
+    assert(typeof club.is_still === 'function', 'the is_still callback is not a function');
+    assert(club.page.value.steps.length > 0, 'the page has no steps');
 
     const { has_picture, is_still, page, page_after, place, replay } = club;
     const clock = new StillClock();

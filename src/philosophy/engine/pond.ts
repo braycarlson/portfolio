@@ -64,7 +64,7 @@ export class Pond {
     }
 
     private add(plan: RingPlan): void {
-        assert(plan.size > 0, 'a ring has a size');
+        assert(plan.size > 0, 'the size of the ring is not positive');
 
         if (Math.abs(plan.strength) < STRENGTH_MIN) return;
 
@@ -84,7 +84,7 @@ export class Pond {
     }
 
     private lull(x: number, z: number): Swell {
-        assert(Number.isFinite(x + z), 'the water is read at a spot');
+        assert(Number.isFinite(x + z), 'the position is not finite');
 
         return LULLS.reduce((sum, lull) => {
             const rate = Math.sqrt(GRAVITY * Math.hypot(lull.x, lull.z));
@@ -101,7 +101,7 @@ export class Pond {
     }
 
     public get count(): number {
-        assert(this.rings.length <= RINGS_MAX, 'there are too many rings');
+        assert(this.rings.length <= RINGS_MAX, 'the number of rings exceeds the capacity');
 
         return this.rings.length;
     }
@@ -110,7 +110,7 @@ export class Pond {
         return LULLS.flatMap(({ phase, x, z }) => {
             const rate = Math.sqrt(GRAVITY * Math.hypot(x, z));
             const turn = (phase - rate * this.time) % (2 * Math.PI);
-            assert(Number.isFinite(turn), 'the swell is out of range');
+            assert(Number.isFinite(turn), 'the phase of the swell is not finite');
 
             return [x, z, turn, LULL_HEIGHT];
         });
@@ -118,20 +118,20 @@ export class Pond {
 
     public get opened(): number {
         const opened = this.wakes.filter(({ open }) => open).length;
-        assert(opened <= this.wakes.length, 'there are more open falls than falls');
+        assert(opened <= this.wakes.length, 'the number of open wakes exceeds the total');
 
         return Math.min(OPEN_MAX, opened);
     }
 
     public get surge(): number {
         const surge = this.wakes.reduce((sum, wake) => sum + wake.surge, 0);
-        assert(Number.isFinite(surge), 'the water is out of range');
+        assert(Number.isFinite(surge), 'the surge of the water is not finite');
 
         return surge;
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.time += elapsed;
 
@@ -173,15 +173,15 @@ export class Pond {
     }
 
     public press(x: number, z: number, strength: number, source: number | null = null): void {
-        assert(Number.isFinite(x + z + strength), 'a push has a spot and a strength');
-        assert(source === null || source >= 0, 'the stones are counted from zero');
+        assert(Number.isFinite(x + z + strength), 'the position or the strength is not finite');
+        assert(source === null || source >= 0, 'the stone index is negative');
 
         this.add({ kind: 'press', size: 0.62, source, strength, x, z });
     }
 
     public read(x: number, z: number, source: number | null = null): Swell {
-        assert(Number.isFinite(x + z), 'the water is read at a spot');
-        assert(source === null || source >= 0, 'the stones are counted from zero');
+        assert(Number.isFinite(x + z), 'the position is not finite');
+        assert(source === null || source >= 0, 'the stone index is negative');
 
         let { height, slope_x, slope_z } = this.lull(x, z);
 
@@ -218,14 +218,14 @@ export class Pond {
     }
 
     public ripple(x: number, z: number, size: number, strength: number): void {
-        assert(Number.isFinite(x + z + strength), 'a ripple has a spot and a strength');
-        assert(size > 0, 'a ripple has a size');
+        assert(Number.isFinite(x + z + strength), 'the position or the strength is not finite');
+        assert(size > 0, 'the size of the ripple is not positive');
 
         this.add({ kind: 'drop', size, source: null, strength, x, z });
     }
 
     public wake(spot: Vector): Wake {
-        assert(is_vector(spot), 'whatever wades is at a spot');
+        assert(is_vector(spot), 'the position of the wake is not a valid vector');
 
         this.woken += 1;
         const wake = new Wake(this.spread, spot, this.woken * SEED_STRIDE % (2 * Math.PI));

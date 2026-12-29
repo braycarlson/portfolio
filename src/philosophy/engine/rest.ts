@@ -11,13 +11,13 @@ export class Rest {
     }
 
     public advance(seconds: number, wanted: boolean): number {
-        assert(seconds >= 0, 'time ran backwards');
-        assert(typeof wanted === 'boolean', 'the picture comes to rest or it goes on');
+        assert(seconds >= 0, 'the number of seconds is negative');
+        assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
 
         const change = seconds / EASE_SECONDS;
         this.speed = clamp(this.speed + (wanted ? -change : change), 0, 1);
         const paced = seconds * smooth(0, 1, this.speed);
-        assert(paced <= seconds, 'a picture that comes to rest does not hurry');
+        assert(paced <= seconds, 'the paced time exceeds the elapsed time');
 
         return paced;
     }

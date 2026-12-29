@@ -7,8 +7,8 @@ import { Pace } from '../engine/pace';
 const CONTEXT: ProxyHandler<object> = Object.freeze({ get: answer });
 
 function answer(context: object, name: string | symbol): unknown {
-    assert(context !== null, 'nothing is asked');
-    assert(typeof name === 'string', 'a drawing context is asked by name');
+    assert(context !== null, 'the context is null');
+    assert(typeof name === 'string', 'the property name is not a string');
 
     if (Object.hasOwn(context, name)) return Reflect.get(context, name);
     if (name === 'isContextLost') return is_lost;
@@ -25,8 +25,8 @@ function is_lost(): boolean {
 }
 
 function open_file(address: string, missing: ReadonlySet<string>): Promise<Response> {
-    assert(address.startsWith('/'), 'a file is opened by its whole address');
-    assert(missing !== null, 'some files are missing or none');
+    assert(address.startsWith('/'), 'the file address is not an absolute path');
+    assert(missing !== null, 'the set of missing files is null');
 
     const lost = [...missing].some((ending) => address.endsWith(ending));
 
@@ -36,25 +36,25 @@ function open_file(address: string, missing: ReadonlySet<string>): Promise<Respo
 }
 
 function run_at_once<Result>(work: () => Result): Promise<Result> {
-    assert(typeof work === 'function', 'there is nothing to do');
+    assert(typeof work === 'function', 'the work callback is not a function');
 
     return Promise.resolve().then(work);
 }
 
 export function create_context(answers: Readonly<Record<string, unknown>>): WebGL2RenderingContext {
-    assert(answers !== null, 'the drawing context knows nothing');
+    assert(answers !== null, 'the answers of the context are null');
 
     return new Proxy(answers, CONTEXT) as unknown as WebGL2RenderingContext;
 }
 
 export function create_gpu(answers: Readonly<Record<string, unknown>> = {}): Gpu {
-    assert(!Object.hasOwn(answers, 'canvas'), 'the drawing context has no canvas');
+    assert(!Object.hasOwn(answers, 'canvas'), 'the answers contain an unexpected canvas');
 
     return new Gpu(create_context(answers));
 }
 
 export function create_library(gpu = create_gpu()): Library {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
 
     open_files();
     spyOn(Pace.prototype, 'run').mockImplementation(run_at_once);
@@ -63,7 +63,7 @@ export function create_library(gpu = create_gpu()): Library {
 }
 
 export function open_files(missing: ReadonlySet<string> = new Set()): void {
-    assert(missing !== null, 'some files are missing or none');
+    assert(missing !== null, 'the set of missing files is null');
 
     spyOn(globalThis, 'fetch').mockImplementation(((address: string) => (
         open_file(address, missing)

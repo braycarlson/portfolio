@@ -156,9 +156,9 @@ export class PrimaryColors implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, band: Band, inks: Inks) {
-        assert(cast.layout.rigs !== undefined, 'nobody holds the pen');
-        assert(Object.keys(band).length === COLORS, 'the quartet is not complete');
-        assert(inks.sketch !== null, 'the pen is dry');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(Object.keys(band).length === COLORS, 'the number of players is incorrect');
+        assert(inks.sketch !== null, 'the ink of the sketch is null');
 
         this.band = band;
         this.cast = cast;
@@ -167,7 +167,7 @@ export class PrimaryColors implements Scene {
     }
 
     public static async load(library: Library): Promise<PrimaryColors> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [cast, bassist, drummer, pianist, trumpeter] = await Promise.all([
             library.load(layout, address),
@@ -186,8 +186,8 @@ export class PrimaryColors implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.step = now.step;
@@ -231,9 +231,9 @@ export class PrimaryColors implements Scene {
     }
 
     private advance(part: Part, index: number, now: Now): Part {
-        assert(part.grown >= 0, 'paint grows from nothing');
-        assert(index < COLORS, 'there are four colors');
-        assert(now.spent >= 0, 'time ran backwards');
+        assert(part.grown >= 0, 'the growth is negative');
+        assert(index < COLORS, 'the color index is out of range');
+        assert(now.spent >= 0, 'the elapsed time is negative');
 
         const { spent, step } = now;
         const line = at(FILLS, index);
@@ -294,7 +294,7 @@ export class PrimaryColors implements Scene {
     }
 
     private draw_answers(): void {
-        assert(this.replies.length === COLORS, 'all four answer');
+        assert(this.replies.length === COLORS, 'the number of replies is incorrect');
 
         for (const [index, { gone, reach }] of this.replies.entries()) {
             const { spots, wide } = at(ANSWERS, index);
@@ -353,8 +353,8 @@ export class PrimaryColors implements Scene {
     }
 
     private pose_writer({ lifted, place }: Pen): void {
-        assert(lifted >= 0, 'the pen goes through the table');
-        assert(place.length === 2, 'the pen is somewhere over the paper');
+        assert(lifted >= 0, 'the pen height is negative');
+        assert(place.length === 2, 'the pen position does not have 2 coordinates');
 
         const { writer } = this;
         this.cast.move('world', BASIS_STILL, VECTOR_ZERO);
@@ -415,7 +415,7 @@ export class PrimaryColors implements Scene {
     }
 
     private read_music(index: number): Music {
-        assert(index < COLORS, 'there are four colors');
+        assert(index < COLORS, 'the color index is out of range');
 
         const { energy, grown, light } = at(this.parts, index);
 
@@ -423,8 +423,8 @@ export class PrimaryColors implements Scene {
     }
 
     private show({ started, step }: Now): void {
-        assert(started >= 0, 'the scene never opened');
-        assert(step === this.step, 'the scene is a step behind');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step === this.step, 'the step differs from the current step');
 
         this.cast.level('title', read_title(this.title));
 
@@ -451,14 +451,14 @@ export class PrimaryColors implements Scene {
 }
 
 function read_vector([x = 0, y = 0, z = 0]: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'a direction points somewhere');
+    assert(Number.isFinite(x + y + z), 'the vector is not finite');
 
     return [x, y, z];
 }
 
 function read_paper([x, y]: Vector, high: number): Vector {
-    assert(Number.isFinite(x + y), 'a point is somewhere on the paper');
-    assert(high >= 0, 'the pen goes through the table');
+    assert(Number.isFinite(x + y), 'the position is not finite');
+    assert(high >= 0, 'the pen height is negative');
 
     const { away, place, right } = layout.napkin;
     const [a = 0, b = 0, c = 0] = place;

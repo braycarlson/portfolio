@@ -62,7 +62,7 @@ export const SCENE = direct({
 });
 
 function camp_out(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { aspect, time } = now;
     const [first, far] = aspect > 1 ? [-262, 108] : [-140, 68];
@@ -85,8 +85,8 @@ function camp_out(now: Now): Part[] {
 }
 
 function rest_beside(now: Now, move: 'loaf' | 'nap'): Part {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(move in MOVES, 'nobody taught her that');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(move in MOVES, 'the move does not exist');
 
     return act({
         clock: now.time,
@@ -97,13 +97,13 @@ function rest_beside(now: Now, move: 'loaf' | 'nap'): Part {
 }
 
 function sleep(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return [act(perform(TIRED, now.clock)), rest_beside(now, 'nap')];
 }
 
 function slip_away(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const way = Math.max(clock - LEAVES, 0) * SPEED;

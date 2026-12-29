@@ -37,7 +37,7 @@ export class Wall implements Barrier {
     public readonly soak = new Soak();
 
     constructor(shape: WallShape) {
-        assert(Math.min(shape.height, shape.length, shape.thick) > 0, 'the wall has no size');
+        assert(Math.min(shape.height, shape.length, shape.thick) > 0, 'the wall size is invalid');
 
         this.shape = shape;
         this.from = this.depth;
@@ -46,14 +46,14 @@ export class Wall implements Barrier {
 
     private get depth(): number {
         const depth = 2 * this.shape.height + SINK_CLEARANCE;
-        assert(depth > SINK_CLEARANCE, 'the wall has no height');
+        assert(depth > SINK_CLEARANCE, 'the depth does not exceed the clearance');
 
         return depth;
     }
 
     public get remaining(): number {
         const remaining = Math.max(0, MOVE_SECONDS - this.clock);
-        assert(Number.isFinite(remaining), 'the wall never arrives');
+        assert(Number.isFinite(remaining), 'the remaining time is not finite');
 
         return remaining;
     }
@@ -69,9 +69,9 @@ export class Wall implements Barrier {
     }
 
     public advance(elapsed: number, pond: Pond, random: Random): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(typeof random === 'function', 'the water needs a source of chance');
-        assert(pond !== null, 'the wall stands in water');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(typeof random === 'function', 'the random source is not a function');
+        assert(pond !== null, 'the pond is null');
 
         const before = this.sunk;
         this.clock += elapsed;
@@ -106,32 +106,32 @@ export class Wall implements Barrier {
     }
 
     public beside(spot: Vector): number {
-        assert(is_vector(spot), 'a wall is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const { length, thick, turned, x, z } = this.shape;
         const [aside, along] = turned ? [spot[2] - z, spot[0] - x] : [spot[0] - x, spot[2] - z];
         const across = Math.max(Math.abs(aside) - thick, 0);
         const far = Math.hypot(across, Math.max(Math.abs(along) - length, 0));
-        assert(far >= 0, 'nothing is closer to a wall than its surface');
+        assert(far >= 0, 'the distance to the wall is negative');
 
         return far;
     }
 
     public distance(spot: Vector): number {
-        assert(is_vector(spot), 'a wall is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const top = 2 * this.shape.height - Math.min(this.sunk, this.to);
 
         if (top <= 0) return Infinity;
 
         const far = Math.hypot(this.beside(spot), Math.max(spot[1] - top, 0));
-        assert(far >= 0, 'nothing is closer to a wall than its surface');
+        assert(far >= 0, 'the distance to the wall is negative');
 
         return far;
     }
 
     public move(up: boolean, delay = 0): void {
-        assert(delay >= 0, 'a wall can not move before it is told to');
+        assert(delay >= 0, 'the delay is negative');
 
         const goal = up ? 0 : this.depth;
 
@@ -154,7 +154,7 @@ export class Wall implements Barrier {
 }
 
 export function bound_walls(walls: readonly Wall[]): readonly Bound[] {
-    assert(walls.length > 0, 'there are no walls to look for');
+    assert(walls.length > 0, 'the list of walls is empty');
 
     return walls.flatMap(({ shape, sunk }, index) => {
         const { height, length, thick, turned, x, z } = shape;
@@ -172,7 +172,7 @@ export function bound_walls(walls: readonly Wall[]): readonly Bound[] {
 }
 
 export function describe_walls(walls: readonly Wall[]): Uniforms {
-    assert(walls.length > 0, 'there are no walls to describe');
+    assert(walls.length > 0, 'the list of walls is empty');
 
     return {
         u_wall_damps: walls.map(({ soak }) => soak.damp),

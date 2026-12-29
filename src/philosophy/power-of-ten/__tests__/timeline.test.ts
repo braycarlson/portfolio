@@ -14,7 +14,7 @@ const SHORTEST = Math.min(...PAGES.flatMap(({ kind }, index) => {
 }));
 
 function lay_out(random: Random): readonly Span[] {
-    assert(typeof random === 'function', 'a row of names needs a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const total = 1 + Math.floor(5 * random());
     const gap = 9 + 26 * random();
@@ -30,8 +30,8 @@ function lay_out(random: Random): readonly Span[] {
     return spans;
 }
 
-describe('the names of the steps', () => {
-    test.each(CASES)('find the moment under the pointer again, case %d', (seed) => {
+describe('find_spot', () => {
+    test.each(CASES)('returns the step and the share at a position, case %d', (seed) => {
         const random = create_random(seed);
         const spans = lay_out(random);
         const step = Math.floor(random() * spans.length);
@@ -44,7 +44,7 @@ describe('the names of the steps', () => {
         expect(found.share).toBeCloseTo(share, 9);
     });
 
-    test.each(CASES)('start a step when the pointer is near its start, case %d', (seed) => {
+    test.each(CASES)('returns share 0 near the start of a step, case %d', (seed) => {
         const random = create_random(seed);
         const spans = lay_out(random);
         const step = Math.floor(random() * spans.length);
@@ -53,7 +53,7 @@ describe('the names of the steps', () => {
         expect(find_spot(spans, x)).toEqual({ share: 0, step });
     });
 
-    test.each(CASES)('hold the end of a step between two names, case %d', (seed) => {
+    test.each(CASES)('returns share 1 between 2 step names, case %d', (seed) => {
         const random = create_random(seed);
         const spans = lay_out(random);
 
@@ -65,7 +65,7 @@ describe('the names of the steps', () => {
         }
     });
 
-    test('end where they end, however far the pointer is dragged', () => {
+    test('clamps positions outside of the timeline', () => {
         const spans = [{ left: 40, right: 110 }, { left: 130, right: 190 }];
 
         expect(find_spot(spans, -5000)).toEqual({ share: 0, step: 0 });
@@ -73,13 +73,13 @@ describe('the names of the steps', () => {
     });
 });
 
-describe('the line under the name of a step', () => {
+describe('round_played', () => {
     const FRAMES = 60;
 
     test.each([
         { changes: 16, handheld: true, name: 105 },
         { changes: FRAMES, handheld: false, name: 150 },
-    ])('grows by a pixel at most (handheld: $handheld)', ({ changes, handheld, name }) => {
+    ])('changes by at most 1 pixel (handheld: $handheld)', ({ changes, handheld, name }) => {
         const total = Math.round(FRAMES * SHORTEST);
         const played = Array.from({ length: total + 1 }, (_, frame) => frame / total);
         const spots = played.map((share) => round_played(share, handheld));

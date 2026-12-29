@@ -18,7 +18,7 @@ export interface Spot {
 
 export function find_spot(spans: readonly Span[], x: number): Spot {
     assert(spans.length > 0, 'the timeline has no steps');
-    assert(Number.isFinite(x), 'the pointer is somewhere');
+    assert(Number.isFinite(x), 'the pointer position is not finite');
 
     const begun = spans.filter(({ left }) => left - START_REACH <= x);
     const step = Math.max(0, begun.length - 1);
@@ -29,12 +29,12 @@ export function find_spot(spans: readonly Span[], x: number): Spot {
 }
 
 export function round_played(played: number, handheld: boolean): number {
-    assert(played >= 0, 'a step can not be played less than not at all');
-    assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
+    assert(played >= 0, 'the played share is negative');
+    assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
     const rounds_to = handheld ? ROUNDS_TO_HANDHELD : ROUNDS_TO;
     const rounded = Math.round(played * rounds_to) / rounds_to;
-    assert(rounded <= 1, 'a step can not be played beyond its end');
+    assert(rounded <= 1, 'the played share is greater than 1');
 
     return rounded;
 }

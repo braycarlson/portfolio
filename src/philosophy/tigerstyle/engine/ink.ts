@@ -36,14 +36,14 @@ interface InkTouch {
 export type InkStroke = InkTouch & ({ readonly eye: Vector } | { readonly facing: Vector });
 
 function read_way(before: Vector, after: Vector, facing: Vector): Vector {
-    assert(before.length === after.length, 'a stroke leads from one place to another');
-    assert(facing.length === 3, 'a stroke faces somewhere');
+    assert(before.length === after.length, 'the sizes of the two positions differ');
+    assert(facing.length === 3, 'the facing direction does not have 3 components');
 
     const x = after[0] - before[0];
     const y = after[1] - before[1];
     const z = after[2] - before[2];
     const far = Math.sqrt(x * x + y * y + z * z);
-    assert(Number.isFinite(far), 'a stroke goes nowhere');
+    assert(Number.isFinite(far), 'the distance between the points is not finite');
 
     if (far <= 0.00001) return cross(facing, [0, 0, 1]);
 
@@ -63,14 +63,14 @@ export class Ink {
     private stale = true;
 
     constructor(gpu: Gpu, size: InkSize, groups: readonly string[]) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(size.points > 2, 'a stroke has at least three points');
-        assert(groups.length > 0, 'ink has at least one group');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(size.points > 2, 'a stroke has fewer than 3 points');
+        assert(groups.length > 0, 'the list of groups is empty');
 
         const { columns = COLUMNS, points, points_far = points, strokes } = size;
         const count = points * strokes;
         const stride = (points - 1) / (points_far - 1);
-        assert(Number.isInteger(stride), 'a stroke keeps its first and its last point from afar');
+        assert(Number.isInteger(stride), 'the stride of the far points is not an integer');
 
         this.size = size;
         this.lines = create_lines(count);
@@ -111,15 +111,15 @@ export class Ink {
     }
 
     public draw_paint(program: Program, values: Uniforms, far: boolean): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert('u_view' in values, 'ink is drawn from a view');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert('u_view' in values, 'the uniform u_view is missing');
 
         this.paint.draw(program, values, far && this.corners_far > 0);
     }
 
     public fill(strokes: number): void {
-        assert(strokes >= 0, 'the strokes are counted from zero');
-        assert(strokes <= this.size.strokes, 'there is no ink left for another stroke');
+        assert(strokes >= 0, 'the number of strokes is negative');
+        assert(strokes <= this.size.strokes, 'the number of strokes exceeds the capacity');
 
         this.laid = strokes;
         this.stale = true;
@@ -131,12 +131,12 @@ export class Ink {
         swell?: (share: number) => number,
         grade?: (share: number) => number,
     ): void {
-        assert(stroke.group >= 0, 'the groups are counted from zero');
-        assert(Number.isFinite(stroke.seed), 'a stroke has a seed');
-        assert(stroke.tone < TONES, 'there is no such tone');
-        assert(stroke.width >= 0, 'a stroke is never narrower than nothing');
-        assert(typeof path === 'function', 'a stroke follows a path');
-        assert(this.laid < this.size.strokes, 'there is no ink left for another stroke');
+        assert(stroke.group >= 0, 'the group index is negative');
+        assert(Number.isFinite(stroke.seed), 'the seed of the stroke is not finite');
+        assert(stroke.tone < TONES, 'the tone index is out of range');
+        assert(stroke.width >= 0, 'the width of the stroke is negative');
+        assert(typeof path === 'function', 'the path of the stroke is not a function');
+        assert(this.laid < this.size.strokes, 'the ink has no capacity for another stroke');
 
         const { group, order = 0, seed, taper = TAPER_NONE, tone, width } = stroke;
         const { lines } = this;
@@ -186,8 +186,8 @@ export class Ink {
     }
 
     public level(group: string, level: Partial<Level>): void {
-        assert(group.length > 0, 'a group has a name');
-        assert(Object.keys(level).length > 0, 'the level changes nothing');
+        assert(group.length > 0, 'the group name is empty');
+        assert(Object.keys(level).length > 0, 'the level has no fields');
 
         this.paint.level(group, level);
     }

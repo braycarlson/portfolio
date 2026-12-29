@@ -8,7 +8,7 @@ export interface Place {
 }
 
 export function find_place(id: string): Place {
-    assert(typeof id === 'string', 'a page is found by its id');
+    assert(typeof id === 'string', 'the page id is not a string');
 
     const page = PAGES.findIndex((candidate) => candidate.id === id);
 
@@ -16,9 +16,9 @@ export function find_place(id: string): Place {
 }
 
 export function move_place({ page, step }: Place, stride: number): Place | null {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(Math.abs(stride) === 1, 'a move is one step forward or back');
-    assert(page < PAGES.length, 'there is no such page');
+    assert(step >= 0, 'the step index is negative');
+    assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
+    assert(page < PAGES.length, 'the page index is out of range');
 
     const wanted = step + stride;
     const beyond = PAGES[page + stride];

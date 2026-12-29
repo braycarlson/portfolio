@@ -59,7 +59,7 @@ export const CRACKS: readonly Crack[] = Object.freeze([
 ]);
 
 function wear_of({ reach }: Crack): number {
-    assert(reach >= 0, 'a crack can not be shorter than nothing');
+    assert(reach >= 0, 'the reach of the crack is negative');
 
     return clamp((reach - REACH_HEARD) / (1 - REACH_HEARD), 0, 1);
 }
@@ -74,8 +74,8 @@ export class CrackedStone {
     private readonly stones: Stones;
 
     constructor(stones: Stones, index: number) {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(stones.hidden === index, 'the stone would be drawn twice');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(stones.hidden === index, 'the stone is not hidden');
 
         this.index = index;
         this.stones = stones;
@@ -127,7 +127,7 @@ export class CrackedStone {
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const share = Math.exp(-CRACK_RATE * elapsed);
 
@@ -149,7 +149,7 @@ export class CrackedStone {
     }
 
     public mend(crack: Crack): void {
-        assert(crack.reach >= 0, 'a crack can not be shorter than nothing');
+        assert(crack.reach >= 0, 'the reach of the crack is negative');
 
         this.crack = crack;
         this.clock = 0;
@@ -166,7 +166,7 @@ export class CrackedStone {
     }
 
     public snap(): void {
-        assert(!this.split, 'a broken stone can not break again');
+        assert(!this.split, 'the stone is already broken');
 
         this.clock = 0;
         this.goal = { reach: 1.2, width: 0.044 };
@@ -175,8 +175,8 @@ export class CrackedStone {
     }
 
     public wear(crack: Crack): void {
-        assert(crack.reach >= this.goal.reach, 'a crack never gets shorter');
-        assert(!this.split, 'a broken stone has no crack left to grow');
+        assert(crack.reach >= this.goal.reach, 'the new crack is shorter than the current one');
+        assert(!this.split, 'the stone is already broken');
 
         this.goal = crack;
         this.stones.worn = wear_of(crack);

@@ -62,31 +62,31 @@ const WEAR_FROM = 2;
 const WEAR_LEAST = 0.4;
 
 export function bed(name: string, parts: Partial<Cue> = {}): Cue {
-    assert(name.length > 0, 'a bed has a name');
-    assert(parts !== null, 'a bed is plain or it has settings');
+    assert(name.length > 0, 'the bed name is empty');
+    assert(parts !== null, 'the settings of the bed are null');
 
     return write('bed', name, parts);
 }
 
 export function effect(name: string, parts: Partial<Cue> = {}): Cue {
-    assert(name.length > 0, 'an effect has a name');
-    assert(parts !== null, 'an effect is plain or it has settings');
+    assert(name.length > 0, 'the effect name is empty');
+    assert(parts !== null, 'the settings of the effect are null');
 
     return write('effect', name, parts);
 }
 
 export function music(name: string, parts: Partial<Cue> = {}): Cue {
-    assert(name.length > 0, 'music has a name');
-    assert(parts !== null, 'music is plain or it has settings');
+    assert(name.length > 0, 'the music name is empty');
+    assert(parts !== null, 'the settings of the music are null');
 
     return write('music', name, parts);
 }
 
 export function read_due({ every, from }: Cue, time: number, ahead: number): Due | null {
-    assert(every >= 0, 'rounds follow each other forwards');
-    assert(Number.isFinite(from), 'a cue has a start');
-    assert(Number.isFinite(time), 'a clock shows a time');
-    assert(ahead >= 0, 'a cue is prepared early, not late');
+    assert(every >= 0, 'the interval between the rounds is negative');
+    assert(Number.isFinite(from), 'the start time of the cue is not finite');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(ahead >= 0, 'the lookahead time is negative');
 
     const soon = time + ahead - from;
 
@@ -98,46 +98,46 @@ export function read_due({ every, from }: Cue, time: number, ahead: number): Due
 }
 
 export function read_level(cue: Cue, moment: Moment): number {
-    assert(cue.level >= 0, 'a part is loud or silent');
-    assert(moment.since >= 0, 'time ran backwards');
+    assert(cue.level >= 0, 'the level of the cue is negative');
+    assert(moment.since >= 0, 'the elapsed time is negative');
 
     const { fall, rise } = cue;
     const risen = rise ? mix(rise.least ?? 0, 1, read_share(rise, moment)) : 1;
     const fallen = fall ? mix(1, fall.least ?? 0, read_share(fall, moment)) : 1;
     const loud = cue.level * risen * fallen;
-    assert(loud >= 0, 'a part is loud or silent');
+    assert(loud >= 0, 'the loudness is negative');
 
     return loud;
 }
 
 export function read_wear(count: number): number {
-    assert(count >= 0, 'an effect was played some number of times');
+    assert(count >= 0, 'the play count is negative');
 
     const worn = Math.max(WEAR_LEAST, WEAR ** Math.max(0, count - WEAR_FROM));
-    assert(worn <= 1, 'an effect wears out, it does not grow');
+    assert(worn <= 1, 'the wear factor is greater than 1');
 
     return worn;
 }
 
 function read_share(span: Span, moment: Moment): number {
-    assert(span.from < span.to, 'a part changes over some time');
-    assert(moment.started >= 0, 'time ran backwards');
+    assert(span.from < span.to, 'the end of the span is not after its start');
+    assert(moment.started >= 0, 'the scene time is negative');
 
     const share = smooth(span.from, span.to, moment[span.clock]);
-    assert(share >= 0, 'a part changes forwards');
+    assert(share >= 0, 'the share is negative');
 
     return share;
 }
 
 function write(kind: Kind, name: string, parts: Partial<Cue>): Cue {
-    assert(kind.length > 0, 'a cue is of some kind');
-    assert(name.length > 0, 'a cue has a name');
-    assert(parts !== null, 'a cue is plain or it has settings');
+    assert(kind.length > 0, 'the cue kind is empty');
+    assert(name.length > 0, 'the cue name is empty');
+    assert(parts !== null, 'the settings of the cue are null');
 
     const cue = { ...PLAIN, clips: [name], ...parts, kind, name };
-    assert(cue.clips.length > 0, 'a cue plays at least one clip');
-    assert(cue.long > 0, 'a cue takes some time');
-    assert(cue.rounds > 0, 'a cue is played at least once');
+    assert(cue.clips.length > 0, 'the cue has no clips');
+    assert(cue.long > 0, 'the duration of the cue is not positive');
+    assert(cue.rounds > 0, 'the number of rounds is not positive');
 
     return Object.freeze(cue);
 }

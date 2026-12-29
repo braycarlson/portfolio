@@ -19,8 +19,8 @@ export const WINDOWS: readonly Vector[] = Object.freeze(
 );
 
 export function light_windows(shares: readonly number[], broken = -1): Part {
-    assert(shares.length === WINDOWS.length, 'every window is dark or lit');
-    assert(broken < WINDOWS.length, 'there are fewer windows');
+    assert(shares.length === WINDOWS.length, 'the numbers of light levels and windows differ');
+    assert(broken < WINDOWS.length, 'the index of the broken window is out of range');
 
     const lit = shares.reduce((sum, share) => sum + share, 0) / shares.length;
     const red = broken < 0 ? 0 : at(shares, broken);
@@ -54,15 +54,15 @@ function build_crag(): Sprite[] {
     };
 
     const plants = plant_caves(31, CLEAR);
-    assert(plants.length > 0, 'nothing grows in front of the wall');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return sort_deep([...plants, wall]);
 }
 
 function light_window(index: number, share: number, broken: boolean): Sprite {
-    assert(index < WINDOWS.length, 'there are fewer windows');
-    assert(share > 0, 'the window stays dark');
-    assert(typeof broken === 'boolean', 'a window is red or it is not');
+    assert(index < WINDOWS.length, 'the window index is out of range');
+    assert(share > 0, 'the light level of the window is not positive');
+    assert(typeof broken === 'boolean', 'the broken flag is not a boolean');
 
     const name = `wall-${broken ? 'red' : 'pane'}-${WINDOWS.length - 1 - index}`;
 

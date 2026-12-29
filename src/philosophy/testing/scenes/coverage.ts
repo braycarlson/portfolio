@@ -86,7 +86,7 @@ export const SCENE = direct({
 });
 
 function leave_out(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const drawn = clock - at(FIRST.starts, 3);
@@ -101,7 +101,7 @@ function leave_out(now: Now): Part[] {
 }
 
 function look_on(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -133,7 +133,7 @@ function look_on(now: Now): Part[] {
 }
 
 function pass_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const way = Math.max(clock - at(SECOND.starts, 3) - 1.5, 0) * 46;
@@ -150,7 +150,7 @@ function pass_by(now: Now): Part[] {
 }
 
 function ring(since: number): Part {
-    assert(Number.isFinite(since), 'nobody marks the spot');
+    assert(Number.isFinite(since), 'the time since the start of the ring is not finite');
 
     if (since < 0.05) return {};
 

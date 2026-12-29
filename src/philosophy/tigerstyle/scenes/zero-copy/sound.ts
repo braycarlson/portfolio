@@ -48,12 +48,12 @@ export interface Words {
 type Path = (far: number) => Vector;
 
 export function paint_line(ink: Ink, words: Words, { from, to }: Dash, now: Moment): void {
-    assert(ink !== null, 'there is no ink for the line');
-    assert(words.last > words.first, 'the words have a beginning and an end');
-    assert(from >= 0, 'a line starts at the needle');
-    assert(Number.isFinite(to), 'a line ends somewhere');
-    assert(is_vector(now.pull), 'whoever hears a line stands somewhere');
-    assert(now.time >= 0, 'time ran backwards');
+    assert(ink !== null, 'the ink is null');
+    assert(words.last > words.first, 'the words do not end after their start');
+    assert(from >= 0, 'the start of the line is negative');
+    assert(Number.isFinite(to), 'the end of the line is not finite');
+    assert(is_vector(now.pull), 'the pull is not a valid vector');
+    assert(now.time >= 0, 'the time is negative');
 
     const { eye, pull, time } = now;
     const { first, last, road } = words;
@@ -75,11 +75,11 @@ export function paint_line(ink: Ink, words: Words, { from, to }: Dash, now: Mome
 }
 
 export function paint_thread(ink: Ink, road: Road, thread: Thread, dash: Dash, now: Moment): void {
-    assert(ink !== null, 'there is no ink for the thread');
-    assert(road.long > 0, 'the thread goes nowhere');
-    assert(thread.width > 0, 'a thread is thicker than nothing');
-    assert(dash.to >= dash.from, 'a sound flies forwards');
-    assert(now.time >= 0, 'time ran backwards');
+    assert(ink !== null, 'the ink is null');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(thread.width > 0, 'the thread width is not positive');
+    assert(dash.to >= dash.from, 'the dash ends before its start');
+    assert(now.time >= 0, 'the time is negative');
 
     const { eye, time } = now;
     const [tail, head] = [clamp(dash.from, 0, road.long), clamp(dash.to, 0, road.long)];
@@ -102,10 +102,10 @@ export function paint_thread(ink: Ink, road: Road, thread: Thread, dash: Dash, n
 }
 
 function drift(path: Path, far: number, aside: number, eye: Vector): Vector {
-    assert(typeof path === 'function', 'the road goes nowhere');
-    assert(Number.isFinite(far), 'a walk goes some way');
-    assert(Number.isFinite(aside), 'a wave swings to one side');
-    assert(is_vector(eye), 'somebody looks from a place');
+    assert(typeof path === 'function', 'the path is not a function');
+    assert(Number.isFinite(far), 'the distance is not finite');
+    assert(Number.isFinite(aside), 'the sideways offset is not finite');
+    assert(is_vector(eye), 'the eye position is not a valid vector');
 
     const place = path(far);
     const way = normalize(subtract(path(far + 0.3), path(far - 0.3)));
@@ -115,10 +115,10 @@ function drift(path: Path, far: number, aside: number, eye: Vector): Vector {
 }
 
 export function read_bend(from: Vector, out: Vector, to: Vector, back: Vector): readonly Vector[] {
-    assert(from.every(Number.isFinite), 'a thread starts somewhere');
-    assert(out.every(Number.isFinite), 'a thread leaves in some direction');
-    assert(to.every(Number.isFinite), 'a thread ends somewhere');
-    assert(back.every(Number.isFinite), 'a thread arrives from some direction');
+    assert(from.every(Number.isFinite), 'the start position is not finite');
+    assert(out.every(Number.isFinite), 'the start direction is not finite');
+    assert(to.every(Number.isFinite), 'the end position is not finite');
+    assert(back.every(Number.isFinite), 'the end direction is not finite');
 
     const [second, third] = [add(from, out), add(to, back)];
 
@@ -134,10 +134,10 @@ export function read_bend(from: Vector, out: Vector, to: Vector, back: Vector): 
 }
 
 export function read_dash(clock: number, starts: number, long: number, pace: number): Dash {
-    assert(clock >= 0, 'time ran backwards');
-    assert(starts >= 0, 'a phrase starts after the needle is down');
-    assert(long > 0, 'a phrase takes some time');
-    assert(pace > 0, 'a sound moves on');
+    assert(clock >= 0, 'the clock is negative');
+    assert(starts >= 0, 'the start time of the phrase is negative');
+    assert(long > 0, 'the duration of the phrase is not positive');
+    assert(pace > 0, 'the pace is not positive');
 
     const late = clock % PHRASE - starts;
 
@@ -145,9 +145,9 @@ export function read_dash(clock: number, starts: number, long: number, pace: num
 }
 
 function read_place({ last, road }: Words, pull: Vector, far: number): Vector {
-    assert(road.long > last, 'the line goes on after the words');
-    assert(is_vector(pull), 'whoever hears a line stands somewhere');
-    assert(Number.isFinite(far), 'a line leads somewhere');
+    assert(road.long > last, 'the road does not extend past the words');
+    assert(is_vector(pull), 'the pull is not a valid vector');
+    assert(Number.isFinite(far), 'the distance is not finite');
 
     if (far <= last) return walk(road, far);
 

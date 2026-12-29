@@ -69,14 +69,14 @@ class ControlFlowScene extends Scene {
     ]);
 
     private arrange(places: readonly StonePlace[]): number {
-        assert(places.length === ROW.length, 'a stone went missing');
+        assert(places.length === ROW.length, 'the number of stones is incorrect');
 
         const { world } = this;
         const leaving = world.restart();
         const delay = leaving > 0 ? leaving + SUNK_SECONDS : 0;
         const same = places === this.placed;
         const wait = delay + (same ? world.stones.remaining : MOVE_SECONDS + 0.5);
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         this.leaping = false;
         this.placed = places;
@@ -86,8 +86,8 @@ class ControlFlowScene extends Scene {
     }
 
     private leap(from: number, to: number): readonly Leg[] {
-        assert(from !== to, 'a leap goes from one stone to another');
-        assert(Math.max(from, to) <= STONE_LAST, 'there is no such stone');
+        assert(from !== to, 'the start and the goal are the same stone');
+        assert(Math.max(from, to) <= STONE_LAST, 'the stone index is out of range');
 
         const { ball, world } = this;
         const far = distance(world.standing(from, BALL_SIZE), world.standing(to, BALL_SIZE));
@@ -101,8 +101,8 @@ class ControlFlowScene extends Scene {
     }
 
     private leap_from(wait: number, total: number): void {
-        assert(wait >= 0, 'a wait can not be negative');
-        assert(total > 0, 'a ball that leaps leaves its stone');
+        assert(wait >= 0, 'the wait time is negative');
+        assert(total > 0, 'the number of leaps is not positive');
 
         const { world } = this;
         const ball = world.spare();
@@ -126,7 +126,7 @@ class ControlFlowScene extends Scene {
 
         const { ball } = this;
         const last = continues ? world.stones.find(ball.goal) : at(TOUR, LEAPS_BEFORE_MISS);
-        assert(last !== null, 'a ball that leaps comes down on a stone');
+        assert(last !== null, 'the last stone is null');
 
         const clearance = LEAP_RISE * distance(world.standing(last, BALL_SIZE), MISS);
         ball.append(world.dive(ball, last, MISS, { clearance }));
@@ -156,8 +156,8 @@ class ControlFlowScene extends Scene {
     }
 
     private tour(total: number): readonly Leg[] {
-        assert(total > 0, 'a tour has at least one leap');
-        assert(total <= TOUR.length, 'a tour comes past every stone once');
+        assert(total > 0, 'the number of leaps is not positive');
+        assert(total <= TOUR.length, 'the number of leaps exceeds the length of the tour');
 
         return count_from(0, total - 1).flatMap((index) => {
             return this.leap(at(TOUR, index), at(TOUR, (index + 1) % TOUR.length));
@@ -191,8 +191,8 @@ class ControlFlowScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (!this.leaping) return;
         if (this.ball.remaining > LEAP_SECONDS_MIN) return;

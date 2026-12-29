@@ -78,8 +78,8 @@ export const SNOW = Object.freeze<Motes>({
 });
 
 export function plant_peaks(seed: number, clear = CLEAR): Sprite[] {
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(clear >= 0, 'the clearing has no width');
+    assert(seed >= 0, 'the seed is negative');
+    assert(clear >= 0, 'the width of the clearing is negative');
 
     const plants = plant_garden({ area: 'mountains', clear, rows: ROWS, seed });
 

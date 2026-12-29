@@ -44,10 +44,10 @@ interface Head {
 }
 
 export function paint_lane(ink: Ink, road: Road, flight: Flight, player: number): void {
-    assert(ink !== null, 'there is no ink');
-    assert(road.long > 0, 'the road goes nowhere');
-    assert(flight.to >= flight.from, 'a sound flies forwards');
-    assert(player < PLAYERS, 'there are four players');
+    assert(ink !== null, 'the ink is null');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(flight.to >= flight.from, 'the flight ends before its start');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     const from = Math.min(flight.from, road.long);
     const to = Math.min(flight.to, road.long);
@@ -76,10 +76,10 @@ export function paint_lane(ink: Ink, road: Road, flight: Flight, player: number)
 }
 
 export function paint_notes(ink: Ink, road: Road, flight: Flight, player: number): void {
-    assert(ink !== null, 'there is no ink');
-    assert(road.long > 0, 'the road goes nowhere');
-    assert(flight.to >= flight.from, 'a sound flies forwards');
-    assert(player < PLAYERS, 'there are four players');
+    assert(ink !== null, 'the ink is null');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(flight.to >= flight.from, 'the flight ends before its start');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     const middle = flight.notes.reduce((sum, { pitch }) => sum + pitch, 0) / flight.notes.length;
     let ahead: Head | null = null;
@@ -104,9 +104,9 @@ export function paint_notes(ink: Ink, road: Road, flight: Flight, player: number
 }
 
 function paint_beam(ink: Ink, from: Vector, to: Vector): void {
-    assert(ink !== null, 'there is no ink');
-    assert(from.length === 3, 'a beam starts at a stem');
-    assert(to.length === 3, 'a beam ends at a stem');
+    assert(ink !== null, 'the ink is null');
+    assert(from.length === 3, 'the start position does not have 3 coordinates');
+    assert(to.length === 3, 'the end position does not have 3 coordinates');
 
     ink.lay({
         facing: FACING,
@@ -118,10 +118,10 @@ function paint_beam(ink: Ink, from: Vector, to: Vector): void {
 }
 
 function paint_note(ink: Ink, road: Road, far: number, high: number): Vector {
-    assert(ink !== null, 'there is no ink');
-    assert(road.long > 0, 'the road goes nowhere');
-    assert(Number.isFinite(far), 'a note lies somewhere on the road');
-    assert(Number.isFinite(high), 'a note is higher or lower than the others');
+    assert(ink !== null, 'the ink is null');
+    assert(road.long > 0, 'the length of the road is not positive');
+    assert(Number.isFinite(far), 'the distance of the note is not finite');
+    assert(Number.isFinite(high), 'the height of the note is not finite');
 
     const place = walk(road, far);
     const way = normalize(subtract(walk(road, far + 0.3), walk(road, far - 0.3)));
@@ -156,11 +156,11 @@ function paint_note(ink: Ink, road: Road, far: number, high: number): Vector {
 }
 
 export function read_lane({ out, place }: Bell, spot: Vector, player: number, time: number): Road {
-    assert(out.length === 3, 'a horn points somewhere');
-    assert(place.length === 3, 'a horn is somewhere');
-    assert(spot.length === 3, 'a player stands somewhere');
-    assert(player < PLAYERS, 'there are four players');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(out.length === 3, 'the bell direction does not have 3 coordinates');
+    assert(place.length === 3, 'the bell position does not have 3 coordinates');
+    assert(spot.length === 3, 'the player position does not have 3 coordinates');
+    assert(player < PLAYERS, 'the player index is out of range');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const [x, , z] = spot;
     const high = LANE_LOW + player * LANE_APART;
@@ -182,9 +182,9 @@ export function read_lane({ out, place }: Bell, spot: Vector, player: number, ti
 }
 
 function read_curve(from: Vector, lift: Vector, bend: Vector, to: Vector, share: number): Vector {
-    assert(is_vector(from, lift, bend, to), 'a curve needs four places');
-    assert(share >= 0, 'a curve starts at its start');
-    assert(share <= 1, 'a curve ends at its end');
+    assert(is_vector(from, lift, bend, to), 'a control point of the curve is not a valid vector');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
 
     const rest = 1 - share;
     const near = add(scale(from, rest ** 3), scale(lift, 3 * rest ** 2 * share));
@@ -193,20 +193,20 @@ function read_curve(from: Vector, lift: Vector, bend: Vector, to: Vector, share:
 }
 
 function read_wide({ notes, pace, to }: Flight, far: number): number {
-    assert(notes.length <= NOTES_MOST, 'a sound has too many notes');
-    assert(pace > 0, 'a sound flies forwards');
-    assert(to >= 0, 'a sound starts at the horn');
-    assert(far >= 0, 'a sound starts at the horn');
+    assert(notes.length <= NOTES_MOST, 'the flight has too many notes');
+    assert(pace > 0, 'the pace of the flight is not positive');
+    assert(to >= 0, 'the end of the flight is negative');
+    assert(far >= 0, 'the distance is negative');
 
     return mix(0.62, 1, read_swell({ every: 0, items: notes }, (to - far) / pace));
 }
 
 function read_wave(across: number, time: number): number {
-    assert(Number.isFinite(across), 'a wave is read somewhere');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(Number.isFinite(across), 'the horizontal position is not finite');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const high = 0.5 * Math.sin(across * 0.2 + time * 2.3);
-    assert(Math.abs(high) <= 0.5, 'the wave is too high');
+    assert(Math.abs(high) <= 0.5, 'the wave height is not between -0.5 and 0.5');
 
     return high;
 }

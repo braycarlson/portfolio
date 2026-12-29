@@ -85,22 +85,22 @@ export class Drummer {
     private open = 1;
 
     private constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'nobody plays the drums');
+        assert(cast.layout.rigs !== undefined, 'the cast of the drummer has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public static async load(library: Library): Promise<Drummer> {
-        assert(library !== null, 'a player comes from the library');
+        assert(library !== null, 'the library is null');
 
         return new Drummer(await library.load(layout, address));
     }
 
     public play(music: Music, manner = read_manner(music)): void {
-        assert(music.beat >= 0, 'the music starts at zero');
-        assert(music.energy <= 1, 'nobody plays harder than hard');
-        assert(manner.hands >= 0, 'the sticks rest or they play');
+        assert(music.beat >= 0, 'the beat is negative');
+        assert(music.energy <= 1, 'the energy is greater than 1');
+        assert(manner.hands >= 0, 'the blend weight of the hands is negative');
 
         const { energy, time } = music;
         const { look, tread, tune } = manner;
@@ -152,8 +152,8 @@ export class Drummer {
     }
 
     public place_hats(stand: Stand): void {
-        assert(is_vector(stand.foot, stand.shift), 'the hi-hat stands somewhere');
-        assert(this.open >= 0, 'two cymbals only close so far');
+        assert(is_vector(stand.foot, stand.shift), 'the foot or shift of the stand is not valid');
+        assert(this.open >= 0, 'the open share of the hi-hat is negative');
 
         const { cast, open } = this;
         const [x = 0, y = 0, z = 0] = KIT.hats.top;
@@ -169,12 +169,12 @@ export class Drummer {
     }
 
     private hold(side: Side, beat: number, { hands, raised, tune }: Manner): Arm {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(beat >= 0, 'the music starts at zero');
-        assert(beat < tune.beats, 'the music is over');
-        assert(hands >= 0, 'the sticks rest or they play');
-        assert(hands <= 1, 'the sticks rest or they play');
-        assert(Math.abs(raised) <= 1, 'a stick is raised by a share');
+        assert(side.length > 0, 'the side is empty');
+        assert(beat >= 0, 'the beat is negative');
+        assert(beat < tune.beats, 'the beat is out of range');
+        assert(hands >= 0, 'the blend weight of the hands is negative');
+        assert(hands <= 1, 'the blend weight of the hands is greater than 1');
+        assert(Math.abs(raised) <= 1, 'the lift of the stick is not between -1 and 1');
 
         const reach = read_reach(side === 'Left' ? tune.left : tune.right, beat, tune.beats);
         const stroke = read_stroke(reach, read_far(side, reach));
@@ -208,13 +208,13 @@ export class Drummer {
     }
 
     private pinch(tipped: number): Pick<Held, 'curls' | 'spread' | 'thumb'> {
-        assert(tipped >= 0, 'a stick tips up in the hand');
+        assert(tipped >= 0, 'the tipping angle of the stick is negative');
 
         const { lifts } = PINCH;
         const next = lifts.findIndex((lift) => lift >= tipped);
         const last = next < 0 ? lifts.length - 1 : Math.max(1, next);
         const [low, high] = [at(lifts, last - 1), at(lifts, last)];
-        assert(low < high, 'the grips are sorted from closed to open');
+        assert(low < high, 'the lifts of the grips are not in ascending order');
 
         const from = this.cast.read_grip(`stick_${last - 1}`);
         const to = this.cast.read_grip(`stick_${last}`);
@@ -228,9 +228,9 @@ export class Drummer {
     }
 
     private point(side: Side, wrist: Vector, pole: Vector, turned: Turned): Stick {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(is_vector(pole, wrist), 'an arm reaches somewhere');
-        assert(turned.tipped >= 0, 'a stick tips up in the hand');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(pole, wrist), 'the pole or the wrist is not a valid vector');
+        assert(turned.tipped >= 0, 'the tipping angle of the stick is negative');
 
         const elbow = this.figure.find_elbow(side, wrist, pole);
         const size = this.figure.read_hand(side);
@@ -239,11 +239,11 @@ export class Drummer {
     }
 
     private settle(side: Side, { bent, elbow, long, roll, spot }: Strike): Pose {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(Number.isFinite(bent), 'a wrist is bent by an angle');
-        assert(is_vector(elbow, spot), 'an arm reaches somewhere');
-        assert(long > 0, 'a stick has a length');
-        assert(Number.isFinite(roll), 'a palm is turned inward by an angle');
+        assert(side.length > 0, 'the side is empty');
+        assert(Number.isFinite(bent), 'the bend angle of the wrist is not finite');
+        assert(is_vector(elbow, spot), 'the elbow or the strike spot is not a valid vector');
+        assert(long > 0, 'the length of the stick is not positive');
+        assert(Number.isFinite(roll), 'the roll angle of the palm is not finite');
 
         const pole = subtract(elbow, this.figure.where(`${side}Arm`));
         let wrist = add(spot, [side === 'Left' ? 1.6 : -1.6, 0.6, -2.6]);
@@ -258,10 +258,10 @@ export class Drummer {
     }
 
     private swing(side: Side, from: Pose, to: Pose, share: number): Pose {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(is_vector(from.wrist, to.wrist), 'a hand swings from one place to another');
-        assert(share >= 0, 'a share is never negative');
-        assert(share <= 1, 'a share is never more than one');
+        assert(side.length > 0, 'the side is empty');
+        assert(is_vector(from.wrist, to.wrist), 'a wrist position is not a valid vector');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
 
         const climb = clamp((to.wrist[1] - from.wrist[1]) / CLIMB, -1, 1);
         const [early, late] = [1 - (1 - share) ** 2, share ** 2];
@@ -281,9 +281,9 @@ export class Drummer {
     }
 
     private pose_kit(beat: number, energy: number, tune: Tune): void {
-        assert(beat >= 0, 'the music starts at zero');
-        assert(energy >= 0, 'nobody plays less than nothing');
-        assert(tune.beats > 0, 'the music lasts');
+        assert(beat >= 0, 'the beat is negative');
+        assert(energy >= 0, 'the energy is negative');
+        assert(tune.beats > 0, 'the number of beats is not positive');
 
         for (const bone of STILL) this.cast.move(bone, BASIS_STILL, VECTOR_ZERO);
 
@@ -298,11 +298,11 @@ export class Drummer {
     }
 
     private show({ energy, grown, light }: Music, beat: number, tune: Tune): void {
-        assert(energy >= 0, 'nobody plays less than nothing');
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(beat >= 0, 'the music starts at zero');
-        assert(tune.beats > 0, 'the music lasts');
+        assert(energy >= 0, 'the energy is negative');
+        assert(grown >= 0, 'the growth is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(beat >= 0, 'the beat is negative');
+        assert(tune.beats > 0, 'the number of beats is not positive');
 
         const round = tune.beats + tune.rests;
 
@@ -322,17 +322,17 @@ export class Drummer {
     }
 
     private flash(name: string, light: number, grown: number, loud: number): void {
-        assert(name.length > 0, 'a drum has a name');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(loud >= 0, 'nothing is quieter than silence');
+        assert(name.length > 0, 'the drum name is empty');
+        assert(light >= 0, 'the light level is negative');
+        assert(grown >= 0, 'the growth is negative');
+        assert(loud >= 0, 'the loudness is negative');
 
         this.cast.level(name, { grown, light: light * (0.8 + loud * 0.75), swing: loud * 0.2 });
     }
 }
 
 function read_manner({ energy }: Music): Manner {
-    assert(energy >= 0, 'nobody plays less than nothing');
+    assert(energy >= 0, 'the energy is negative');
 
     return { hands: read_hands(energy), look: 0, raised: 0, tread: 1, tune: at(TUNES, 2) };
 }

@@ -99,7 +99,7 @@ export const SCENE = direct({
 });
 
 function attend(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -110,8 +110,8 @@ function attend(now: Now): Part[] {
 }
 
 function come(gates: readonly number[], stop: number): Pair[] {
-    assert(gates.length > 1, 'there is nothing between the gates');
-    assert(stop > at(gates, 0), 'the beetle goes back');
+    assert(gates.length > 1, 'there are fewer than 2 gates');
+    assert(stop > at(gates, 0), 'the end of the route is not to the right of the first gate');
 
     const [from, to] = [at(gates, 0), at(gates, 1)];
     const x = from + (to - from) * 0.24;
@@ -120,14 +120,14 @@ function come(gates: readonly number[], stop: number): Pair[] {
 }
 
 function find_layout({ aspect }: Now): Layout {
-    assert(aspect > 0, 'the picture has no width');
-    assert(LAYOUTS.length === 2, 'there is a wide and a narrow picture');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(LAYOUTS.length === 2, 'the scene does not have 2 layouts');
 
     return at(LAYOUTS, aspect > 1 ? 0 : 1);
 }
 
 function rest(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
     const { ellie, gates, mamas } = find_layout(now);
@@ -140,8 +140,8 @@ function rest(now: Now): Part[] {
 }
 
 function ring(place: Pair, since: number): Part {
-    assert(place.every(Number.isFinite), 'the bells hang nowhere');
-    assert(Number.isFinite(since), 'the bells never ring');
+    assert(place.every(Number.isFinite), 'the center of the ring is not finite');
+    assert(Number.isFinite(since), 'the time since the bells rang is not finite');
 
     if (since < 0) return {};
     if (since > RING_SECONDS) return {};
@@ -159,7 +159,7 @@ function ring(place: Pair, since: number): Part {
 }
 
 function ring_bells(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { ellie, gates } = find_layout(now);
@@ -190,7 +190,7 @@ function ring_bells(now: Now): Part[] {
 }
 
 function run_on(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { ellie, gates } = find_layout(now);

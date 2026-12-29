@@ -38,7 +38,7 @@ function scatter(): readonly Piece[] {
         tone: at(TONES, index % TONES.length),
         wait: random() * random() * 7,
     }));
-    assert(pieces.length === PIECES, 'some confetti was lost');
+    assert(pieces.every(({ wait }) => wait >= 0), 'the wait time of a piece is negative');
 
     return pieces;
 }
@@ -47,14 +47,14 @@ export class Confetti {
     public readonly ink: Ink;
 
     constructor(library: Library) {
-        assert(library !== null, 'confetti is drawn with live ink');
+        assert(library !== null, 'the library is null');
 
         this.ink = library.ink('confetti', { points: POINTS, strokes: PIECES }, ['confetti']);
     }
 
     public fall(time: number, light: number): void {
-        assert(Number.isFinite(time), 'time is a number');
-        assert(light >= 0, 'nothing is darker than dark');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(light >= 0, 'the light level is negative');
 
         this.ink.clear();
         this.ink.level('confetti', { light });
@@ -63,8 +63,8 @@ export class Confetti {
     }
 
     private drop(piece: Piece, time: number): void {
-        assert(piece.pace > 0, 'confetti falls');
-        assert(Number.isFinite(time), 'time is a number');
+        assert(piece.pace > 0, 'the fall speed of the piece is not positive');
+        assert(Number.isFinite(time), 'the time is not finite');
 
         if (time < 0) return;
 

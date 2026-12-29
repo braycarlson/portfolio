@@ -16,13 +16,13 @@ function list_sources(): readonly string[] {
 }
 
 function read_header(source: string): string {
-    assert(source.length > 0, 'a loop has a header');
+    assert(source.length > 0, 'the source text is empty');
 
     let depth = 1;
     let end = 0;
 
     for (; depth > 0; end += 1) {
-        assert(end < source.length, 'the header of a loop is never closed');
+        assert(end < source.length, 'the header of the loop is not closed');
 
         if (source.charAt(end) === '(') depth += 1;
         if (source.charAt(end) === ')') depth -= 1;
@@ -31,18 +31,18 @@ function read_header(source: string): string {
     return source.slice(0, end - 1);
 }
 
-describe('the loops of the page', () => {
+describe('the headers of the for loops', () => {
     const headers = list_sources().flatMap((name) => (
         readFileSync(join(PAGE, name), 'utf8').split(HEADER).slice(1).map((rest) => (
             [name, read_header(rest)] as const
         ))
     ));
 
-    test('are all looked at', () => {
+    test('more than 100 headers are found', () => {
         expect(headers.length).toBeGreaterThan(100);
     });
 
-    test('divide nothing in their header, which can stop the build', () => {
+    test('do not contain a slash, which can stop the build', () => {
         expect(headers.filter(([, header]) => header.includes('/'))).toEqual([]);
     });
 });

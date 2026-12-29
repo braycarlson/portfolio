@@ -60,7 +60,7 @@ export const SCENE = direct({
 });
 
 function keep_time(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const angle = SWING * Math.cos(clock / BEAT * Math.PI * 2);
@@ -84,9 +84,9 @@ function keep_time(now: Now): Part[] {
 }
 
 function plant(x: number, since: number, color: 'red' | 'warm', time: number): Part {
-    assert(Number.isFinite(x), 'she got nowhere');
-    assert(Number.isFinite(since), 'the flag never comes');
-    assert(time >= 0, 'time ran backwards');
+    assert(Number.isFinite(x), 'the x coordinate of the flag is not finite');
+    assert(Number.isFinite(since), 'the time since the flag was planted is not finite');
+    assert(time >= 0, 'the time is negative');
 
     if (since < 0) return {};
 
@@ -105,9 +105,9 @@ function plant(x: number, since: number, color: 'red' | 'warm', time: number): P
 }
 
 function run(clock: number, speed: number, crosses: number): Part {
-    assert(clock >= 0, 'the lap has not begun');
-    assert(speed > 0, 'she runs forward');
-    assert(crosses > 0, 'she starts behind the line');
+    assert(clock >= 0, 'the step time is negative');
+    assert(speed > 0, 'the speed of the run is not positive');
+    assert(crosses > 0, 'the number of beats to the start line is not positive');
 
     const film = speed > SLOW ? 'gallop' : 'trot';
     const way = clock * speed;
@@ -121,7 +121,7 @@ function run(clock: number, speed: number, crosses: number): Part {
 }
 
 function run_again(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const today = Math.round((time - clock) / (LAP * BEAT)) % PACES.length;
@@ -135,7 +135,7 @@ function run_again(now: Now): Part[] {
 }
 
 function run_slower(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const over = clock - (LATE + 1) * BEAT;

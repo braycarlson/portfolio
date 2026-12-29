@@ -24,9 +24,9 @@ export function read_puffs(
     spent: number,
     time: number,
 ): readonly Puff[] {
-    assert(is_vector(last.from, next.from), 'the smoke comes from somewhere');
-    assert(spent > 0, 'smoke only moves forward');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(is_vector(last.from, next.from), 'the position of a smoke source is not a valid vector');
+    assert(spent > 0, 'the elapsed time is not positive');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const count = Math.ceil(spent / PUFF_SECONDS);
     const slides = last.breath > 0 && distance(last.from, next.from) < JUMP_LEAST;

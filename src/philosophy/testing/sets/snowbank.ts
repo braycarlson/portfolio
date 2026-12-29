@@ -19,16 +19,16 @@ const HOOKS: readonly Pair[] = Object.freeze([
 export const SNOWBANK: readonly Sprite[] = Object.freeze(build_bank('mountains', plant_peaks(41)));
 
 export function brave(now: Now, narrow?: Vector, script = STANDS): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(script.beats.length > 0, 'she does nothing at all');
-    assert(!narrow || is_vector(narrow), 'she stands nowhere');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(script.beats.length > 0, 'the script has no beats');
+    assert(!narrow || is_vector(narrow), 'the narrow position is not a valid vector');
 
     return [{ motes: [SNOW] }, stand_aside(now, narrow, script)];
 }
 
 export function hang_out(lights: readonly Light[], time: number): Part[] {
-    assert(lights.length > 0, 'there is nothing to hang');
-    assert(time >= 0, 'time ran backwards');
+    assert(lights.length > 0, 'the list of lights is empty');
+    assert(time >= 0, 'the time is negative');
 
     return hang_row(lights, time, HOOKS);
 }

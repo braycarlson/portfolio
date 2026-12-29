@@ -30,9 +30,9 @@ const SEEDS = 40;
 type Rules = Pick<Pace, 'change' | 'detail' | 'note' | 'rest' | 'skip'>;
 
 function disturb(pace: Rules, seed: number, frames: number): number {
-    assert(pace.detail > 0, 'the picture has no detail');
-    assert(seed > 0, 'chance needs a seed');
-    assert(frames < FRAMES_MAX, 'the trouble has no end');
+    assert(pace.detail > 0, 'the detail level is not positive');
+    assert(seed > 0, 'the seed is not positive');
+    assert(frames < FRAMES_MAX, 'the number of frames is not less than FRAMES_MAX');
 
     const random = create_random(seed);
     const refresh = 1000 / Number(SCREENS[seed % SCREENS.length]);
@@ -51,20 +51,20 @@ function disturb(pace: Rules, seed: number, frames: number): number {
         least = Math.min(least, pace.detail);
     }
 
-    assert(least > 0, 'the picture has no detail');
+    assert(least > 0, 'the lowest detail level is not positive');
 
     return least;
 }
 
 function repeat(stretch: Stretch, times: number): readonly Stretch[] {
-    assert(times > 0, 'nothing is repeated');
-    assert(stretch.seconds > 0, 'the scene takes no time');
+    assert(times > 0, 'the number of repetitions is not positive');
+    assert(stretch.seconds > 0, 'the duration of the stretch is not positive');
 
     return Array.from({ length: times }, (_, index) => ({ ...stretch, changes: index > 0 }));
 }
 
-describe('a computer whose pictures are quick', () => {
-    test('never loses detail, whatever holds its frames up', () => {
+describe('a fast computer', () => {
+    test('random late frames do not reduce the detail', () => {
         for (let seed = 1; seed <= SEEDS; seed += 1) {
             const price = create_random(seed)() * EASY_MS;
 
@@ -72,7 +72,7 @@ describe('a computer whose pictures are quick', () => {
         }
     });
 
-    test('is not taken for a slow one if a timing is disturbed now and then', () => {
+    test('outliers in the measured drawing times do not reduce the detail', () => {
         for (let seed = 1; seed <= SEEDS; seed += 1) {
             const random = create_random(1000 + seed);
             const pace = new ComputerPace(1, () => (random() < 0.1 ? 40 : 1));
@@ -81,7 +81,7 @@ describe('a computer whose pictures are quick', () => {
         }
     });
 
-    test('is what a phone may be as well', () => {
+    test('random late frames do not reduce the detail of a fast phone', () => {
         for (let seed = 1; seed <= SEEDS; seed += 1) {
             const pace = new Pace(1, true, () => 5);
             pace.expect({ fixed: 1, whole: 5 });
@@ -90,7 +90,7 @@ describe('a computer whose pictures are quick', () => {
         }
     });
 
-    test.each(SCREENS)('keeps up with %d Hz without being timed', (rate) => {
+    test.each(SCREENS)('draws with full detail and no late frames at %d Hz', (rate) => {
         const refresh = 1000 / rate;
         const frames = play([{ fixed: 0.2, refresh, seconds: 60, whole: 0.9 * refresh }]);
 
@@ -98,7 +98,7 @@ describe('a computer whose pictures are quick', () => {
         expect(find_sharp(frames)).toBe(1);
     });
 
-    test.each(SCREENS)('is left alone after the odd late frame at %d Hz', (rate) => {
+    test.each(SCREENS)('a few late frames at %d Hz do not reduce the detail', (rate) => {
         const refresh = 1000 / rate;
         const quick = { fixed: 0.2, hiccups: 0.01, refresh, whole: 0.6 * refresh };
         const frames = play([{ ...quick, seconds: 300 }]);
@@ -107,7 +107,7 @@ describe('a computer whose pictures are quick', () => {
         expect(find_sharp(frames)).toBe(1);
     });
 
-    test.each([3, 8, 20, 60])('is as sharp after %d seconds behind another window', (seconds) => {
+    test.each([3, 8, 20, 60])('%d seconds in a covered window do not reduce detail', (seconds) => {
         const pace = new ComputerPace(1, () => 14);
 
         for (let now = 0; now < 5000; now += PLAIN) pace.note(PLAIN);
@@ -121,7 +121,7 @@ describe('a computer whose pictures are quick', () => {
         }
     });
 
-    test.each([1.25, 1.6, 1.8, 2.2])('is sharp, not quicker than 60 a second (%d)', (excess) => {
+    test.each([1.25, 1.6, 1.8, 2.2])('has full detail at more than 60 frames/s (%d)', (excess) => {
         const slow = { fixed: 0.2, refresh: FAST, whole: excess * FAST };
         const frames = play([{ ...slow, seconds: 120 }]);
 
@@ -129,13 +129,13 @@ describe('a computer whose pictures are quick', () => {
         expect(find_sharp(frames)).toBe(1);
     });
 
-    test.each([PLAIN, 100])('is left alone by a clock that only ticks every %d ms', (tick) => {
+    test.each([PLAIN, 100])('has full detail with a clock resolution of %d ms', (tick) => {
         const quick = { fixed: 0.2, refresh: FAST, tick, whole: 0.5 * FAST };
 
         expect(find_sharp(play([{ ...quick, seconds: 60 }]))).toBe(1);
     });
 
-    test('keeps its detail when its window moves to a slower screen', () => {
+    test('a move to a screen with a lower refresh rate does not reduce the detail', () => {
         const quick = { fixed: 0.2, whole: 0.5 * FAST };
 
         const frames = play([
@@ -146,7 +146,7 @@ describe('a computer whose pictures are quick', () => {
         expect(find_sharp(frames)).toBe(1);
     });
 
-    test('keeps its detail after a single long pause', () => {
+    test('one long pause does not reduce the detail', () => {
         const quick = { fixed: 0.2, refresh: FAST, whole: 0.5 * FAST };
         const frames = play([{ ...quick, seconds: 5 }, { ...quick, pause: 900, seconds: 20 }]);
 
@@ -154,20 +154,20 @@ describe('a computer whose pictures are quick', () => {
     });
 });
 
-describe('a computer whose pictures are almost too slow', () => {
-    test.each([11, 12.5, 14, 15])('is sharp at %d ms, with a late frame at times', (whole) => {
+describe('a computer that is almost too slow', () => {
+    test.each([11, 12.5, 14, 15])('has full detail at %d ms with a few late frames', (whole) => {
         const quick = { fixed: 0.2, hiccups: 0.01, refresh: PLAIN, whole };
 
         expect(find_sharp(play(repeat({ ...quick, seconds: 30 }, 10)))).toBe(1);
     });
 
-    test.each([11, 14])('is soon as sharp again if none was the reason, at %d ms', (whole) => {
+    test.each([11, 14])('most frames have full detail if some are late, at %d ms', (whole) => {
         const busy = { fixed: 0.2, hiccups: 0.12, refresh: PLAIN, whole };
 
         expect(find_sharp(play(repeat({ ...busy, seconds: 30 }, 20)))).toBeGreaterThan(0.8);
     });
 
-    test.each([30, 40])('keeps its detail at the %d frames a second of a power saver', (rate) => {
+    test.each([30, 40])('almost all frames have full detail at a cap of %d frames/s', (rate) => {
         const pace = new ComputerPace(1, () => 14);
         const seen: number[] = [];
 
@@ -180,7 +180,7 @@ describe('a computer whose pictures are almost too slow', () => {
         expect(seen.filter((detail) => detail < 1).length / seen.length).toBeLessThan(0.02);
     });
 
-    test('gives a little detail up when that is all it takes', () => {
+    test('reduces the detail by one level if this prevents late frames', () => {
         const pace = new ComputerPace(1, () => 14 * pace.detail ** 2);
 
         for (let now = 0; now < 20_000; now += PLAIN) {
@@ -191,8 +191,8 @@ describe('a computer whose pictures are almost too slow', () => {
     });
 });
 
-describe('a computer whose pictures are too slow', () => {
-    test.each([20, 27, 33, 45, 60])('comes to 60 a second at %d ms', (whole) => {
+describe('a computer that is too slow', () => {
+    test.each([20, 27, 33, 45, 60])('reaches 60 frames/s within 2 seconds at %d ms', (whole) => {
         const slow = { fixed: 0.15, refresh: PLAIN, whole };
         const later = since(play([{ ...slow, seconds: 120 }]), 2);
         const best = DETAILS.find((detail) => draw(slow, detail) <= ROOM_MS);
@@ -201,14 +201,14 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_middle(later)).toBeGreaterThanOrEqual(Number(best));
     });
 
-    test.each([20, 27, 33, 45, 60])('does so if it waits for each picture (%d ms)', (whole) => {
+    test.each([20, 27, 33, 45, 60])('reaches 60 frames/s without a queue (%d ms)', (whole) => {
         const slow = { fixed: 0.15, queue: 0, refresh: PLAIN, whole };
         const later = since(play([{ ...slow, seconds: 120 }]), 2);
 
         expect(find_mean(later)).toBeLessThan(1.02 * PLAIN);
     });
 
-    test('settles at once in a scene that is far heavier', () => {
+    test('reaches 60 frames/s within 2 seconds after a large increase of the load', () => {
         const frames = play([
             { fixed: 0.2, refresh: FAST, seconds: 5, whole: 0.5 * FAST },
             { fixed: 0.15, refresh: FAST, seconds: 60, whole: 60 },
@@ -217,7 +217,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_mean(since(frames, 7))).toBeLessThan(1.05 * PLAIN);
     });
 
-    test.each([PLAIN, 100])('is seen by a clock that ticks every %d ms', (tick) => {
+    test.each([PLAIN, 100])('reaches 60 frames/s with a clock resolution of %d ms', (tick) => {
         const slow = { fixed: 0.15, refresh: FAST, tick, whole: 60 };
 
         expect(find_mean(since(play([{ ...slow, seconds: 60 }]), 4))).toBeLessThan(PLAIN);
@@ -229,7 +229,7 @@ describe('a computer whose pictures are too slow', () => {
         [20, 30, 1.5],
         [30, 75, 0.4],
         [45, 70, 1.5],
-    ])('changes seldom if it takes %d to %d ms in turn', (quick, slow, seconds) => {
+    ])('rarely changes the detail if the load alternates (%d, %d ms)', (quick, slow, seconds) => {
         const uneven = Array.from({ length: Math.round(120 / seconds) }, (_, turn) => (
             { fixed: 0.05, refresh: PLAIN, seconds, whole: turn % 2 === 0 ? slow : quick }
         ));
@@ -239,7 +239,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(count_changes(since(frames, 60))).toBeLessThanOrEqual(6);
     });
 
-    test('is sharp in the next scene after a time of uneven load', () => {
+    test('has full detail in the next scene 1 second after an alternating load', () => {
         const calm = { fixed: 0.05, refresh: PLAIN, whole: 8 };
 
         const uneven = Array.from({ length: 100 }, (_, turn) => (
@@ -251,7 +251,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_sharp(since(frames, 61))).toBe(1);
     });
 
-    test('is sharp soon after another program lets go of the graphics chip', () => {
+    test('has full detail 20 seconds after another application stops using the GPU', () => {
         const calm: Computer = { fixed: 0.1, refresh: PLAIN, whole: 8 };
 
         const frames = play([
@@ -267,7 +267,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_sharp(since(frames, 90))).toBe(1);
     });
 
-    test.each([600, 1500, 3000])('is seen in a new scene after %d late frames', (frames) => {
+    test.each([600, 1500, 3000])('adapts to a heavy scene after %d uneven frames', (frames) => {
         const heavy = { fixed: 0, refresh: PLAIN, whole: 120 };
         let price = 12;
         const pace = new ComputerPace(1, () => price * pace.detail ** 2);
@@ -286,7 +286,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(draw(heavy, pace.detail)).toBeLessThan(PLAIN);
     });
 
-    test('gets its detail back once it is quicker', () => {
+    test('has full detail again 4 seconds after the load decreases', () => {
         const frames = play([
             { fixed: 0.2, refresh: PLAIN, seconds: 4, whole: 40 },
             { fixed: 0.2, refresh: PLAIN, seconds: 56, whole: 7 },
@@ -296,7 +296,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_sharp(since(frames, 8))).toBe(1);
     });
 
-    test('is sharp within a second in a scene that is lighter', () => {
+    test('has full detail 1 second after a change to a scene with a lower load', () => {
         const frames = play([
             { fixed: 0.1, refresh: PLAIN, seconds: 60, whole: 40 },
             { changes: true, fixed: 0.1, refresh: PLAIN, seconds: 20, whole: 6 },
@@ -306,13 +306,13 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_sharp(since(frames, 61))).toBe(1);
     });
 
-    test('keeps its detail if softer pictures would take as long', () => {
+    test('does not reduce the detail if the drawing time does not depend on it', () => {
         const busy = { fixed: 1, refresh: PLAIN, whole: 1.5 * PLAIN };
 
         expect(find_sharp(play([{ ...busy, seconds: 240 }]))).toBe(1);
     });
 
-    test('goes as low as it may and no lower', () => {
+    test('reduces the detail to 0.3 times the maximum and not below', () => {
         const dull = { fixed: 0.02, refresh: PLAIN, seconds: 120, whole: 900 };
         const frames = play([dull], { top: 0.5 });
 
@@ -320,7 +320,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(frames.at(-1)?.detail).toBe(0.15);
     });
 
-    test.each([0.1, 0.3, 0.6, 0.9])('wastes no detail with %d of the time fixed', (fixed) => {
+    test.each([0.1, 0.3, 0.6, 0.9])('the frame time is near the minimum (%d fixed)', (fixed) => {
         const slow = { fixed, refresh: PLAIN, whole: 300 };
         const later = since(play([{ ...slow, seconds: 240 }]), 20);
         const least = Math.max(PLAIN, draw(slow, 0.3));
@@ -328,7 +328,7 @@ describe('a computer whose pictures are too slow', () => {
         expect(find_mean(later)).toBeLessThan(1.3 * least);
     });
 
-    test('is timed seldom', () => {
+    test('measures the drawing time fewer than 20 times in 60 seconds', () => {
         let count = 0;
 
         const pace = new ComputerPace(1, () => {

@@ -61,8 +61,8 @@ export interface Surroundings {
 
 function find_shades(beam: Beam, spared: readonly number[], around: Surroundings): Row {
     assert(around.mirrors.length <= MIRROR_TOTAL, 'there are too many mirrors');
-    assert(beam.wide > 0, 'the light has no width');
-    assert(spared.length > 0, 'the light comes from a mirror or through the hole');
+    assert(beam.wide > 0, 'the width of the beam is not positive');
+    assert(spared.length > 0, 'the list of spared mirrors is empty');
 
     const { balls, mirrors, wall } = around;
 
@@ -80,19 +80,19 @@ function find_shades(beam: Beam, spared: readonly number[], around: Surroundings
 }
 
 function find_span(near: readonly boolean[]): Pair {
-    assert(near.length <= MEASURES.ball_total, 'there are too many of them');
+    assert(near.length <= MEASURES.ball_total, 'the number of objects exceeds the maximum');
 
     const first = near.indexOf(true);
     const end = near.lastIndexOf(true) + 1;
-    assert(first < end, 'the first one comes after the last one');
+    assert(first < end, 'the range is empty');
 
     return [Math.max(0, first), end];
 }
 
 function is_beside(beam: Beam, { size, spot }: Shade): boolean {
-    assert(beam.near <= beam.far, 'the light goes back');
-    assert(size > 0, 'whatever has no size has no shade');
-    assert(is_vector(spot), 'a shade falls from a spot');
+    assert(beam.near <= beam.far, 'the near end of the beam is beyond the far end');
+    assert(size > 0, 'the size of the object is not positive');
+    assert(is_vector(spot), 'the shade position is not a valid vector');
 
     const { far, from, near, way, wide, widens } = beam;
     const across = subtract(spot, from);
@@ -108,9 +108,9 @@ function is_beside(beam: Beam, { size, spot }: Shade): boolean {
 }
 
 function is_crossed(beam: Beam, { shape, sunk }: Wall): boolean {
-    assert(beam.near <= beam.far, 'the light goes back');
-    assert(shape.thick > 0, 'the wall has no size');
-    assert(sunk >= 0, 'the wall floats');
+    assert(beam.near <= beam.far, 'the near end of the beam is beyond the far end');
+    assert(shape.thick > 0, 'the thickness of the wall is not positive');
+    assert(sunk >= 0, 'the depth of the wall is negative');
 
     const { from, way, wide, widens } = beam;
     const { height, thick, turned, x, z } = shape;
@@ -141,9 +141,9 @@ function is_crossed(beam: Beam, { shape, sunk }: Wall): boolean {
 }
 
 function trace_first({ size, spot }: Opening, next: Mirror | null): Beam {
-    assert(next !== undefined, 'the light goes on to a mirror or to none');
-    assert(size > 0, 'no light comes through a closed hole');
-    assert(is_vector(spot), 'the hole is at a spot');
+    assert(next !== undefined, 'the next mirror is undefined');
+    assert(size > 0, 'the size of the opening is not positive');
+    assert(is_vector(spot), 'the position of the opening is not a valid vector');
 
     const off = subtract(spot, MEASURES.glass_center);
     const way = normalize(off);
@@ -159,9 +159,9 @@ function trace_first({ size, spot }: Opening, next: Mirror | null): Beam {
 }
 
 function trace_next(from: Mirror, way: Vector, next: Mirror | null): Beam {
-    assert(from.up, 'a mirror under the water sends no light on');
-    assert(next !== undefined, 'the light goes on to a mirror or to none');
-    assert(Math.abs(length(way) - 1) < 0.01, 'the light goes some way');
+    assert(from.up, 'the mirror is not up');
+    assert(next !== undefined, 'the next mirror is undefined');
+    assert(Math.abs(length(way) - 1) < 0.01, 'the beam direction is not a unit vector');
 
     const far = next ? distance(from.center, next.center) + 2 * LIT_MOST : BEAM_FAR;
     const wide = Math.min(LIT_MOST, MIRROR_SIZE + BEAM_SOFT + BEAM_SOFTENS * far);
@@ -171,7 +171,7 @@ function trace_next(from: Mirror, way: Vector, next: Mirror | null): Beam {
 
 export function describe_shades(around: Surroundings): Uniforms {
     assert(around.balls.length <= MEASURES.ball_total, 'there are too many balls');
-    assert(around.mirrors.length > 0, 'there are no mirrors to send the light on');
+    assert(around.mirrors.length > 0, 'the list of mirrors is empty');
 
     const { mirrors, opening } = around;
     const ways = trace_ways(mirrors);

@@ -366,8 +366,8 @@ const ROWS: readonly Row[] = Object.freeze([
 ]);
 
 function count_prints(id: string, step: number): readonly number[] {
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     const scene = find_scene(id);
 
@@ -377,15 +377,15 @@ function count_prints(id: string, step: number): readonly number[] {
 }
 
 function find_flame(id: string, step: number, clock: number): number | null {
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(Number.isFinite(clock), 'the step has no such time');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
+    assert(Number.isFinite(clock), 'the step time is not finite');
 
     const nows = list_moments(id, step, RATE);
     const frame = Math.min(Math.max(Math.round(clock * RATE), 0), nows.length - 1);
     const { lamps, sprites } = find_scene(id).read(at(nows, frame));
     const [angela] = find_figures(sprites, 'angela');
-    assert(angela !== undefined, 'nobody holds a lantern');
+    assert(angela !== undefined, 'the sprite of Angela is missing');
 
     const heights = lamps
         .filter(({ place: [x, y] }) => Math.abs(x - angela.place[0]) < ARM && y < ARM)
@@ -395,46 +395,46 @@ function find_flame(id: string, step: number, clock: number): number | null {
 }
 
 function find_gaps(times: readonly number[]): readonly number[] {
-    assert(times.length > 1, 'one sound has no pace');
+    assert(times.length > 1, 'there are fewer than 2 times');
 
     const gaps = times.slice(1).map((time, index) => time - at(times, index));
-    assert(gaps.every((gap) => gap >= 0), 'time ran backwards');
+    assert(gaps.every((gap) => gap >= 0), 'a gap between 2 times is negative');
 
     return gaps;
 }
 
 function find_place(id: string, step: number, clock: number): number {
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'the step has not begun');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the step time is negative');
 
     const now = at(list_moments(id, step, RATE), Math.round(clock * RATE));
     const [place] = find_figures(find_scene(id).read(now).sprites, 'angela');
-    assert(place !== undefined, 'nobody walks');
+    assert(place !== undefined, 'the sprite of Angela is missing');
 
     return place.place[0];
 }
 
 function read_picture(id: string, step: number): string {
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     const page = PAGES.find((one) => one.id === id);
-    assert(page !== undefined, `there is no page called ${id}`);
+    assert(page !== undefined, `the page ${id} does not exist`);
 
     return at(page.steps, step).picture;
 }
 
 function read_purring({ flows }: Listened): readonly number[] {
-    assert(flows.size > 0, 'nothing goes on');
+    assert(flows.size > 0, 'the map of flows is empty');
 
     const levels = flows.get('purr') ?? [];
-    assert(levels.length > 0, 'nobody listened to the cats');
+    assert(levels.length > 0, 'the list of purr levels is empty');
 
     return levels;
 }
 
-describe('the sound says what the words say', () => {
+describe('the sounds of the described events', () => {
     for (const { heard, id, step, words } of ROWS) {
         test(`${id} ${step}: ${words}`, () => {
             const listened = RATES.map((rate) => listen(id, step - 1, rate));
@@ -455,7 +455,7 @@ describe('the sound says what the words say', () => {
         });
     }
 
-    test('the lanterns come back on from left to right', () => {
+    test('the sounds of the lanterns are played from left to right', () => {
         const pans = listen('faults', 1, RATE).strikes
             .filter(({ name }) => name === 'light')
             .map(({ pan }) => pan);
@@ -465,7 +465,7 @@ describe('the sound says what the words say', () => {
         expect(at(pans, 5)).toBeGreaterThan(0);
     });
 
-    test('every window that lights up has a note of its own', () => {
+    test('the 19 windows have different notes', () => {
         const notes = listen('fuzzing', 1, RATE).strikes
             .filter(({ name }) => name === 'window')
             .map(({ note }) => note);
@@ -473,7 +473,7 @@ describe('the sound says what the words say', () => {
         expect(new Set(notes).size).toBe(19);
     });
 
-    test('the gate opens after the last of the seven lanterns, and its stone lands last', () => {
+    test('the opening sound is after the last lantern sound and before the stone sound', () => {
         const listened = listen('pipeline', 0, RATE);
         const [opening = 0] = find_times(listened, 'opening');
         const [stone = 0] = find_times(listened, 'stone');
@@ -483,8 +483,8 @@ describe('the sound says what the words say', () => {
     });
 });
 
-describe('feet and paws', () => {
-    test.each([...WALKS])('she walks evenly in %s', (id) => {
+describe('the sounds of feet and paws', () => {
+    test.each([...WALKS])('the gap between 2 steps is half a walk cycle in %s', (id) => {
         const step = id === 'boundaries' ? 1 : 0;
         const gaps = find_gaps(find_times(listen(id, step, RATE), 'step'));
         const walk = find_film('angela', 'walk').seconds.reduce((sum, one) => sum + one, 0);
@@ -494,7 +494,7 @@ describe('feet and paws', () => {
         for (const gap of gaps) expect(Math.abs(gap - walk / 2)).toBeLessThan(EVEN);
     });
 
-    test('between two steps she covers half of her stride', () => {
+    test('Angela moves half a stride between 2 steps', () => {
         const times = find_times(listen('boundaries', 1, RATE), 'step');
         const places = times.map((clock) => find_place('boundaries', 1, clock));
         const { seconds, stride } = find_film('angela', 'walk');
@@ -505,7 +505,7 @@ describe('feet and paws', () => {
         }
     });
 
-    test('she crosses the bridge on its planks and the quays on their stones', () => {
+    test('step-wood is played on the bridge and step on the quays', () => {
         const { strikes } = listen('integration', 2, RATE);
         const grounds = strikes
             .filter(({ name }) => ['step', 'step-wood'].includes(name))
@@ -524,7 +524,7 @@ describe('feet and paws', () => {
         ]);
     });
 
-    test('whenever she leaves the ground she comes down again', () => {
+    test('each jump has a touchdown within 0.4 seconds', () => {
         for (const { id, steps } of PAGES) {
             for (const [step] of steps.entries()) {
                 const listened = listen(id, step, SLOW);
@@ -540,7 +540,7 @@ describe('feet and paws', () => {
         }
     });
 
-    test('a paw in front is heard when it leaves its print in the snow', () => {
+    test('paw-snow is played within 0.05 seconds of a new print', () => {
         const prints = count_prints('coverage', 1).flatMap((count, frame, counts) => (
             frame > 0 && count > at(counts, frame - 1) ? [frame / RATE] : []
         ));
@@ -556,7 +556,7 @@ describe('feet and paws', () => {
         }
     });
 
-    test('snow is heard where the paws leave prints and nowhere else', () => {
+    test('paw-snow is played in exactly the steps with new prints', () => {
         for (const { id, steps } of PAGES) {
             for (const [step, { picture }] of steps.entries()) {
                 const listened = listen(id, step, SLOW);
@@ -579,8 +579,8 @@ describe('feet and paws', () => {
     });
 });
 
-describe('her hands', () => {
-    test('her lantern is heard when it touches the ground and when it leaves it', () => {
+describe('the lantern and the notebook', () => {
+    test('the lantern sounds when it is put down and when it is picked up', () => {
         const touches = PAGES.flatMap(({ id, steps }) => steps.flatMap((_, step) => {
             const listened = listen(id, step, RATE);
 
@@ -612,7 +612,7 @@ describe('her hands', () => {
         }
     });
 
-    test('she puts her lantern down before she opens her notebook', () => {
+    test('the lantern is on the ground while the notebook is open', () => {
         for (const { id, steps } of PAGES) {
             for (const [step] of steps.entries()) {
                 const listened = listen(id, step, SLOW);
@@ -638,8 +638,8 @@ describe('her hands', () => {
     });
 });
 
-describe('what goes on for a while', () => {
-    test('the storm rains and blows, and it is over when the sun is out', () => {
+describe('the continuous sounds', () => {
+    test('rain and wind play in the storm and are silent after it', () => {
         const storm = listen('faults', 0, SLOW);
         const sun = listen('faults', 1, SLOW);
 
@@ -653,7 +653,7 @@ describe('what goes on for a while', () => {
         expect(find_times(sun, 'thunder')).toHaveLength(0);
     });
 
-    test('a cat that sleeps, rubs her head or is petted purrs, and no other', () => {
+    test('only cats that sleep, rub their heads or are petted purr', () => {
         for (const { id, steps } of PAGES) {
             for (const [step, { picture }] of steps.entries()) {
                 const purring = read_purring(listen(id, step, SLOW));
@@ -670,7 +670,7 @@ describe('what goes on for a while', () => {
         }
     });
 
-    test('the fire burns in the camp and nowhere else', () => {
+    test('the fire is heard only in the evening scene', () => {
         for (const { id, steps } of PAGES) {
             for (const [step] of steps.entries()) {
                 const fire = listen(id, step, SLOW).flows.get('fire') ?? [];
@@ -680,8 +680,8 @@ describe('what goes on for a while', () => {
     });
 });
 
-describe('what is not seen is not heard', () => {
-    test('a picture that stands still makes no sound of its own', () => {
+describe('Observer', () => {
+    test('a still moment produces no strikes except bump, call and thunder', () => {
         for (const { id, steps } of PAGES) {
             const scene = find_scene(id);
 
@@ -708,7 +708,7 @@ describe('what is not seen is not heard', () => {
         }
     });
 
-    test.each(['fuzzing', 'pipeline', 'snapshots', 'unit'])('%s sounds the same again', (id) => {
+    test.each(['fuzzing', 'pipeline', 'snapshots', 'unit'])('%s repeats the same strikes', (id) => {
         const scene = find_scene(id);
         const nows = list_moments(id, 0, SLOW);
         const observer = new Observer();

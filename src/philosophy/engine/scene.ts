@@ -29,7 +29,7 @@ export interface Step {
 }
 
 export function create_step(play: () => void, still: () => void): Step {
-    assert(play !== still, 'a step that plays is not a still picture');
+    assert(play !== still, 'the play and still callbacks are the same function');
 
     return { play, still };
 }
@@ -41,7 +41,7 @@ export abstract class Scene {
     public abstract readonly steps: readonly Step[];
 
     constructor(world: World) {
-        assert(world.balls.length > 0, 'a scene needs a world with balls in it');
+        assert(world.balls.length > 0, 'the world has no balls');
 
         this.world = world;
     }
@@ -85,19 +85,19 @@ export abstract class Scene {
     }
 
     public advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
     }
 
     public play(step: number): void {
-        assert(step < this.steps.length, 'the scene has no such step');
+        assert(step < this.steps.length, 'the step index is out of range');
 
         this.step = step;
         at(this.steps, step).play();
     }
 
     public point(index: number | null): void {
-        assert(index === null || index >= 0, 'the stones are counted from zero');
+        assert(index === null || index >= 0, 'the stone index is negative');
     }
 
     public prepare(): void {
@@ -105,7 +105,7 @@ export abstract class Scene {
     }
 
     public still(step: number): void {
-        assert(step < this.steps.length, 'the scene has no such step');
+        assert(step < this.steps.length, 'the step index is out of range');
 
         this.step = step;
         this.world.reset();

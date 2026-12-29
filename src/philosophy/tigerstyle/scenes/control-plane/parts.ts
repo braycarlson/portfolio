@@ -30,17 +30,17 @@ const LINES: readonly (readonly Line[])[] = Object.freeze(SONGS.map(({ clips, ev
 )));
 
 export function read_part(step: number, clock: number, player: number): Part {
-    assert(step < SONGS.length, 'the scene has no such step');
-    assert(clock >= 0, 'time ran backwards');
-    assert(player < PLAYERS, 'there are four players');
+    assert(step < SONGS.length, 'the step index is out of range');
+    assert(clock >= 0, 'the clock is negative');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     return { line: at(at(LINES, step), player), time: clock - at(SONGS, step).from };
 }
 
 export function read_take(step: number, round: number, player: number): readonly Note[] {
-    assert(step < SONGS.length, 'the scene has no such step');
-    assert(round >= 0, 'the rounds are counted from zero');
-    assert(player < PLAYERS, 'there are four players');
+    assert(step < SONGS.length, 'the step index is out of range');
+    assert(round >= 0, 'the round number is negative');
+    assert(player < PLAYERS, 'the player index is out of range');
 
     const { clips, every } = at(SONGS, step);
     const { items } = at(at(LINES, step), player);

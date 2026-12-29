@@ -31,17 +31,17 @@ export const HINGE: Vector = Object.freeze([
 ] as const);
 
 export function read_board(open: number): Basis {
-    assert(open >= 0, 'a pedal only goes down to the floor');
-    assert(open <= 1, 'a pedal only comes up so far');
+    assert(open >= 0, 'the open share of the hi-hat is negative');
+    assert(open <= 1, 'the open share of the hi-hat is greater than 1');
 
     return spin(ACROSS, DEEP * (1 - open));
 }
 
 export function read_tread(tread: number, open: number, raised: number): Leg {
-    assert(tread >= 0, 'a foot stands on the floor or on the pedal');
-    assert(tread <= 1, 'a foot stands on the floor or on the pedal');
-    assert(open >= 0, 'a pedal only goes down to the floor');
-    assert(raised >= 0, 'a foot is lifted off the pedal or it rests on it');
+    assert(tread >= 0, 'the progress of the tread is negative');
+    assert(tread <= 1, 'the progress of the tread is greater than 1');
+    assert(open >= 0, 'the open share of the hi-hat is negative');
+    assert(raised >= 0, 'the lift of the foot is negative');
 
     const slope = PEDAL.slope - DEEP * (1 - open - raised);
     const turned = turn(spin(UPWARD, PEDAL.turn), spin([1, 0, 0], -slope));
@@ -59,8 +59,8 @@ export function read_tread(tread: number, open: number, raised: number): Leg {
 }
 
 export function read_weight(tread: number): number {
-    assert(tread >= 0, 'a foot stands on the floor or on the pedal');
-    assert(tread <= 1, 'a foot stands on the floor or on the pedal');
+    assert(tread >= 0, 'the progress of the tread is negative');
+    assert(tread <= 1, 'the progress of the tread is greater than 1');
 
     return smooth(LANDED, 1, tread);
 }

@@ -144,10 +144,10 @@ export class ZeroDependencies implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, saxophonist: Saxophonist, lines: Ink, bits: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody to pull the plug');
-        assert(saxophonist !== null, 'there is nobody to play');
-        assert(lines !== null, 'the cables are missing');
-        assert(bits !== null, 'the sparks are missing');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(saxophonist !== null, 'the saxophonist is null');
+        assert(lines !== null, 'the ink of the lines is null');
+        assert(bits !== null, 'the ink of the bits is null');
 
         this.bits = bits;
         this.cast = cast;
@@ -157,7 +157,7 @@ export class ZeroDependencies implements Scene {
     }
 
     public static async load(library: Library): Promise<ZeroDependencies> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [cast, saxophonist] = await Promise.all([
             library.load(layout, address),
@@ -170,8 +170,8 @@ export class ZeroDependencies implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.past = this.read_part();
@@ -213,7 +213,7 @@ export class ZeroDependencies implements Scene {
     }
 
     private paint_cable(cue: Cue): void {
-        assert(cue.pulled >= 0, 'the plug is in the wall or out of it');
+        assert(cue.pulled >= 0, 'the pulled share of the plug is negative');
 
         const rear = add(this.plug, [1.5, 0, 0]);
         const [, , ...rest] = layout.cables.wall;
@@ -287,7 +287,7 @@ export class ZeroDependencies implements Scene {
     }
 
     private paint_sparks({ spark }: Cue): void {
-        assert(spark >= 0, 'a spark is never darker than off');
+        assert(spark >= 0, 'the spark level is negative');
 
         if (spark < 0.01) return;
 
@@ -323,7 +323,7 @@ export class ZeroDependencies implements Scene {
     }
 
     private paint_tune({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { out, place: bell } = this.saxophonist.read_bell();
         const grown = smooth(2.6, 5.2, started);
@@ -367,7 +367,7 @@ export class ZeroDependencies implements Scene {
     }
 
     private play_saxophone({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { cast } = this.saxophonist;
         const lit = Math.max(this.lens, this.candle * 0.8);
@@ -386,9 +386,9 @@ export class ZeroDependencies implements Scene {
     }
 
     private pose_plug({ grasp, pulled, reach }: Cue): void {
-        assert(grasp >= 0, 'an open hand is as open as it gets');
-        assert(pulled >= 0, 'the plug is in the wall or out of it');
-        assert(reach >= 0, 'the hand is never further than away');
+        assert(grasp >= 0, 'the grasp is negative');
+        assert(pulled >= 0, 'the pulled share of the plug is negative');
+        assert(reach >= 0, 'the reach is negative');
 
         const { thief } = this;
         const socket = this.read_socket();
@@ -426,8 +426,8 @@ export class ZeroDependencies implements Scene {
     }
 
     private read_glows({ letters, spark }: Cue): readonly Glow[] {
-        assert(letters.length === LETTERS, 'the sign has sixteen letters');
-        assert(spark >= 0, 'a spark is never darker than off');
+        assert(letters.length === LETTERS, 'the number of letters is incorrect');
+        assert(spark >= 0, 'the spark level is negative');
 
         const flame = add(this.cast.read_drawn('flame'), [0, 0.4, 0]);
         const flicker = 0.9 + 0.1 * Math.sin(this.world * 9.1) * Math.sin(this.world * 5.3);
@@ -487,8 +487,8 @@ export class ZeroDependencies implements Scene {
     }
 
     private string_beads(points: readonly Vector[], long: number): readonly Bead[] {
-        assert(points.length > 2, 'a tune goes somewhere');
-        assert(long > 0, 'a silent horn paints nothing');
+        assert(points.length > 2, 'the path has fewer than 3 points');
+        assert(long > 0, 'the length of the line is not positive');
 
         const { clock, past } = this;
         const { line, time } = this.read_part();
@@ -514,8 +514,8 @@ export class ZeroDependencies implements Scene {
     }
 
     private show({ started }: Now, cue: Cue): void {
-        assert(started >= 0, 'the scene never opened');
-        assert(cue.letters.length === LETTERS, 'the sign has sixteen letters');
+        assert(started >= 0, 'the scene time is negative');
+        assert(cue.letters.length === LETTERS, 'the number of letters is incorrect');
 
         const grown = smooth(1.0, 4.2, started);
         const lit = Math.max(this.lens, this.candle * 0.8);

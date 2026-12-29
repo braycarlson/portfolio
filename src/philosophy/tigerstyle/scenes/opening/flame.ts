@@ -32,10 +32,10 @@ export interface Burning {
 }
 
 export function paint_flame(ink: Ink, { base, high, lean, time }: Burning): void {
-    assert(ink !== null, 'there is nothing to paint a flame with');
-    assert(is_vector(base, lean), 'a flame burns somewhere');
-    assert(high >= 0, 'a flame is never lower than nothing');
-    assert(time >= 0, 'time ran backwards');
+    assert(ink !== null, 'the ink is null');
+    assert(is_vector(base, lean), 'the base or the lean is not a valid vector');
+    assert(high >= 0, 'the flame height is negative');
+    assert(time >= 0, 'the time is negative');
 
     if (high < 0.03) return;
 
@@ -63,9 +63,9 @@ export function paint_flame(ink: Ink, { base, high, lean, time }: Burning): void
 }
 
 export function paint_sparks(ink: Ink, from: Vector, late: number): void {
-    assert(ink !== null, 'there is nothing to paint sparks with');
-    assert(is_vector(from), 'sparks fly from somewhere');
-    assert(Number.isFinite(late), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(is_vector(from), 'the start position is not a valid vector');
+    assert(Number.isFinite(late), 'the elapsed time is not finite');
 
     if (late < 0) return;
 
@@ -105,17 +105,17 @@ function create_sparks(): readonly Spark[] {
             way: [Math.cos(angle) * speed, Math.sin(angle) * speed + 3, mix(-3, 3, random())],
         };
     });
-    assert(sparks.length === SPARKS_COUNT, 'a match throws a handful of sparks');
+    assert(sparks.every(({ life }) => life > 0), 'the lifetime of a spark is not positive');
 
     return Object.freeze(sparks);
 }
 
 function swell(share: number): number {
-    assert(share >= 0, 'a flame begins at the match');
-    assert(share <= 1, 'a flame ends at its tip');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
 
     const wide = mix(0.42, 1, smooth(0, 0.30, share)) * (1 - smooth(0.34, 1.02, share)) ** 0.8;
-    assert(wide >= 0, 'a flame is never narrower than nothing');
+    assert(wide >= 0, 'the flame width is negative');
 
     return wide;
 }

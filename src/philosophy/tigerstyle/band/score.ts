@@ -54,9 +54,9 @@ export interface Takes {
 }
 
 export function join_lines(first: Line, second: Line, from: number): Line {
-    assert(first.every === 0, 'a line that goes round never ends');
+    assert(first.every === 0, 'the loop length of the first line is not 0');
     assert(first.items.every((note) => note.from < from), 'the second line starts too early');
-    assert(second.every > 0, 'the second line goes round');
+    assert(second.every > 0, 'the loop length of the second line is not positive');
 
     const rounds = [from, from + second.every].flatMap((start) => (
         second.items.map((note) => ({ ...note, from: start + note.from }))
@@ -66,10 +66,10 @@ export function join_lines(first: Line, second: Line, from: number): Line {
 }
 
 export function join_takes(score: Score, { clips, every, voice }: Takes): Line {
-    assert(clips.length > 0, 'a voice plays at least one take');
-    assert(clips.every((clip) => score[clip] !== undefined), 'a take was never written down');
-    assert(every >= 0, 'takes follow each other forwards');
-    assert(voice.length > 0, 'a voice has a name');
+    assert(clips.length > 0, 'the list of clips is empty');
+    assert(clips.every((clip) => score[clip] !== undefined), 'a clip is missing from the score');
+    assert(every >= 0, 'the interval between the clips is negative');
+    assert(voice.length > 0, 'the voice name is empty');
 
     const notes = clips.flatMap((clip, take) => (score[clip]?.[voice] ?? []).map(
         ([from = 0, pitch = 0, long = 0, force = 0, finger = 0]): Note => ({
@@ -85,9 +85,9 @@ export function join_takes(score: Score, { clips, every, voice }: Takes): Line {
 }
 
 export function read_air({ every, phrases }: Line<Timed>, time: number): number {
-    assert(phrases.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(phrases.length > 0, 'the list of phrases is empty');
+    assert(every >= 0, 'the loop length is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const { last, late, rested, soon } = read_turn(phrases, every, time);
 
@@ -99,10 +99,10 @@ export function read_air({ every, phrases }: Line<Timed>, time: number): number 
 }
 
 export function read_height({ every, items }: Line, time: number, wide = NEAR): number {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
-    assert(Number.isFinite(time), 'a clock shows a time');
-    assert(wide > 0, 'one note leads to the next');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(wide > 0, 'the smoothing width is not positive');
 
     const spot = every > 0 ? (time % every + every) % every : time;
     let [sum, weight] = [0, 0];
@@ -115,22 +115,22 @@ export function read_height({ every, items }: Line, time: number, wide = NEAR): 
         weight += near;
     }
 
-    assert(weight > 0, 'some note is the nearest');
+    assert(weight > 0, 'the sum of the weights is not positive');
 
     return sum / weight;
 }
 
 export function read_line<Item extends Timed>(line: Line<Item>, time: number): Reading<Item> {
-    assert(line.items.length > 0, 'there is nothing to play');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(line.items.length > 0, 'the line has no items');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     return read_turn(line.items, line.every, time);
 }
 
 export function read_loud({ last, late, rested }: Reading): number {
-    assert(last.force >= 0, 'a note is never softer than silence');
-    assert(late >= 0, 'a note is heard after it is played');
-    assert(rested >= 0, 'a rest follows a note');
+    assert(last.force >= 0, 'the force of the last note is negative');
+    assert(late >= 0, 'the time since the last note is negative');
+    assert(rested >= 0, 'the rest time is negative');
 
     return last.force * Math.exp(-rested * 9) * (0.55 + 0.45 * Math.exp(-late * 5));
 }
@@ -140,10 +140,10 @@ export function read_swell(
     time: number,
     wide = SWELL_WIDE,
 ): number {
-    assert(every >= 0, 'a line goes round forwards');
-    assert(items.length <= NOTES_MOST, 'a line is too long to play');
-    assert(Number.isFinite(time), 'a clock shows a time');
-    assert(wide > 0, 'a note swells for a while');
+    assert(every >= 0, 'the loop length is negative');
+    assert(items.length <= NOTES_MOST, 'the number of items exceeds the limit');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(wide > 0, 'the width of the swell is not positive');
 
     const early = wide * 4;
     let most = 0;
@@ -157,15 +157,15 @@ export function read_swell(
         most = Math.max(most, swell, held);
     }
 
-    assert(most <= 1, 'a note is never louder than itself');
+    assert(most <= 1, 'the swell is greater than 1');
 
     return most;
 }
 
 export function read_ready({ rested, soon }: Reading<Timed>, lead: number): number {
-    assert(rested >= 0, 'a rest follows a note');
-    assert(soon >= 0, 'the next note is still to come');
-    assert(lead > 0, 'a player gets ready before a note');
+    assert(rested >= 0, 'the rest time is negative');
+    assert(soon >= 0, 'the time until the next note is negative');
+    assert(lead > 0, 'the lead time is not positive');
 
     return Math.max(1 - smooth(0.5, 1.4, rested), smooth(-lead - 0.7, -lead, -soon));
 }
@@ -174,16 +174,16 @@ export function write_line<Item extends Timed>(
     items: readonly Item[],
     every: number,
 ): Line<Item> {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(items.length <= NOTES_MOST, 'a line is too long to play');
-    assert(items.every(({ from }) => from >= 0), 'a note starts before its line does');
-    assert(items.every(({ long }) => long > 0), 'a note takes some time');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(items.length <= NOTES_MOST, 'the number of items exceeds the limit');
+    assert(items.every(({ from }) => from >= 0), 'the start time of an item is negative');
+    assert(items.every(({ long }) => long > 0), 'the duration of an item is not positive');
+    assert(every >= 0, 'the loop length is negative');
 
     const sorted = [...items].sort((one, other) => one.from - other.from);
 
     if (every > 0) {
-        assert(at(sorted, sorted.length - 1).from < every, 'a note starts after its line is over');
+        assert(at(sorted, sorted.length - 1).from < every, 'an item starts after the loop ends');
     }
 
     return Object.freeze({
@@ -194,8 +194,8 @@ export function write_line<Item extends Timed>(
 }
 
 function find_phrases(items: readonly Timed[], every: number): readonly Timed[] {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     const phrases: Timed[] = [];
     let start = at(items, 0).from;
@@ -227,9 +227,9 @@ function read_turn<Item extends Timed>(
     every: number,
     time: number,
 ): Reading<Item> {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const count = items.length;
     const round = every > 0 ? Math.max(0, Math.floor(time / every)) : 0;

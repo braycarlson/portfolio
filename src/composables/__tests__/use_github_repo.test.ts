@@ -54,9 +54,9 @@ function refuse_storage(): never {
 }
 
 function store(storage: FakeStorage, name: string, age_ms: number): void {
-    assert(storage.getItem(KEY) === null, 'there is a copy already');
-    assert(name.length > 0, 'a repository has a name');
-    assert(age_ms >= 0, 'a copy comes from the past');
+    assert(storage.getItem(KEY) === null, 'the storage already contains a copy');
+    assert(name.length > 0, 'the repository name is empty');
+    assert(age_ms >= 0, 'the age of the copy is negative');
 
     const data = create_answers(1).map((repo) => ({ ...repo, name }));
 
@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('use_github_repo', () => {
-    test('a second visit shows what the first one did without a request', async () => {
+    test('a second visit uses the stored copy and sends no request', async () => {
         const source = create_answers(66);
         const { requests } = open_browser([Response.json(source)]);
         const first = await open_page();
@@ -90,7 +90,7 @@ describe('use_github_repo', () => {
         expect(requests).toHaveLength(1);
     });
 
-    test('the stored copy leaves out what the page does not show', async () => {
+    test('the stored copy does not contain unused fields', async () => {
         const source = create_answers(66);
         const { storage } = open_browser([Response.json(source)]);
         await open_page();
@@ -103,7 +103,7 @@ describe('use_github_repo', () => {
         expect(entry.length).toBeLessThan(JSON.stringify(source).length * 0.7);
     });
 
-    test('every page of a long list is read', async () => {
+    test('all pages of a long list are loaded', async () => {
         const source = create_answers(PER_PAGE + 1);
 
         const { requests } = open_browser([
@@ -118,7 +118,7 @@ describe('use_github_repo', () => {
         expect(requests).toHaveLength(2);
     });
 
-    test('an old copy is shown until the answer replaces it', async () => {
+    test('an old copy is shown until the response arrives', async () => {
         const { storage } = open_browser([Response.json(create_answers(1))]);
         store(storage, 'old', 16 * MINUTE_MS);
 
@@ -133,7 +133,7 @@ describe('use_github_repo', () => {
         expect(storage.getItem(KEY)).toContain('project-0');
     });
 
-    test('a copy younger than fifteen minutes is enough', async () => {
+    test('a copy younger than 15 minutes is used without a request', async () => {
         const { requests, storage } = open_browser([]);
         store(storage, 'recent', 14 * MINUTE_MS);
 
@@ -144,7 +144,7 @@ describe('use_github_repo', () => {
         expect(requests).toHaveLength(0);
     });
 
-    test('an old copy survives a failure at GitHub', async () => {
+    test('an old copy is still shown when the request fails', async () => {
         const report = spyOn(console, 'error').mockImplementation(() => {});
         const { requests, storage } = open_browser([create_refusal()]);
         store(storage, 'old', 24 * 60 * MINUTE_MS);
@@ -158,7 +158,7 @@ describe('use_github_repo', () => {
         expect(report).toHaveBeenCalledTimes(1);
     });
 
-    test('a failure with nothing stored is reported', async () => {
+    test('a failed request without a stored copy sets the error', async () => {
         const report = spyOn(console, 'error').mockImplementation(() => {});
         const { storage } = open_browser([create_refusal()]);
         const page = await open_page();
@@ -171,7 +171,7 @@ describe('use_github_repo', () => {
     });
 
     test.each(['{', 'null', '[]', '{"data":{},"timestamp":1}', '{"data":[]}'])(
-        'a broken copy is replaced: %s',
+        'an invalid copy is replaced: %s',
         async (entry) => {
             spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -186,7 +186,7 @@ describe('use_github_repo', () => {
         },
     );
 
-    test('blocked storage does not stop the page', async () => {
+    test('the repositories are loaded when the storage is blocked', async () => {
         spyOn(console, 'warn').mockImplementation(() => {});
 
         const { storage } = open_browser([Response.json(create_answers(3))]);

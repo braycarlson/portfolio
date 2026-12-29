@@ -3,18 +3,18 @@ import { transform } from '../fourier';
 import { SAMPLE_RATE } from '../samples';
 
 function hertz_of(powers: Float64Array): number {
-    assert(powers.length > 1, 'a spectrum has more than one pitch');
+    assert(powers.length > 1, 'the spectrum has fewer than 2 values');
 
     const hertz = SAMPLE_RATE / (2 * powers.length);
-    assert(hertz > 0, 'the pitches are apart');
+    assert(hertz > 0, 'the frequency resolution is not positive');
 
     return hertz;
 }
 
 export function find_pitch(powers: Float64Array, low: number, high: number): number {
-    assert(powers.length > 2, 'a spectrum has more than one pitch');
-    assert(low > 0, 'a pitch is above zero');
-    assert(high > low, 'there is nothing between the two pitches');
+    assert(powers.length > 2, 'the spectrum has fewer than 3 values');
+    assert(low > 0, 'the lower frequency is not positive');
+    assert(high > low, 'the upper frequency is not greater than the lower one');
 
     const each = hertz_of(powers);
     const first = Math.max(1, Math.ceil(low / each));
@@ -31,14 +31,14 @@ export function find_pitch(powers: Float64Array, low: number, high: number): num
 
     const lean = (before - after) / (2 * (before - 2 * top + after));
     const pitch = (best + lean) * each;
-    assert(Number.isFinite(pitch), 'there is no strongest pitch');
+    assert(Number.isFinite(pitch), 'the pitch is not finite');
 
     return pitch;
 }
 
 export function measure_powers(samples: Float32Array, length = samples.length): Float64Array {
-    assert(samples.length > 1, 'silence has no pitch');
-    assert(length >= samples.length, 'the sound is cut off');
+    assert(samples.length > 1, 'there are fewer than 2 samples');
+    assert(length >= samples.length, 'the length is less than the number of samples');
 
     const total = 2 ** Math.ceil(Math.log2(length));
     const imaginary = new Float64Array(total);
@@ -52,9 +52,9 @@ export function measure_powers(samples: Float32Array, length = samples.length): 
 }
 
 export function share_of(powers: Float64Array, low: number, high: number): number {
-    assert(powers.length > 1, 'a spectrum has more than one pitch');
-    assert(low >= 0, 'no pitch is below zero');
-    assert(high > low, 'there is nothing between the two pitches');
+    assert(powers.length > 1, 'the spectrum has fewer than 2 values');
+    assert(low >= 0, 'the lower frequency is negative');
+    assert(high > low, 'the upper frequency is not greater than the lower one');
 
     const each = hertz_of(powers);
     let [inside, total] = [0, 0];
@@ -66,7 +66,7 @@ export function share_of(powers: Float64Array, low: number, high: number): numbe
         total += power;
     }
 
-    assert(total > 0, 'silence has no pitch');
+    assert(total > 0, 'the total power is not positive');
 
     return inside / total;
 }

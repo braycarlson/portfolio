@@ -29,12 +29,11 @@ export const PAGES: readonly Page[] = Object.freeze([
             {
                 heading: 'Do the hard thing today to make tomorrow easy.',
                 name: 'Opening',
-                picture: 'A match flares in the dark and lights a face in profile under a violet '
-                    + 'hat. The smoker lights a cigarette, a lamp comes on behind them, and '
-                    + 'the word TigerStyle is painted beside the thin smoke that rises.',
-                text: 'TigerStyle is how the people behind TigerBeetle, a database that keeps '
-                    + 'track of money, write software. Here are its fifteen rules, as one '
-                    + 'night in a jazz club.',
+                picture: 'A match burns in the dark and lights a face in profile under a violet '
+                    + 'hat. The smoker lights a cigarette, a lamp turns on behind them, and the '
+                    + 'word TigerStyle is painted beside the thin line of smoke.',
+                text: 'TigerStyle is the software engineering method of TigerBeetle, a database '
+                    + 'for financial transactions. This story explains its fifteen principles.',
             },
         ],
     },
@@ -44,27 +43,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'Ten rules, one for each finger.',
+                heading: 'There are ten rules.',
                 name: 'Ten',
-                picture: 'A pianist in a teal suit and an orange hat, seen from above the piano. '
-                    + 'One finger at a time presses a key, and ten strings light up.',
-                text: 'Gerard Holzmann of NASA wrote ten rules for software that must never '
-                    + 'fail. TigerStyle starts from them.',
+                picture: 'A pianist in a teal suit and an orange hat sits at a piano, seen from '
+                    + 'above. One finger at a time presses a key, and ten strings light up.',
+                text: 'Gerard Holzmann of NASA published ten rules for safety-critical code. '
+                    + 'Several principles of TigerStyle are based on them.',
             },
             {
-                heading: 'Stiff at first.',
+                heading: 'Rules need practice.',
                 name: 'Practice',
-                picture: 'The pianist plays a slow scale. Each finger lifts high and comes down '
-                    + 'on its own.',
-                text: 'Holzmann compares the rules to a seat belt. At first they’re a little '
-                    + 'uncomfortable, and every move takes thought.',
+                picture: 'The pianist plays a slow scale. One finger at a time rises high and '
+                    + 'presses a key.',
+                text: 'Holzmann compares the rules to a seat belt, which is a little '
+                    + 'uncomfortable at first. A pianist also starts with slow scales.',
             },
             {
-                heading: 'Then you can’t play without them.',
-                name: 'Play',
-                picture: 'The pianist plays freely. Both hands move across the keys and the '
-                    + 'strings swing in many colors.',
-                text: 'After a while they’re second nature. Not using them becomes unimaginable.',
+                heading: 'The rules become a habit.',
+                name: 'Habit',
+                picture: 'The pianist plays freely with both hands, and the strings vibrate in '
+                    + 'many colors.',
+                text: 'After some time, the rules become second nature. The pianist can now play '
+                    + 'without thinking about each finger.',
             },
         ],
     },
@@ -78,24 +78,24 @@ export const PAGES: readonly Page[] = Object.freeze([
                 name: 'No limit',
                 picture: 'Whisky is poured into a glass that is already full. It runs over the '
                     + 'rim, spreads across the bar and drips down the front.',
-                text: 'The glass is only so big. If nobody says when to stop, you find the '
-                    + 'limit by making a mess.',
+                text: 'A glass has a fixed capacity, and a computer has limited memory. A program '
+                    + 'without limits can use all of it.',
             },
             {
-                heading: 'Say when.',
+                heading: 'Define the limit first.',
                 name: 'A limit',
-                picture: 'A red line is painted around the glass first. The whisky rises to the '
-                    + 'line and the bottle lifts.',
-                text: 'Draw the line before you pour. TigerStyle puts a limit on everything a '
-                    + 'program does: how long it waits, how often it repeats, how much it holds.',
+                picture: 'First, a red line is painted around the glass. The whisky is poured up '
+                    + 'to the line, and the bottle is lifted.',
+                text: 'The red line is the limit of the glass. TigerStyle requires a limit on '
+                    + 'everything, such as loops and queues.',
             },
             {
-                heading: 'Every glass, every time.',
-                name: 'Every glass',
-                picture: 'A row of glasses slides along the bar. Each one has the same red line '
-                    + 'and is filled exactly to it.',
-                text: 'The same line on every glass. Nothing spills, and every pour takes the '
-                    + 'same time, however long the night gets.',
+                heading: 'Use limits everywhere.',
+                name: 'All glasses',
+                picture: 'A row of glasses slides along the bar. Each glass has the same red line '
+                    + 'and is filled up to the line.',
+                text: 'Each glass is filled to the same line in the same time. A program with '
+                    + 'fixed limits is also predictable.',
             },
         ],
     },
@@ -105,29 +105,29 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'Set it all up before the first beat.',
-                name: 'Set up',
-                picture: 'Drums and cymbals glide in one after another and stop around a '
-                    + 'drummer with a round afro and dark glasses. Then he counts in with '
-                    + 'his sticks.',
-                text: 'A program needs memory the way a drummer needs drums. TigerStyle gets all '
-                    + 'of it at the start and never asks for more.',
+                heading: 'Allocate memory at startup.',
+                name: 'Startup',
+                picture: 'Drums and cymbals slide into place one after another around a drummer '
+                    + 'with a round afro and dark glasses. Then he counts in with his sticks.',
+                text: 'The drum kit is complete before the song begins. In TigerStyle, a program '
+                    + 'reserves all memory at startup.',
             },
             {
-                heading: 'Fetching one later stops the music.',
-                name: 'Fetch',
-                picture: 'The drummer swings at an empty stand. The music stops and the lights '
-                    + 'drop until a cymbal flies in from the side. He hits it and it flies '
+                heading: 'Later allocation causes delays.',
+                name: 'Allocation',
+                picture: 'The drummer swings a stick at an empty stand. The music stops and the '
+                    + 'lights dim until a cymbal flies in from the side. He hits it, and it flies '
                     + 'away again.',
-                text: 'This cymbal has to be sent for every time he wants it. Everybody waits, '
-                    + 'and one night it won’t come.',
+                text: 'The band has to wait each time the drummer needs the cymbal. A program '
+                    + 'also has to wait for new memory.',
             },
             {
-                heading: 'Then you can just play.',
-                name: 'Play',
-                picture: 'Every drum and cymbal is in place. The drummer plays without a break.',
-                text: 'Nothing is missing, so nothing can stop him. The last song goes exactly '
-                    + 'as fast as the first.',
+                heading: 'The performance is predictable.',
+                name: 'Static',
+                picture: 'All the drums and cymbals are in place. The drummer plays without a '
+                    + 'break.',
+                text: 'The drummer can now play without a break. The program does not wait for '
+                    + 'memory and cannot run out of it.',
             },
         ],
     },
@@ -137,29 +137,30 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'Say what should be there.',
-                name: 'Paint',
-                picture: 'A bass player in a hat, painted in blue and gold strokes on black, plays '
-                    + 'while his cigarette smokes. The word Assertions curves up beside him.',
-                text: 'Each stroke of paint states one thing the program expects to be true. '
-                    + 'While it runs, it keeps checking that every one still is.',
+                heading: 'Assert what you expect.',
+                name: 'Positive',
+                picture: 'A bass player in a hat is painted in blue and gold strokes on black. He '
+                    + 'smokes a cigarette while he plays. The word Assertions is written in a '
+                    + 'curve beside him.',
+                text: 'An assertion verifies a condition at runtime. The paint represents the '
+                    + 'positive space, which contains all values that you expect.',
             },
             {
-                heading: 'Then say what shouldn’t.',
-                name: 'Smoke',
-                picture: 'The paint has gone dark. Violet smoke, lit from behind, fills the room '
-                    + 'and leaves a black gap in the shape of the player and his bass.',
-                text: 'Now the paint goes dark and the smoke lights up. Smoke marks every place '
-                    + 'the player must not be, so the gap it leaves has to match the paint.',
+                heading: 'Assert what you do not expect.',
+                name: 'Negative',
+                picture: 'The paint is dark. Violet smoke, lit from behind, fills the room except '
+                    + 'for a black gap in the shape of the player and his bass.',
+                text: 'The smoke represents the negative space, which contains all values that '
+                    + 'should not occur. The gap has the shape of the player.',
             },
             {
-                heading: 'If the two disagree, stop.',
-                name: 'Both',
-                picture: 'The painted arm has slipped off the player and hangs beside him, while '
-                    + 'the black gap in the smoke still shows the arm on the bass. '
-                    + 'Everything has stopped.',
-                text: 'The paint says the arm has left the bass. The smoke says it hasn’t. '
-                    + 'The program stops on that beat, before the mistake can spread.',
+                heading: 'Stop when an assertion fails.',
+                name: 'Failure',
+                picture: 'The painted arm has slipped off the player and hangs beside him. The '
+                    + 'black gap in the smoke still shows the arm on the bass. The scene is '
+                    + 'frozen.',
+                text: 'The arm is not in the same position in the paint and in the smoke. The '
+                    + 'program stops before the error can affect other data.',
             },
         ],
     },
@@ -169,28 +170,29 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'A few buttons in front.',
-                name: 'Buttons',
+                heading: 'An interface should be simple.',
+                name: 'Interface',
                 picture: 'A woman in a swing dress leans on a glowing jukebox and presses a '
                     + 'button. The music starts and she sways to it.',
-                text: 'Press a button and the song plays. That’s all anybody has to know to '
-                    + 'use it.',
+                text: 'The jukebox has only a few buttons. You can play a song without knowing '
+                    + 'how the machine works.',
             },
             {
-                heading: 'All the trouble stays inside.',
+                heading: 'The details are hidden.',
                 name: 'Inside',
-                picture: 'Behind the glass, a motor finds one record in a stack, swings it out, '
-                    + 'lifts it up and lowers the needle.',
-                text: 'Behind the glass a motor finds one record in the stack, lifts it and sets '
-                    + 'the needle down. All that work sits behind one button.',
+                picture: 'Behind the glass of the jukebox, a motor moves one record out of a '
+                    + 'stack and lifts it up. Then the needle is lowered.',
+                text: 'A motor finds the record and lowers the needle. These steps can change '
+                    + 'without affecting the buttons.',
             },
             {
-                heading: 'When something breaks, it says so.',
-                name: 'Broken',
-                picture: 'A cracked record comes up. The needle stays off it, a lamp reads '
-                    + 'Pick another, and she presses a different button.',
-                text: 'A cracked record never reaches the needle. The jukebox lights one lamp, '
-                    + 'and you know what to do next.',
+                heading: 'Errors are reported clearly.',
+                name: 'Error',
+                picture: 'The motor lifts a cracked record, but the needle is not lowered. A lamp '
+                    + 'with the words Pick another turns on, and the woman presses a different '
+                    + 'button.',
+                text: 'The jukebox does not play the cracked record. A lamp displays the error, '
+                    + 'and you can select another song.',
             },
         ],
     },
@@ -200,27 +202,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'Every extra choice doubles the work.',
-                name: 'Choices',
-                picture: 'A trumpeter plays one broad note. Each valve he adds splits the '
-                    + 'sound in two, until eight ribbons fan out of the horn.',
-                text: 'A trumpet valve is either up or down. One valve gives two answers, two '
-                    + 'give four and three give eight.',
+                heading: 'Each option doubles the combinations.',
+                name: 'Options',
+                picture: 'A trumpeter plays a note, which is drawn as a broad ribbon. With each '
+                    + 'valve, the number of ribbons doubles, until there are eight.',
+                text: 'A trumpet valve has two positions. One valve allows two combinations, two '
+                    + 'valves allow four and three valves allow eight.',
             },
             {
-                heading: 'Then everyone has to be ready for all of them.',
-                name: 'Listeners',
-                picture: 'The eight ribbons weave behind three people at the bar, who look '
-                    + 'from one side to the other and cannot follow them all.',
-                text: 'Whoever asks the question has to plan for every answer. So does whoever '
-                    + 'asked them, and the extra work spreads.',
+                heading: 'The caller handles each case.',
+                name: 'Callers',
+                picture: 'The eight ribbons wind behind three people at the bar, who look from '
+                    + 'one side to the other.',
+                text: 'If a function can return eight different results, the code that calls it '
+                    + 'must handle all eight of them.',
             },
             {
-                heading: 'So give the simplest answer that works.',
-                name: 'Answer',
+                heading: 'Return the simplest type.',
+                name: 'Return type',
                 picture: 'The trumpeter plays one clear note. It reaches the bar as a single '
-                    + 'broad ribbon and all three listeners nod along.',
-                text: 'Yes or no beats a number. A number beats one that might be missing.',
+                    + 'broad ribbon, and the three people nod to it.',
+                text: 'A yes or no answer is simpler than a number. A number is simpler than a '
+                    + 'number that can be missing.',
             },
         ],
     },
@@ -230,28 +233,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'It all hangs on one plug.',
-                name: 'Plugged in',
-                picture: 'A saxophonist plays under a pink neon sign. The sign, the stage '
-                    + 'light, the amplifier and the microphone all run through one cable.',
-                text: 'Most software is built on other people’s software, which is built on '
-                    + 'someone else’s. The whole chain has to hold.',
+                heading: 'A dependency is a risk.',
+                name: 'Dependency',
+                picture: 'A saxophonist plays under a pink neon sign. The sign, the stage light, '
+                    + 'the amplifier and the microphone are all connected to one cable.',
+                text: 'The sign, the light and the microphone depend on one cable. Most software '
+                    + 'also depends on external code.',
             },
             {
-                heading: 'Somebody pulls it.',
-                name: 'Pulled out',
-                picture: 'A hand pulls the plug out of the wall. The amplifier, the light and '
-                    + 'the sign go dark one after another.',
-                text: 'One small part breaks or gets tampered with, far from the stage, and '
-                    + 'everything after it stops.',
+                heading: 'One failure affects all.',
+                name: 'Failure',
+                picture: 'A hand pulls the plug out of the wall. The amplifier, the light and the '
+                    + 'sign turn off one after another.',
+                text: 'If a dependency fails or is attacked, all of the software that uses it is '
+                    + 'affected.',
             },
             {
-                heading: 'The saxophone keeps playing.',
-                name: 'Unplugged',
-                picture: 'By the light of one candle she plays on, and the golden sound fills '
-                    + 'the dark stage.',
-                text: 'So TigerBeetle brings in nothing from outside except its programming '
-                    + 'language. The rest it writes itself.',
+                heading: 'Avoid dependencies.',
+                name: 'None',
+                picture: 'The saxophonist plays in the light of one candle. The sound is a wide '
+                    + 'golden ribbon across the dark stage.',
+                text: 'The saxophone does not need electricity. TigerBeetle only depends on its '
+                    + 'programming language, Zig.',
             },
         ],
     },
@@ -261,27 +264,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'safety',
         steps: [
             {
-                heading: 'Put it on the tab.',
-                name: 'One more',
-                picture: 'A bartender chalks a line on the board behind the bar for every drink '
-                    + 'a customer orders.',
-                text: 'Skipping the hard part today feels free. It isn’t. It goes on the tab.',
+                heading: 'A shortcut has a cost.',
+                name: 'Shortcut',
+                picture: 'A bartender adds a tally mark to the board behind the bar for each '
+                    + 'drink that a customer orders.',
+                text: 'The customer can drink now and pay later. A shortcut in the code also '
+                    + 'saves time now and costs time later.',
             },
             {
-                heading: 'The tab keeps growing.',
-                name: 'Interest',
-                picture: 'The chalk marks multiply. They spill off the board and cover the bar, '
-                    + 'the customer and the whole room.',
-                text: 'Programmers call this technical debt. Every shortcut makes the next job '
-                    + 'slower, until the shortcuts are all you work on.',
+                heading: 'The cost accumulates.',
+                name: 'Debt',
+                picture: 'The number of tally marks grows. They cover the board, the bar, the '
+                    + 'customer and the rest of the room.',
+                text: 'This cost is called technical debt. Each shortcut makes the next change '
+                    + 'more difficult.',
             },
             {
-                heading: 'Pay as you go.',
+                heading: 'Do not take shortcuts.',
                 name: 'Paid',
-                picture: 'The customer flips a gold coin onto the bar and the bartender wipes the '
-                    + 'one mark off the board.',
-                text: 'TigerStyle does the job properly the first time, while it’s fresh. The '
-                    + 'board stays clean and the work stays fast.',
+                picture: 'The customer tosses a gold coin onto the bar, and the bartender wipes '
+                    + 'the only tally mark off the board.',
+                text: 'TigerStyle does not permit technical debt. Do the work correctly the first '
+                    + 'time, while the code is new.',
             },
         ],
     },
@@ -291,29 +295,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'performance',
         steps: [
             {
-                heading: 'Sketch it on a napkin first.',
+                heading: 'Make a sketch first.',
                 name: 'Sketch',
-                picture: 'A hand draws a trumpet, a bass, a piano and a drum kit on a bar napkin '
-                    + 'while the band waits in the dark behind it.',
-                text: 'Ten minutes with a pen shows roughly how fast a program can ever be, '
-                    + 'before any of it is built.',
+                picture: 'A hand draws a trumpet, a bass, a piano and a drum kit on a napkin. The '
+                    + 'band waits in the dark behind the table.',
+                text: 'A back-of-the-envelope sketch estimates the performance of a design before '
+                    + 'any code is written.',
             },
             {
-                heading: 'Four colors.',
-                name: 'Colors',
-                picture: 'The hand fills in the four drawings and one after another the players '
-                    + 'light up, each in a single color.',
-                text: 'Every program is mixed from the same four things: the network, the disk, '
-                    + 'the memory and the processor.',
+                heading: 'There are four colors.',
+                name: 'Resources',
+                picture: 'The hand colors the four drawings. One after another, the musicians on '
+                    + 'the stage light up, each in a single color.',
+                text: 'The primary colors are the network, the disk, the memory and the CPU. Each '
+                    + 'musician represents one of them.',
             },
             {
-                heading: 'Two textures.',
-                name: 'Textures',
-                picture: 'The pen taps the napkin and the four players answer. The drums answer '
-                    + 'at once, the trumpet last.',
-                text: 'How much gets through at once, and how long you wait for the first of it. '
-                    + 'If the processor answered in a second, the network would take most of a '
-                    + 'week.',
+                heading: 'Compare their latency.',
+                name: 'Latency',
+                picture: 'The pen taps the napkin, and the four musicians start to play. The '
+                    + 'drummer is first and the trumpeter is last.',
+                text: 'Latency is the delay, and bandwidth is the amount of data per second. The '
+                    + 'network has the highest latency.',
             },
         ],
     },
@@ -323,28 +326,29 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'performance',
         steps: [
             {
-                heading: 'One nod per note is slow.',
-                name: 'Each note',
-                picture: 'A bandleader in white tails points at one of four saxophonists at a '
-                    + 'time. Each plays a single note and waits for the next sign.',
-                text: 'If the bandleader has to call every single note, the band spends the '
-                    + 'night waiting to be told.',
+                heading: 'Decisions take time.',
+                name: 'Per note',
+                picture: 'A bandleader in a white tailcoat points at one of four saxophonists at '
+                    + 'a time. Each of them plays a single note and waits for the next signal.',
+                text: 'The band waits for a signal before each note. A program is also slow if it '
+                    + 'makes a decision for each item.',
             },
             {
-                heading: 'One nod, a whole page.',
-                name: 'Each page',
-                picture: 'He brings the baton down once. All four play together and long ribbons '
-                    + 'full of notes stream across the stage while he rests.',
-                text: 'So hand them a page at a time. The bandleader decides once and the band '
-                    + 'does the rest without him.',
+                heading: 'Decide once per batch.',
+                name: 'Per page',
+                picture: 'The bandleader lowers the baton once. All four saxophonists play '
+                    + 'together, and long ribbons with notes move across the stage while he '
+                    + 'rests.',
+                text: 'One signal now starts a page of notes. The control plane decides, and the '
+                    + 'data plane processes the batch.',
             },
             {
-                heading: 'Check it before the nod.',
+                heading: 'Verify the batch first.',
                 name: 'Checked',
-                picture: 'The bandleader runs his baton down the page, ticks off every line and '
-                    + 'fixes one wrong note. Then the band races through it.',
-                text: 'There’s time to check a page before it starts and none once it’s '
-                    + 'playing. After that the band can go flat out.',
+                picture: 'The bandleader moves his baton down a page of notes, ticks off each '
+                    + 'line and corrects one wrong note. Then the band plays the page quickly.',
+                text: 'The bandleader checks the page before it is played. The control plane '
+                    + 'verifies each batch only once.',
             },
         ],
     },
@@ -354,28 +358,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'performance',
         steps: [
             {
-                heading: 'One lane, and everyone waits.',
+                heading: 'Small requests are slow.',
                 name: 'One lane',
                 picture: 'A man in an overcoat waits at the curb on a wet street at night. The '
                     + 'only lane is jammed with cars, each with a single person inside.',
-                text: 'Each car carries one person, and each one needs its own space and its own '
-                    + 'turn. The street is full and hardly anybody moves.',
+                text: 'Each car transports one person, and the road is full. Small requests to a '
+                    + 'disk have the same problem.',
             },
             {
-                heading: 'Build for the traffic that’s coming.',
+                heading: 'Increase the capacity early.',
                 name: 'Six lanes',
-                picture: 'The road widens lane by lane and the traffic turns into long streaks '
-                    + 'of light, all moving at once.',
-                text: 'Think of where things are going. Make room for many at once, and do it '
-                    + 'before the jam.',
+                picture: 'The road becomes wider, one lane at a time. All the cars move now, and '
+                    + 'their lights are long streaks.',
+                text: 'Design for the expected load. With more lanes, more requests are processed '
+                    + 'at the same time.',
             },
             {
-                heading: 'And fill the bus.',
+                heading: 'Use large batches.',
                 name: 'One bus',
-                picture: 'The tour bus pulls up with the whole band inside, swinging together '
-                    + 'behind lit windows.',
-                text: 'A trip costs about the same with one person aboard or forty. TigerStyle '
-                    + 'moves data in big loads, so every trip counts.',
+                picture: 'The tour bus stops at the curb. The complete band is inside and moves '
+                    + 'to the beat behind the lit windows.',
+                text: 'A trip costs about the same with one person or with forty. TigerBeetle '
+                    + 'processes data in large batches.',
             },
         ],
     },
@@ -385,28 +389,29 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'performance',
         steps: [
             {
-                heading: 'The groove is the music.',
-                name: 'Groove',
-                picture: 'A gramophone plays a record. The wavy groove runs under the needle, and '
-                    + 'one unbroken line leaves the horn and writes the words zero copy.',
-                text: 'A record holds a song in the exact shape the needle will play. Nothing has '
-                    + 'to be looked up or translated on the way.',
+                heading: 'Store the data in its final format.',
+                name: 'Format',
+                picture: 'A gramophone plays a record. The wavy groove moves under the needle, '
+                    + 'and a continuous line leaves the horn and writes the words zero copy.',
+                text: 'The groove of a record has the shape of the sound. The gramophone can play '
+                    + 'it directly, without a conversion.',
             },
             {
-                heading: 'Every copy costs something.',
+                heading: 'Each copy has a cost.',
                 name: 'Copies',
-                picture: 'Two more machines each record the one before and play it again. The '
-                    + 'line gets thinner and dimmer, and a couple far away hardly dances.',
-                text: 'Many programs copy their data again and again, and repack it at every stop. '
-                    + 'Each copy uses up time and power that should have gone into the music.',
+                picture: 'Two more machines each record the previous one and play the recording. '
+                    + 'The line becomes thinner and darker with each copy, and a couple in the '
+                    + 'background barely dances.',
+                text: 'Each machine records the previous one, and the sound becomes weaker. In a '
+                    + 'program, each copy of the data uses time and memory bandwidth.',
             },
             {
-                heading: 'So go straight to the room.',
+                heading: 'Avoid unnecessary copies.',
                 name: 'Direct',
-                picture: 'The copying machines roll away. The line runs straight from the horn '
-                    + 'into the room, and the couple comes dancing from the back to the front.',
-                text: 'TigerStyle keeps data in the shape it will be used in, and uses it right '
-                    + 'where it is. No copies, no translation, just the music.',
+                picture: 'The copying machines roll away. The line leads straight from the horn '
+                    + 'into the room, and the couple dances from the back to the front.',
+                text: 'The sound now reaches the room directly. A program should use the data '
+                    + 'where it is stored, without a copy or a conversion.',
             },
         ],
     },
@@ -416,28 +421,28 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'experience',
         steps: [
             {
-                heading: 'The first try has everything in it.',
-                name: 'Crowded',
-                picture: 'A singer buried in feathers, ruffles, string lights and curtains, '
-                    + 'painted with hundreds of brush strokes in every color.',
-                text: 'That’s normal. But when everything shouts, nobody can find the song, and '
-                    + 'nobody can see what’s wrong with it.',
+                heading: 'The first version is not simple.',
+                name: 'First',
+                picture: 'Feathers, ruffles, string lights and curtains almost cover a singer. '
+                    + 'The picture is painted with hundreds of brush strokes in many colors.',
+                text: 'The first version often has too many parts. The important parts and the '
+                    + 'errors are difficult to find.',
             },
             {
-                heading: 'So take things away.',
-                name: 'Less',
-                picture: 'The singer snaps her fingers. With every snap a layer of brush strokes '
-                    + 'slips off and piles up on the floor.',
-                text: 'Simple isn’t where you start. It’s where you get to, by going over the '
-                    + 'work again and again.',
+                heading: 'Remove what is not necessary.',
+                name: 'Revision',
+                picture: 'The singer snaps her fingers. With each snap, a layer of brush strokes '
+                    + 'falls off and forms a pile on the floor.',
+                text: 'Simplicity is the result of many revisions. In this scene, each revision '
+                    + 'removes a layer of brush strokes.',
             },
             {
-                heading: 'Until only the song is left.',
-                name: 'Enough',
-                picture: 'The same singer at the microphone, drawn with a few cream brush strokes '
-                    + 'against a deep blue light.',
-                text: 'The first picture took 732 brush strokes. The singer and her microphone '
-                    + 'take 41. Fewer parts are easier to get right and much harder to break.',
+                heading: 'A simple design is more reliable.',
+                name: 'Simple',
+                picture: 'The same singer stands at the microphone, drawn with a few cream brush '
+                    + 'strokes in front of a deep blue light.',
+                text: 'The first picture had 732 brush strokes. The singer and the microphone now '
+                    + 'have 41. A design with fewer parts is easier to verify.',
             },
         ],
     },
@@ -447,28 +452,29 @@ export const PAGES: readonly Page[] = Object.freeze([
         part: 'experience',
         steps: [
             {
-                heading: 'What’s in the case?',
-                name: 'Unknown',
-                picture: 'A stagehand in the dark shines a flashlight over cases that hang on '
-                    + 'ropes. The labels say tmp, misc_2 and thing, and a cat looks back.',
-                text: 'One label says tmp, another says misc_2. Somebody knew what that meant '
-                    + 'once. Now you have to open every case to find out.',
+                heading: 'The names are unclear.',
+                name: 'Unclear',
+                picture: 'A stagehand in the dark shines a flashlight on cases that hang on '
+                    + 'ropes. The labels include tmp, misc_2 and thing. A cat on one of the cases '
+                    + 'looks at the light.',
+                text: 'The labels are tmp, misc_2 and thing. You have to open each case to find '
+                    + 'out what is in it.',
             },
             {
-                heading: 'Write down what it is.',
-                name: 'Names',
-                picture: 'The lights are on. One after another the cases roll over and show real '
-                    + 'names, such as alto_horn and snare_drum.',
-                text: 'A noun for a thing, a verb for what it does, and whole words instead of '
-                    + 'short forms. Nobody has to look inside.',
+                heading: 'Use descriptive names.',
+                name: 'Descriptive',
+                picture: 'The lights are on. One after another, the cases turn over and show '
+                    + 'descriptive names, such as alto_horn and snare_drum.',
+                text: 'Use a noun for a thing and a verb for an action, and do not abbreviate. A '
+                    + 'good example is snare_drum.',
             },
             {
                 heading: 'Put the main word first.',
                 name: 'Order',
-                picture: 'The stagehand hauls on a rope, and the cases rise and sink until drums '
-                    + 'hang with drums and horns with horns.',
-                text: 'The family comes first, then the detail. Drums hang with drums, horns with '
-                    + 'horns, and you can read the whole rack at a glance.',
+                picture: 'The stagehand pulls a rope, and the cases move up and down until the '
+                    + 'drums hang above the horns. The names now begin with drum or horn.',
+                text: 'The names drum_snare and horn_alto begin with the instrument family. '
+                    + 'Related names are sorted together.',
             },
         ],
     },
@@ -480,26 +486,26 @@ export const PAGES: readonly Page[] = Object.freeze([
             {
                 heading: 'A tight beat.',
                 name: 'Beat',
-                picture: 'A drummer plays alone under a sign that spells JAZZ in light bulbs. '
-                    + 'Each letter flashes for one of the drums.',
-                text: 'Every stroke lands exactly where it should, and each letter answers to one '
-                    + 'drum. Half of this work is engineering.',
+                picture: 'A drummer plays alone under a sign with the word JAZZ in light bulbs. '
+                    + 'Each letter lights up for one of the drums.',
+                text: 'TigerStyle describes software as engineering. Each letter of the sign '
+                    + 'lights up for one drum, exactly on the beat.',
             },
             {
                 heading: 'A rare groove.',
                 name: 'Groove',
-                picture: 'The rest of the band joins in and brings all the colors. The tune winds '
-                    + 'along behind the sign and lights the bulbs it passes.',
-                text: 'Then the others come in, and nobody plays it the same way twice. The other '
-                    + 'half is art.',
+                picture: 'The rest of the band joins in, and the picture is now in color. Ribbons '
+                    + 'of sound wind behind the sign and light the bulbs that they pass.',
+                text: 'TigerStyle also describes software as art. The other musicians join in and '
+                    + 'improvise over the beat.',
             },
             {
                 heading: 'If you want to be remembered, be remarkable.',
-                name: 'Show',
-                picture: 'Everybody from the earlier scenes stands in a row, hand in hand, and '
-                    + 'takes a bow while confetti falls.',
-                text: 'That’s how TigerStyle ends, and so does the night. Go and make something '
-                    + 'worth an encore.',
+                name: 'End',
+                picture: 'All the people from the earlier scenes stand in a row, hand in hand, '
+                    + 'and bow while confetti falls.',
+                text: 'This is the last sentence of TigerStyle. The complete text is available at '
+                    + 'tigerstyle.dev.',
             },
         ],
     },

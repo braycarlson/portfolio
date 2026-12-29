@@ -18,10 +18,10 @@ const THINGS: readonly Thing[] = Object.freeze([['gate', GATE]]);
 export const SUMMIT: readonly Sprite[] = Object.freeze(build_summit());
 
 export function bar(name: string, share: number, behind = 1): Sprite {
-    assert(name.startsWith('bars') || name === 'grating', 'nothing closes the gate');
-    assert(share >= 0, 'the bars stand above the ground');
-    assert(share <= 1, 'the bars are gone already');
-    assert(behind > 0, 'the bars stand in front of the gate');
+    assert(name.startsWith('bars') || name === 'grating', 'the name is not bars or grating');
+    assert(share >= 0, 'the lowered share of the bars is negative');
+    assert(share <= 1, 'the lowered share of the bars is greater than 1');
+    assert(behind > 0, 'the distance behind the gate is not positive');
 
     const [x, y, z] = GATE;
 
@@ -35,7 +35,7 @@ export function bar(name: string, share: number, behind = 1): Sprite {
 
 export function light_gate(): { halos: readonly Halo[]; lamps: readonly Lamp[] } {
     const [x, , z] = GATE;
-    assert(FLAMES.length === 2, 'the gate has two pillars');
+    assert(FLAMES.length === 2, 'the gate does not have 2 flames');
 
     return {
         halos: FLAMES.map((off) => ({
@@ -60,7 +60,7 @@ function build_summit(): Sprite[] {
         y > 0 || Math.abs(x - gate_x) > ROOM || z < gate_z - ROOM || z > 0
     ));
 
-    assert(at(plants, 0).sheet === 'mountains', 'something strange grows in the snow');
+    assert(at(plants, 0).sheet === 'mountains', 'the sheet of the first plant is not mountains');
 
     return sort_deep([...plants, ...build('mountains', THINGS, 1)]);
 }

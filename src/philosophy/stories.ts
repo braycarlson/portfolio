@@ -17,10 +17,10 @@ export const TIGERSTYLE: Story = Object.freeze({ href: '/tigerstyle/', name: 'Ti
 export const STORIES: readonly Story[] = Object.freeze([POWER_OF_TEN, TIGERSTYLE, TESTING]);
 
 export function find_story_after(story: Story): Story {
-    assert(STORIES.includes(story), `there is no such story: ${story.name}`);
+    assert(STORIES.includes(story), `the story ${story.name} does not exist`);
 
     const after = STORIES[(STORIES.indexOf(story) + 1) % STORIES.length];
-    assert(after !== undefined, 'the last story is followed by the first');
+    assert(after !== undefined, 'the next story is missing');
 
     return after;
 }

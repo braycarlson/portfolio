@@ -11,7 +11,7 @@ const MODES = Object.freeze([
 ]);
 
 function keep(hertz: number): number {
-    assert(hertz > 0, 'a pitch is above zero');
+    assert(hertz > 0, 'the frequency is not positive');
 
     const bend = { attack: 0.01, fade: 0.1, from: hertz, gain: 1, glide: 0.1, to: hertz };
     const plain = create_samples(2);
@@ -23,26 +23,26 @@ function keep(hertz: number): number {
     }) as [number, number];
 
     const share = after / before;
-    assert(share > 0, 'nothing is left of the sound');
+    assert(share > 0, 'the share of the remaining energy is not positive');
 
     return share;
 }
 
 describe('a recipe', () => {
-    test('ends in silence', () => {
+    test('cook returns a sound that ends with silence', () => {
         const samples = cook({ modes: MODES, seconds: 0.3 }, create_random(3));
 
         expect(samples[samples.length - 1]).toBeCloseTo(0, 9);
         expect(find_peak(samples.slice(-480))).toBeLessThan(0.05 * find_peak(samples));
     });
 
-    test('leaves out what is too deep to hear and keeps the rest', () => {
+    test('cook removes frequencies below the audible range', () => {
         expect(keep(12)).toBeLessThan(0.05);
         expect(keep(110)).toBeGreaterThan(0.9);
         expect(keep(440)).toBeGreaterThan(0.98);
     });
 
-    test('gives another sound for another seed, and the same one for the same', () => {
+    test('loosen creates the same sound only for the same seed', () => {
         const [first, same, other] = [8, 8, 9].map((seed) => {
             const modes = loosen(MODES, create_random(seed));
 
@@ -53,7 +53,7 @@ describe('a recipe', () => {
         expect(other).not.toEqual(first);
     });
 
-    test('is loosened by less than a fifth of a semitone', () => {
+    test('loosen changes the pitch by less than 21 cents', () => {
         for (const [index, { gain, hertz, ring }] of loosen(MODES, create_random(6)).entries()) {
             const mode = MODES[index] ?? { gain: 0, hertz: 0, ring: 0 };
 
@@ -64,7 +64,7 @@ describe('a recipe', () => {
         }
     });
 
-    test('scatters splinters that are most at first and fewer later', () => {
+    test('scatter creates most splinters at the beginning', () => {
         const splinters = scatter({
             fade: 0.1,
             gain: 0.5,

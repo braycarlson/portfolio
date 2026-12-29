@@ -28,7 +28,7 @@ interface Touch {
 }
 
 function flatly([x, , z]: Vector): Vector {
-    assert(Number.isFinite(x + z), 'a spot lies somewhere on the water');
+    assert(Number.isFinite(x + z), 'the position is not finite');
 
     return [x, 0, z];
 }
@@ -45,7 +45,7 @@ class Recorder {
     private readonly world = new World();
 
     constructor({ scene: SceneFor }: SceneSource) {
-        assert(typeof SceneFor === 'function', 'a scene is built from its class');
+        assert(typeof SceneFor === 'function', 'the scene class is not a function');
 
         this.scene = new SceneFor(this.world);
         this.seconds = SceneFor.seconds;
@@ -53,8 +53,8 @@ class Recorder {
     }
 
     private check_fall(mover: Mover, when: string): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(when.length > 0, 'a fall happens at some time');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const { size, spot } = mover;
 
@@ -67,16 +67,16 @@ class Recorder {
         } else if (open) {
             this.wet.add(mover);
         } else if (spot[1] < -size) {
-            if (!this.wet.has(mover)) this.slips.push(`a ball goes under without a wave ${when}`);
+            if (!this.wet.has(mover)) this.slips.push(`a ball sinks without a wake ${when}`);
         } else {
-            assert(size > 0, 'whatever falls can be seen');
+            assert(size > 0, 'the size of the mover is not positive');
         }
     }
 
     private check_touch(mover: Mover, step: number, seen: boolean): void {
-        assert(mover.size >= 0, 'the mover has no size');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(typeof seen === 'boolean', 'the ball was there before or it was not');
+        assert(mover.size >= 0, 'the size of the mover is negative');
+        assert(step >= 0, 'the step index is negative');
+        assert(typeof seen === 'boolean', 'the seen flag is not a boolean');
 
         const { stones, time } = this.world;
         const index = mover.size > 0 ? stones.find(mover.ground) : null;
@@ -100,8 +100,8 @@ class Recorder {
     }
 
     private check_wake({ center: [x, z] }: Wake, when: string): void {
-        assert(Number.isFinite(x + z), 'the water opens somewhere');
-        assert(when.length > 0, 'a fall happens at some time');
+        assert(Number.isFinite(x + z), 'the center of the wake is not finite');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const near = this.world.movers.filter(({ size, spot }) => {
             return size > 0 ? distance([x, 0, z], flatly(spot)) < 1 : false;
@@ -115,11 +115,11 @@ class Recorder {
             return index === null ? true : this.world.stones.slab(index).center[1] < STONE_DEEP;
         });
 
-        if (!falls) this.slips.push(`the water opens under nobody ${when}`);
+        if (!falls) this.slips.push(`a wake starts without a falling ball ${when}`);
     }
 
     private record_landing(mover: Mover): void {
-        assert(mover.ground !== null, 'whatever has landed stands on something');
+        assert(mover.ground !== null, 'the ground of the mover is null');
 
         const from = this.left.get(mover);
         const [x, z] = mover.offset;
@@ -162,10 +162,10 @@ class Recorder {
 }
 
 export function record_motion(source: SceneSource): Motion {
-    assert(source.kit !== null, 'a scene needs something to be drawn with');
+    assert(source.kit !== null, 'the kit is null');
 
     const motion = new Recorder(source).play();
-    assert(motion.stops.every((step) => step > 0), 'the steps are named from one');
+    assert(motion.stops.every((step) => step > 0), 'a step number is not positive');
 
     return motion;
 }

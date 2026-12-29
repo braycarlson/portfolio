@@ -25,11 +25,11 @@ interface Heard {
 const HEARD: ReadonlyMap<PlaceName, Heard> = listen_everywhere();
 
 function list_clips(pack: string, index: number): readonly ClipEntry[] {
-    assert(pack in PACKS, 'there is no such pack');
-    assert(index >= 0, 'the reels are counted from zero');
+    assert(pack in PACKS, 'the pack does not exist');
+    assert(index >= 0, 'the reel index is negative');
 
     const clips = Object.values(PACKS[pack]?.table ?? {}).filter(({ reel }) => reel === index);
-    assert(clips.length > 0, 'the reel is empty');
+    assert(clips.length > 0, 'the reel has no clips');
 
     return clips;
 }
@@ -38,13 +38,13 @@ function list_families({ table }: ClipSource): ReadonlySet<string> {
     assert(Object.keys(table).length > 0, 'the recording has no clips');
 
     const families = new Set(Object.keys(table).map(find_family));
-    assert(families.size <= Object.keys(table).length, 'a clip has two families');
+    assert(families.size <= Object.keys(table).length, 'there are more families than clips');
 
     return families;
 }
 
 function listen_everywhere(): ReadonlyMap<PlaceName, Heard> {
-    assert(PAGES.length > 0, 'there is no page');
+    assert(PAGES.length > 0, 'the list of pages is empty');
 
     const heard = new Map<PlaceName, Heard>();
 
@@ -64,13 +64,13 @@ function listen_everywhere(): ReadonlyMap<PlaceName, Heard> {
         }
     }
 
-    assert(heard.size === Object.keys(LIBRARY.places).length, 'nobody ever visits some place');
+    assert(heard.size === Object.keys(LIBRARY.places).length, 'a place has no page');
 
     return heard;
 }
 
 describe('the recordings', () => {
-    test('every reel is as long as its table says', () => {
+    test('the duration of each reel matches its table', () => {
         for (const { index, long, pack } of REELS) {
             const clips = list_clips(pack, index);
             const ends = Math.max(...clips.map((clip) => clip.from + clip.long));
@@ -79,7 +79,7 @@ describe('the recordings', () => {
         }
     });
 
-    test('every file is over with its last reel', () => {
+    test('each file ends with its last reel', () => {
         for (const { address, ends, table } of Object.values(PACKS)) {
             const last = Math.max(...Object.values(table).map(({ reel }) => reel));
             expect(ends).toHaveLength(last + 1);
@@ -87,7 +87,7 @@ describe('the recordings', () => {
         }
     });
 
-    test('a reel is short or holds a single clip, so decoding it never stops the picture', () => {
+    test('a reel with more than one clip is at most 6 seconds long', () => {
         for (const { index, long, pack } of REELS) {
             const alone = list_clips(pack, index).length === 1;
             expect({ index, pack, short: long <= REEL_MOST || alone }).toEqual({
@@ -98,7 +98,7 @@ describe('the recordings', () => {
         }
     });
 
-    test('no visitor waits for files that are too large', () => {
+    test('the files of each place are below the size limits', () => {
         const effects = Bun.file(LIBRARY.effects.address).size;
 
         for (const { address } of Object.values(LIBRARY.places)) {
@@ -107,7 +107,7 @@ describe('the recordings', () => {
         }
     });
 
-    test('no two clips share the same seconds', () => {
+    test('the clips of a reel do not overlap', () => {
         for (const { index: reel, pack } of REELS) {
             const clips = list_clips(pack, reel).toSorted((one, other) => one.from - other.from);
 
@@ -119,8 +119,8 @@ describe('the recordings', () => {
     });
 });
 
-describe('what is recorded', () => {
-    test('every page sounds like the place it shows, and the camp like itself', () => {
+describe('the library', () => {
+    test('find_place returns the area of the scene, or camp for evening', () => {
         expect(Object.keys(PLACES).toSorted()).toEqual(PAGES.map(({ id }) => id).toSorted());
 
         for (const { id } of PAGES) {
@@ -129,7 +129,7 @@ describe('what is recorded', () => {
         }
     });
 
-    test('everything that can be heard in a place was recorded', () => {
+    test('contains a clip for each sound that a place can play', () => {
         const effects = list_families(LIBRARY.effects);
 
         for (const [place, { flows, strikes }] of HEARD) {
@@ -142,7 +142,7 @@ describe('what is recorded', () => {
         for (const touch of TOUCHES) expect(effects.has(touch)).toBe(true);
     });
 
-    test('nothing was recorded that nobody can hear', () => {
+    test('contains no unused clips', () => {
         const borrowed = new Set<string>(TOUCHES);
 
         for (const [place, { flows, strikes }] of HEARD) {
@@ -158,7 +158,7 @@ describe('what is recorded', () => {
         expect(idle).toEqual([]);
     });
 
-    test('a loop is one long clip, and every place has one air and one room', () => {
+    test('each loop is one clip longer than 1.5 seconds and each place has a room clip', () => {
         for (const [place, { flows }] of HEARD) {
             for (const name of ['air', ...flows]) {
                 const near = LIBRARY.places[place].table;

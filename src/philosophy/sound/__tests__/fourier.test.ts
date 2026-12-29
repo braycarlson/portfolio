@@ -6,7 +6,7 @@ import { transform, type Spectrum } from '../fourier';
 const LENGTH = 64;
 
 function create_signal(seed: number): Spectrum {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
 
     const random = create_random(seed);
 
@@ -17,7 +17,7 @@ function create_signal(seed: number): Spectrum {
 }
 
 function transform_slowly({ imaginary, real }: Spectrum): Spectrum {
-    assert(real.length === imaginary.length, 'both halves are equally long');
+    assert(real.length === imaginary.length, 'the real and imaginary parts differ in length');
 
     const slow = { imaginary: new Float64Array(LENGTH), real: new Float64Array(LENGTH) };
 
@@ -35,8 +35,8 @@ function transform_slowly({ imaginary, real }: Spectrum): Spectrum {
     return slow;
 }
 
-describe('the fast transform', () => {
-    test.each([1, 2, 3])('gives what the slow one gives, for signal %d', (seed) => {
+describe('transform', () => {
+    test.each([1, 2, 3])('matches a direct Fourier transform for signal %d', (seed) => {
         const signal = create_signal(seed);
         const slow = transform_slowly(signal);
         transform(signal);
@@ -49,7 +49,7 @@ describe('the fast transform', () => {
         expect(Math.max(...strays.map(Math.abs))).toBeLessThan(1e-12);
     });
 
-    test('refuses a length that can not be halved to the end', () => {
+    test('throws for a length that is not a power of 2', () => {
         const odd = { imaginary: new Float64Array(48), real: new Float64Array(48) };
 
         expect(() => transform(odd)).toThrow();

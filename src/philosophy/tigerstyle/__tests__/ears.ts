@@ -42,8 +42,8 @@ export interface Listening {
 }
 
 function find_place(cue: Cue, moment: Moment): readonly [string, number] {
-    assert(cue.clips.length > 0, 'a cue plays at least one clip');
-    assert(moment.since >= 0, 'time ran backwards');
+    assert(cue.clips.length > 0, 'the cue has no clips');
+    assert(moment.since >= 0, 'the elapsed time is negative');
 
     const { clips, clock, every, from } = cue;
     const time = moment[clock] - from;
@@ -53,9 +53,9 @@ function find_place(cue: Cue, moment: Moment): readonly [string, number] {
 }
 
 function find_when(seen: readonly Seen[], cue: Cue, time: number): number {
-    assert(seen.length > 1, 'the visit was too short');
-    assert(cue.name.length > 0, 'a cue has a name');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(seen.length > 1, 'fewer than 2 frames were recorded');
+    assert(cue.name.length > 0, 'the cue name is empty');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const next = seen.findIndex(({ moment }) => moment[cue.clock] > time);
 
@@ -63,16 +63,16 @@ function find_when(seen: readonly Seen[], cue: Cue, time: number): number {
 
     const after = at(seen, next);
     const gap = after.moment[cue.clock] - time;
-    assert(gap >= 0, 'the frame comes after the cue');
+    assert(gap >= 0, 'the gap between the cue and the frame is negative');
 
     return after.at - gap;
 }
 
 function list_due(cue: Cue, { latency, seen, table }: Listening): readonly Due[] {
-    assert(cue.clips.length > 0, 'a cue plays at least one clip');
-    assert(latency >= 0, 'a sound is heard after it is played');
-    assert(seen.length > 1, 'the visit was too short');
-    assert(Object.keys(table).length > 0, 'there are no clips');
+    assert(cue.clips.length > 0, 'the cue has no clips');
+    assert(latency >= 0, 'the latency is negative');
+    assert(seen.length > 1, 'fewer than 2 frames were recorded');
+    assert(Object.keys(table).length > 0, 'the table of clips is empty');
 
     if (cue.kind === 'bed') return [];
 
@@ -99,10 +99,10 @@ function list_due(cue: Cue, { latency, seen, table }: Listening): readonly Due[]
 }
 
 function match_sounds(due: readonly Due[], { latency, played, seen }: Listening): Match[] {
-    assert(due.length > 0, 'something is heard on every step');
-    assert(latency >= 0, 'a sound is heard after it is played');
-    assert(played.length > 0, 'nothing was played');
-    assert(seen.length > 1, 'the visit was too short');
+    assert(due.length > 0, 'the list of due sounds is empty');
+    assert(latency >= 0, 'the latency is negative');
+    assert(played.length > 0, 'the list of played sounds is empty');
+    assert(seen.length > 1, 'fewer than 2 frames were recorded');
 
     const first = at(seen, 0).at - BLOCK;
     const left = [...played];
@@ -125,8 +125,8 @@ function match_sounds(due: readonly Due[], { latency, played, seen }: Listening)
 }
 
 export function compare(listening: Listening): Report {
-    assert(listening.cues.length > 0, 'every step has some sound');
-    assert(listening.seen.length > 1, 'the visit was too short');
+    assert(listening.cues.length > 0, 'the list of cues is empty');
+    assert(listening.seen.length > 1, 'fewer than 2 frames were recorded');
 
     const { cues, played, seen } = listening;
     const [first, last] = [at(seen, 0).at, at(seen, seen.length - 1).at];
@@ -148,8 +148,8 @@ export function compare(listening: Listening): Report {
 }
 
 export function read_apart(listening: Listening, seconds: number): number {
-    assert(listening.seen.length > 1, 'the visit was too short');
-    assert(seconds > 0, 'listening takes time');
+    assert(listening.seen.length > 1, 'fewer than 2 frames were recorded');
+    assert(seconds > 0, 'the number of seconds is not positive');
 
     const { cues, latency, played, seen } = listening;
     const ends = at(seen, seen.length - 1).at;
@@ -181,9 +181,9 @@ export function read_apart(listening: Listening, seconds: number): number {
 }
 
 export function list_levels({ cues, played, seen }: Listening): readonly (readonly number[])[] {
-    assert(cues.length > 0, 'every step has some sound');
-    assert(played.length > 0, 'nothing was played');
-    assert(seen.length > 1, 'the visit was too short');
+    assert(cues.length > 0, 'the list of cues is empty');
+    assert(played.length > 0, 'the list of played sounds is empty');
+    assert(seen.length > 1, 'fewer than 2 frames were recorded');
 
     const { at: now, moment } = at(seen, seen.length - 1);
 
@@ -201,8 +201,8 @@ export function list_levels({ cues, played, seen }: Listening): readonly (readon
 }
 
 export function read_worst(matches: readonly Match[], from: number): number {
-    assert(matches.length > 0, 'nothing was heard');
-    assert(from >= 0, 'the visit has a beginning');
+    assert(matches.length > 0, 'the list of matches is empty');
+    assert(from >= 0, 'the start time is negative');
 
     return Math.max(...matches
         .filter(({ due: { when } }) => when >= from)

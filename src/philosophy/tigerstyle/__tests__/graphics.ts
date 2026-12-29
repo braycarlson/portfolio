@@ -101,7 +101,7 @@ interface Size {
 }
 
 function read_uniforms(sources: readonly string[]): readonly Uniform[] {
-    assert(sources.length === 2, 'a program has a vertex shader and a fragment shader');
+    assert(sources.length === 2, 'the program does not have 2 shaders');
 
     const found = new Map<string, Uniform>();
 
@@ -111,7 +111,7 @@ function read_uniforms(sources: readonly string[]): readonly Uniform[] {
         const words = line.slice(0, line.indexOf(';')).split(' ');
         const [name = '', many = '1]'] = at(words, words.length - 1).split('[');
         const kind = KINDS[at(words, words.length - 2)];
-        assert(kind !== undefined, `the uniform ${name} has a type nobody knows`);
+        assert(kind !== undefined, `the type of the uniform ${name} is unknown`);
         found.set(name, { ...kind, count: Number(many.replace(']', '')), name });
     }
 
@@ -161,7 +161,7 @@ export class FakeGraphics {
     }
 
     public list_samples(): readonly string[] {
-        assert(this.samples.size > 0, 'nothing has samples');
+        assert(this.samples.size > 0, 'the list of renderbuffer samples is empty');
 
         return [...this.samples].map(([layer, samples]) => {
             const { height, width } = this.read_size(layer);
@@ -237,7 +237,7 @@ export class FakeGraphics {
     }
 
     public read_age(texture: object): number {
-        assert(texture !== null, 'there is no such texture');
+        assert(texture !== null, 'the texture is null');
 
         return this.frame - (this.drawn.get(texture) ?? -Infinity);
     }
@@ -250,127 +250,127 @@ export class FakeGraphics {
 
     public read_layering(): Layering {
         const hides = this.open_parts.get(DEPTH);
-        assert(hides !== undefined, 'the depth is masked or it is open');
+        assert(hides !== undefined, 'the depth mask is undefined');
 
         return { blends: this.switches.has(BLEND), hides, tests: this.switches.has(DEPTH_TEST) };
     }
 
     public read_size(image: object | null): Size {
-        assert(image !== undefined, 'the frame of the page is null');
+        assert(image !== undefined, 'the image is undefined');
 
         const size = image ? this.extents.get(image) : this.canvas;
-        assert(size !== undefined, 'the image has no size');
+        assert(size !== undefined, 'the size of the image is missing');
 
         return size;
     }
 
     public read_table(texture: object): Float32Array {
-        assert(texture !== null, 'there is no such texture');
+        assert(texture !== null, 'the texture is null');
 
         const table = this.tables.get(texture);
-        assert(table !== undefined, 'the table was never filled');
+        assert(table !== undefined, 'the table has no data');
 
         return table;
     }
 
     private activate(unit: number): void {
-        assert(unit >= TEXTURE_FIRST, 'the units are counted from the first one');
+        assert(unit >= TEXTURE_FIRST, 'the texture unit is less than TEXTURE0');
 
         this.unit = unit - TEXTURE_FIRST;
     }
 
     private attach(kind: number, part: number, image: number, handle: object): void {
-        assert(kind === FRAME, 'an image belongs to a frame');
-        assert(handle !== null, 'there is no image');
-        assert(image > 0, 'an image has a kind');
-        assert([COLOR, DEPTH].includes(part), 'a frame has a color and a depth');
+        assert(kind === FRAME, 'the target is not FRAMEBUFFER');
+        assert(handle !== null, 'the image is null');
+        assert(image > 0, 'the image kind is not positive');
+        assert([COLOR, DEPTH].includes(part), 'the attachment is not color or depth');
 
         this.find_frame(FRAME_DRAWN).set(part, handle);
     }
 
     private attach_layer(kind: number, part: number, handle: object): void {
-        assert(handle !== null, 'there is no image');
-        assert(kind === FRAME, 'an image belongs to a frame');
-        assert(part === COLOR, 'only colors have layers');
+        assert(handle !== null, 'the image is null');
+        assert(kind === FRAME, 'the target is not FRAMEBUFFER');
+        assert(part === COLOR, 'the attachment is not the color attachment');
 
         this.attach(kind, part, TEXTURE_LAYERS, handle);
     }
 
     private attach_shader(program: object, shader: object): void {
-        assert(program !== null, 'there is no program');
-        assert(shader !== null, 'there is no shader');
+        assert(program !== null, 'the program is null');
+        assert(shader !== null, 'the shader is null');
 
         const source = this.shaders.get(shader);
-        assert(source !== undefined, 'the shader is empty');
+        assert(source !== undefined, 'the shader source is missing');
 
         this.programs.set(program, [...this.programs.get(program) ?? [], source]);
     }
 
     private bind_array(array: object | null): void {
-        assert(array !== undefined, 'there is a shape or there is none');
+        assert(array !== undefined, 'the vertex array is undefined');
 
         this.array = array;
     }
 
     private bind_corners(kind: number, buffer: object): void {
-        assert(buffer !== null, 'there is no buffer');
-        assert(kind > 0, 'a buffer has a kind');
+        assert(buffer !== null, 'the buffer is null');
+        assert(kind > 0, 'the buffer kind is not positive');
 
         if (kind === ELEMENTS) this.corners.set(this.array, buffer);
     }
 
     private bind_frame(kind: number, handle: object | null): void {
-        assert(this.frames.has(handle), 'there is no such frame');
-        assert([FRAME, FRAME_DRAWN, FRAME_READ].includes(kind), 'a frame is drawn or read');
+        assert(this.frames.has(handle), 'the framebuffer does not exist');
+        assert([FRAME, FRAME_DRAWN, FRAME_READ].includes(kind), 'the framebuffer kind is unknown');
 
         if (kind !== FRAME_READ) this.target = handle;
         if (kind !== FRAME_DRAWN) this.target_read = handle;
     }
 
     private bind_layer(kind: number, handle: object): void {
-        assert(handle !== null, 'there is no image');
-        assert(kind > 0, 'an image has a kind');
+        assert(handle !== null, 'the image is null');
+        assert(kind > 0, 'the renderbuffer kind is not positive');
 
         this.layer = handle;
     }
 
     private bind_reader(unit: number, reader: object | null): void {
-        assert(reader !== undefined, 'there is a reader or there is none');
-        assert(unit >= 0, 'the units are counted from zero');
+        assert(reader !== undefined, 'the sampler is undefined');
+        assert(unit >= 0, 'the texture unit is negative');
 
         this.readers.set(unit, reader);
     }
 
     private bind_texture(kind: number, handle: object): void {
-        assert(handle !== null, 'there is no texture');
-        assert(kind > 0, 'a texture has a kind');
+        assert(handle !== null, 'the texture is null');
+        assert(kind > 0, 'the texture kind is not positive');
 
         this.bound.set(`${kind} ${this.unit}`, handle);
     }
 
     private blit(): void {
         const from = this.find_frame(FRAME_READ).get(COLOR);
-        assert(from !== undefined, 'the frame has no colors to copy');
-        assert(!this.lost.has(from), 'the colors were thrown away before they were copied');
+        assert(from !== undefined, 'the read framebuffer has no color attachment');
+        assert(!this.lost.has(from), 'the color buffer was invalidated before the copy');
 
         this.mark(this.find_frame(FRAME_DRAWN).get(COLOR));
     }
 
     private clear(mask: number): void {
-        assert(mask > 0, 'there is nothing to clear');
-        assert(!this.switches.has(SCISSOR_TEST), 'only a part of the frame is cleared');
+        assert(mask > 0, 'the clear mask is not positive');
+        assert(!this.switches.has(SCISSOR_TEST), 'the scissor test is not disabled');
 
         for (const [bit, part] of [[COLOR_BIT, COLOR], [DEPTH_BIT, DEPTH]] as const) {
             if (Math.floor(mask / bit) % 2 === 0) continue;
 
-            assert(this.open_parts.get(part) === true, 'a masked part is never cleared');
+            assert(this.open_parts.get(part) === true, 'writes to the cleared part are disabled');
             this.mark(this.find_frame(FRAME_DRAWN).get(part));
         }
     }
 
     private count_uniforms(program: object, name: number): number | true {
-        assert(name !== null, 'there is no question');
-        assert(program !== null, 'there is no program');
+        assert(name !== null, 'the parameter name is null');
+        assert(program !== null, 'the program is null');
 
         return name === UNIFORMS ? this.list_uniforms(program).length : true;
     }
@@ -390,8 +390,8 @@ export class FakeGraphics {
     }
 
     private draw(pane: boolean): void {
-        assert(typeof pane === 'boolean', 'a pane covers the whole frame');
-        assert(this.program !== null, 'nothing is drawn without a program');
+        assert(typeof pane === 'boolean', 'the pane flag is not a boolean');
+        assert(this.program !== null, 'no program is in use');
 
         for (const uniform of this.list_uniforms(this.program)) {
             if (uniform.texture > 0) this.find_texture(uniform);
@@ -402,15 +402,15 @@ export class FakeGraphics {
 
         for (const image of frame.size > 0 ? frame.values() : [null]) {
             const { height, width } = this.read_size(image);
-            assert(height === this.pane.height, 'an image is not drawn at its own height');
-            assert(width === this.pane.width, 'an image is not drawn at its own width');
+            assert(height === this.pane.height, 'the image and the viewport differ in height');
+            assert(width === this.pane.width, 'the image and the viewport differ in width');
         }
 
         for (const [part, handle] of frame) {
             if (!this.open_parts.get(part)) continue;
 
             const covered = part === COLOR && pane && !partly;
-            assert(covered || !this.lost.has(handle), 'this is drawn over what was thrown away');
+            assert(covered || !this.lost.has(handle), 'the image was invalidated and not covered');
             this.mark(handle);
         }
 
@@ -419,22 +419,22 @@ export class FakeGraphics {
     }
 
     private draw_corners(...values: readonly number[]): void {
-        assert(values.length > 3, 'nobody knows which corners are drawn');
+        assert(values.length > 3, 'fewer than 4 arguments were received');
 
         const [kind = 0, count = 0, type = 0, first = 0, instances = 1] = values;
-        assert(count > 0, 'nothing is drawn');
-        assert(instances > 0, 'a shape is drawn at least once');
-        assert(kind > 0, 'a shape is made of triangles');
-        assert([UNSIGNED_INT, UNSIGNED_SHORT].includes(type), 'corners are whole numbers');
+        assert(count > 0, 'the number of corners is not positive');
+        assert(instances > 0, 'the number of instances is not positive');
+        assert(kind > 0, 'the primitive mode is not positive');
+        assert([UNSIGNED_INT, UNSIGNED_SHORT].includes(type), 'the index type is not supported');
 
         const size = type === UNSIGNED_INT ? 4 : 2;
         const corners = this.corners.get(this.array);
-        assert(corners !== undefined, 'the shape has no corners');
-        assert(first % size === 0, 'the first corner lies between two numbers');
-        assert(first + count * size <= (this.sizes.get(corners) ?? 0), 'some corners are missing');
+        assert(corners !== undefined, 'the vertex array has no index buffer');
+        assert(first % size === 0, 'the byte offset is not a multiple of the index size');
+        assert(first + count * size <= (this.sizes.get(corners) ?? 0), 'the buffer is too small');
 
         const filled = this.corners_filled.get(corners)?.get(first);
-        assert(filled !== undefined, 'the corners were never filled');
+        assert(filled !== undefined, 'the index buffer has no data at this offset');
         this.corners_drawn = count;
         this.corners_last = Array.from(filled.subarray(0, count));
         this.instances_drawn = instances;
@@ -442,24 +442,24 @@ export class FakeGraphics {
     }
 
     private drop(handle: object | null): void {
-        assert(handle !== undefined, 'there is something to drop or there is nothing');
+        assert(handle !== undefined, 'the handle is undefined');
 
         if (handle === null) return;
 
         const living = this.living.delete(handle);
-        assert(living, 'this was dropped before');
+        assert(living, 'the object was already deleted');
         this.lose(handle);
     }
 
     private fill_corners(kind: number, data: Corners | number): void {
-        assert(data !== null, 'there is nothing to store');
-        assert(kind > 0, 'a buffer has a kind');
+        assert(data !== null, 'the data is null');
+        assert(kind > 0, 'the buffer kind is not positive');
 
         const corners = this.corners.get(this.array);
 
         if (kind !== ELEMENTS) return;
 
-        assert(corners !== undefined, 'the corners have no buffer');
+        assert(corners !== undefined, 'the vertex array has no index buffer');
         this.corners_filled.set(corners, new Map());
 
         if (typeof data === 'number') {
@@ -471,29 +471,29 @@ export class FakeGraphics {
     }
 
     private fill_some(kind: number, first: number, data: Corners): void {
-        assert(data !== null, 'there is nothing to store');
-        assert(kind === ELEMENTS, 'only corners are stored in parts');
-        assert(first >= 0, 'the corners are counted from zero');
+        assert(data !== null, 'the data is null');
+        assert(kind === ELEMENTS, 'the buffer kind is not ELEMENT_ARRAY_BUFFER');
+        assert(first >= 0, 'the byte offset is negative');
 
         const corners = this.corners.get(this.array);
-        assert(corners !== undefined, 'the corners have no buffer');
-        assert(first + data.byteLength <= (this.sizes.get(corners) ?? 0), 'the buffer is full');
+        assert(corners !== undefined, 'the vertex array has no index buffer');
+        assert(first + data.byteLength <= (this.sizes.get(corners) ?? 0), 'the data is too long');
 
         this.corners_filled.get(corners)?.set(first, data.slice());
     }
 
     private fill_table(kind: number, ...values: readonly unknown[]): void {
-        assert(kind === TEXTURE_FLAT, 'a table is a flat texture');
-        assert(values.length === 8, 'a table has a place, a size and some numbers');
+        assert(kind === TEXTURE_FLAT, 'the texture kind is not TEXTURE_2D');
+        assert(values.length === 8, 'the call does not have 9 arguments');
 
         const [width, height] = [Number(values[3]), Number(values[4])];
         const table = values[7] as Float32Array;
-        assert(table.length >= width * height * 4, 'the table is missing numbers');
+        assert(table.length >= width * height * 4, 'the table data is too short');
         this.tables.set(this.find_bound(kind), table.slice(0, width * height * 4));
     }
 
     private find_bound(kind: number): object {
-        assert(kind > 0, 'a texture has a kind');
+        assert(kind > 0, 'the texture kind is not positive');
 
         const handle = this.bound.get(`${kind} ${this.unit}`);
         assert(handle !== undefined, 'no texture is bound');
@@ -502,17 +502,17 @@ export class FakeGraphics {
     }
 
     private find_frame(kind: number): Frame {
-        assert(kind > 0, 'a frame is drawn or read');
+        assert(kind > 0, 'the framebuffer kind is not positive');
 
         const frame = this.frames.get(kind === FRAME_READ ? this.target_read : this.target);
-        assert(frame !== undefined, 'there is no such frame');
+        assert(frame !== undefined, 'the framebuffer does not exist');
 
         return frame;
     }
 
     private find_place(program: object, name: string): Place {
-        assert(name.length > 0, 'a uniform has a name');
-        assert(program !== null, 'there is no program');
+        assert(name.length > 0, 'the uniform name is empty');
+        assert(program !== null, 'the program is null');
 
         const plain = name.replace('[0]', '');
         const uniform = this.list_uniforms(program).find((other) => other.name === plain);
@@ -522,35 +522,35 @@ export class FakeGraphics {
     }
 
     private find_sent(name: string): readonly number[] {
-        assert(name.length > 0, 'a uniform has a name');
+        assert(name.length > 0, 'the uniform name is empty');
         assert(this.program !== null, 'no program is in use');
 
         const values = this.sent.get(this.program)?.get(name);
-        assert(values !== undefined, `the uniform ${name} was never sent`);
+        assert(values !== undefined, `the uniform ${name} has no value`);
 
         return values;
     }
 
     private find_texture({ name, texture, type }: Uniform): object {
-        assert(name.length > 0, 'a uniform has a name');
-        assert(texture > 0, `${name} is not a texture`);
-        assert(type > 0, `${name} has no type`);
+        assert(name.length > 0, 'the uniform name is empty');
+        assert(texture > 0, `the uniform ${name} is not a sampler`);
+        assert(type > 0, `the type of ${name} is not positive`);
 
         const unit = at(this.find_sent(name), 0);
         const handle = this.bound.get(`${texture} ${unit}`);
         const compares = (this.readers.get(unit) ?? null) !== null;
         const frame = this.find_frame(FRAME_DRAWN);
-        assert(handle !== undefined, `${name} has no texture`);
-        assert(![...frame.values()].includes(handle), `${name} is read while it is drawn`);
-        assert(!this.lost.has(handle), `${name} was thrown away before it was read`);
-        assert(compares === (type === SAMPLER_SHADOW), `${name} is read in the wrong way`);
+        assert(handle !== undefined, `no texture is bound for ${name}`);
+        assert(![...frame.values()].includes(handle), `${name} is both read and drawn`);
+        assert(!this.lost.has(handle), `${name} was invalidated before it was read`);
+        assert(compares === (type === SAMPLER_SHADOW), `${name} has an invalid compare mode`);
 
         return handle;
     }
 
     private find_uniform(program: object, index: number): object {
-        assert(index >= 0, 'the uniforms are counted from zero');
-        assert(program !== null, 'there is no program');
+        assert(index >= 0, 'the uniform index is negative');
+        assert(program !== null, 'the program is null');
 
         const { count, name, type } = at(this.list_uniforms(program), index);
 
@@ -558,26 +558,26 @@ export class FakeGraphics {
     }
 
     private frame_pane(left: number, low: number, width: number, height: number): void {
-        assert(left === 0, 'an image is drawn from its corner');
-        assert(low === 0, 'an image is drawn from its corner');
-        assert(Math.min(height, width) > 0, 'an image has at least one pixel');
+        assert(left === 0, 'the left edge of the viewport is not 0');
+        assert(low === 0, 'the lower edge of the viewport is not 0');
+        assert(Math.min(height, width) > 0, 'the viewport size is not positive');
 
         this.pane = { height, width };
     }
 
     private invalidate(kind: number, parts: readonly number[]): void {
-        assert(kind > 0, 'a frame is drawn or read');
-        assert(parts.length > 0, 'nothing is thrown away');
+        assert(kind > 0, 'the framebuffer kind is not positive');
+        assert(parts.length > 0, 'the list of attachments is empty');
 
         for (const part of parts) {
             const handle = this.find_frame(kind).get(part);
-            assert(handle !== undefined, 'the frame has no such part');
+            assert(handle !== undefined, 'the framebuffer does not have this attachment');
             this.lose(handle);
         }
     }
 
     private list_uniforms(program: object): readonly Uniform[] {
-        assert(program !== null, 'there is no program');
+        assert(program !== null, 'the program is null');
 
         const sources = this.programs.get(program);
         assert(sources !== undefined, 'the program has no shaders');
@@ -589,13 +589,13 @@ export class FakeGraphics {
     }
 
     private lose(handle: object): void {
-        assert(handle !== null, 'there is nothing to throw away');
+        assert(handle !== null, 'the handle is null');
 
         this.lost.add(handle);
     }
 
     private mark(handle: object | undefined): void {
-        assert(handle !== null, 'a frame has a part or it has none');
+        assert(handle !== null, 'the handle is null');
 
         if (!handle) return;
 
@@ -604,16 +604,16 @@ export class FakeGraphics {
     }
 
     private mask(part: number, open: boolean): void {
-        assert([COLOR, DEPTH].includes(part), 'a frame has a color and a depth');
-        assert(typeof open === 'boolean', 'a part is masked or it is open');
+        assert([COLOR, DEPTH].includes(part), 'the attachment is not color or depth');
+        assert(typeof open === 'boolean', 'the open flag is not a boolean');
 
         this.open_parts.set(part, open);
     }
 
     private send(size: number, { program, uniform }: Place, values: ArrayLike<number>): void {
         assert(program === this.program, 'the uniform belongs to a program that is not in use');
-        assert(size === uniform.size, `${uniform.name} is sent as something else`);
-        assert(values.length === size * uniform.count, `${uniform.name} is not sent whole`);
+        assert(size === uniform.size, `the size of ${uniform.name} is incorrect`);
+        assert(values.length === size * uniform.count, `${uniform.name} has an incorrect length`);
 
         const sent = this.sent.get(program) ?? new Map<string, readonly number[]>();
         sent.set(uniform.name, Array.from(values));
@@ -626,28 +626,28 @@ export class FakeGraphics {
         turned: boolean,
         values: ArrayLike<number>,
     ): void {
-        assert(place !== null, 'the uniform has no place');
-        assert(size === values.length, 'a matrix is sent whole');
-        assert(!turned, 'a matrix is sent column by column');
+        assert(place !== null, 'the uniform location is null');
+        assert(size === values.length, 'the matrix has an incorrect number of values');
+        assert(!turned, 'the transpose flag is not false');
 
         this.send(size, place, values);
     }
 
     private send_whole(place: Place, value: number): void {
-        assert(Number.isInteger(value), 'the uniform is not a whole number');
-        assert(place !== null, 'the uniform has no place');
+        assert(Number.isInteger(value), 'the value of the uniform is not an integer');
+        assert(place !== null, 'the uniform location is null');
 
         this.send(1, place, [value]);
     }
 
     private shrink(kind: number): void {
-        assert(!this.lost.has(this.find_bound(kind)), 'nothing is left to shrink');
+        assert(!this.lost.has(this.find_bound(kind)), 'the texture was already invalidated');
     }
 
     private store_layer(kind: number, ...values: readonly number[]): void {
-        assert(kind > 0, 'an image has a kind');
-        assert(values.length > 3, 'an image has a size');
-        assert(this.layer !== null, 'no image is bound');
+        assert(kind > 0, 'the renderbuffer kind is not positive');
+        assert(values.length > 3, 'the size of the renderbuffer is missing');
+        assert(this.layer !== null, 'no renderbuffer is bound');
 
         const [samples = 0, , width = 0, height = 0] = values;
         this.extents.set(this.layer, { height, width });
@@ -655,33 +655,33 @@ export class FakeGraphics {
     }
 
     private store_texture(kind: number, ...values: readonly number[]): void {
-        assert(kind > 0, 'a texture has a kind');
-        assert(values.length > 3, 'a texture has a size');
+        assert(kind > 0, 'the texture kind is not positive');
+        assert(values.length > 3, 'the size of the texture is missing');
 
         const [, , width, height] = values;
         this.extents.set(this.find_bound(kind), { height: height ?? 0, width: width ?? 0 });
     }
 
     private turn_off(name: number): void {
-        assert(name > 0, 'a switch has a name');
+        assert(name > 0, 'the capability is not positive');
 
         this.switches.delete(name);
     }
 
     private turn_on(name: number): void {
-        assert(name > 0, 'a switch has a name');
+        assert(name > 0, 'the capability is not positive');
 
         this.switches.add(name);
     }
 
     private use(program: object): void {
-        assert(this.programs.has(program), 'there is no such program');
+        assert(this.programs.has(program), 'the program does not exist');
 
         this.program = program;
     }
 
     private write_shader(shader: object, source: string): void {
-        assert(shader !== null, 'there is no shader');
+        assert(shader !== null, 'the shader is null');
         assert(source.startsWith('#version'), 'the shader has no version');
 
         this.shaders.set(shader, source);

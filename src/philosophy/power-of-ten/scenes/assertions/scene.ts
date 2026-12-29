@@ -156,7 +156,7 @@ class AssertionsScene extends Scene {
         const { world } = this;
         const { cube } = world;
         const [, y, z] = cube.spot;
-        assert(cube.size > 0, 'only what can be seen falls');
+        assert(cube.size > 0, 'the size of the cube is not positive');
 
         const to = [WALL_FACE - JAM_ROOM, Math.min(y, 0.3), z] as const;
 
@@ -239,7 +239,7 @@ class AssertionsScene extends Scene {
 
         const kept = Math.max(hangs ? ball.remaining : 0, held ? cube.remaining : 0);
         const wait = Math.max(leaving, kept - 1, this.near.remaining - RUN_SECONDS);
-        assert(wait >= 0, 'a wait can not be negative');
+        assert(wait >= 0, 'the wait time is negative');
 
         return wait;
     }
@@ -326,8 +326,8 @@ class AssertionsScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { ball, broken, world } = this;
         this.near.advance(paced, world.pond, this.random);

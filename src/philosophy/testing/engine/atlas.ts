@@ -26,9 +26,9 @@ export class Atlas {
     private readonly waiting = new Map<number, Promise<void>>();
 
     constructor(gpu: Gpu, supply: Supply) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(LAYERS > 0, 'there are no pages');
-        assert(supply.loader !== null, 'nobody loads the pictures');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(LAYERS > 0, 'the number of atlas layers is not positive');
+        assert(supply.loader !== null, 'the loader is null');
 
         const { RGBA8, SRGB8_ALPHA8 } = gpu.gl;
         const large = { height: PAGE, width: PAGE };
@@ -40,8 +40,8 @@ export class Atlas {
     }
 
     public complete(sprites: readonly Sprite[], warn: (error: unknown) => void): void {
-        assert(sprites.length > 0, 'nobody is there');
-        assert(typeof warn === 'function', 'nobody hears about a failure');
+        assert(sprites.length > 0, 'the list of sprites is empty');
+        assert(typeof warn === 'function', 'the warn callback is not a function');
 
         for (const { frame, sheet } of sprites) {
             const { strip } = at(SHEETS[sheet].frames, frame);
@@ -51,8 +51,8 @@ export class Atlas {
     }
 
     public async load(strips: readonly number[]): Promise<void> {
-        assert(strips.length > 0, 'there is nothing to load');
-        assert(strips.every((strip) => strip in STRIPS), 'there is no such strip');
+        assert(strips.length > 0, 'the list of strips is empty');
+        assert(strips.every((strip) => strip in STRIPS), 'a strip index is out of range');
 
         await Promise.all(strips.map((strip) => {
             const known = this.waiting.get(strip);
@@ -69,12 +69,12 @@ export class Atlas {
     }
 
     private async fetch(strip: number): Promise<void> {
-        assert(strip in STRIPS, 'there is no such strip');
+        assert(strip in STRIPS, 'the strip index is out of range');
 
         const { layer, tall, top } = at(STRIPS, strip);
         const { color, relief } = name_strip(strip);
-        assert(layer < LAYERS, 'the strip lies on no page');
-        assert(top + tall <= PAGE, 'the strip is too long for its page');
+        assert(layer < LAYERS, 'the layer index of the strip is out of range');
+        assert(top + tall <= PAGE, 'the strip exceeds the height of the atlas layer');
 
         await Promise.all([
             this.fill(this.colors, color, { layer, top }),
@@ -87,9 +87,9 @@ export class Atlas {
         name: string,
         spot: { readonly layer: number; readonly top: number },
     ): Promise<void> {
-        assert(texture.levels > 0, 'a stack has at least one level');
-        assert(name.length > 0, 'a picture has a name');
-        assert(Number.isInteger(spot.top), 'the strip begins between two rows');
+        assert(texture.levels > 0, 'the number of mipmap levels is not positive');
+        assert(name.length > 0, 'the picture name is empty');
+        assert(Number.isInteger(spot.top), 'the index of the first row is not an integer');
 
         const image = await this.supply.loader.take(name);
 

@@ -21,8 +21,8 @@ const ROUNDS = 4;
 const TRIES = 300;
 
 function create_line(seed: number, every: number): Line {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(every >= 0, 'the loop length is negative');
 
     const random = create_random(seed);
     const count = 1 + Math.floor(random() * 12);
@@ -38,8 +38,8 @@ function create_line(seed: number, every: number): Line {
 }
 
 function unroll({ every, items }: Line): readonly Note[] {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     const rounds = Array.from({ length: every > 0 ? ROUNDS + 1 : 1 }, (_, round) => round);
 
@@ -48,8 +48,8 @@ function unroll({ every, items }: Line): readonly Note[] {
     ));
 }
 
-describe.each([['once', 0], ['round and round', 7.3]] as const)('a line played %s', (_, every) => {
-    test('is read as if it was written out in full', () => {
+describe.each([['once', 0], ['in a loop', 7.3]] as const)('a line played %s', (_, every) => {
+    test('read_line matches the unrolled list of notes', () => {
         for (let seed = 1; seed <= 20; seed += 1) {
             const line = create_line(seed, every);
             const random = create_random(seed + 1000);
@@ -86,7 +86,7 @@ describe.each([['once', 0], ['round and round', 7.3]] as const)('a line played %
         }
     });
 
-    test('rises and falls with its notes, without a jump', () => {
+    test('read_height is within the pitch range and has no jumps', () => {
         for (let seed = 1; seed <= 20; seed += 1) {
             const line = create_line(seed, every);
             const pitches = line.items.map(({ pitch }) => pitch);
@@ -104,7 +104,7 @@ describe.each([['once', 0], ['round and round', 7.3]] as const)('a line played %
     });
 });
 
-describe('a breath', () => {
+describe('the breaths of a line', () => {
     const notes = [[0.5, 0.4], [1, 0.9], [2.4, 0.5], [3.05, 1.2], [6, 0.6]] as const;
     const items = notes.map(([from, long]): Note => ({
         finger: 0,
@@ -114,7 +114,7 @@ describe('a breath', () => {
         pitch: 60,
     }));
 
-    test('is taken in every rest that is long enough, and nowhere else', () => {
+    test('occur only in rests that are long enough', () => {
         const line = write_line(items, 0);
 
         expect(line.phrases.map(({ from }) => from)).toEqual([0.5, 2.4, 6]);
@@ -127,7 +127,7 @@ describe('a breath', () => {
         }
     });
 
-    test('lasts over the seam of a line that goes round', () => {
+    test('a phrase continues across the end of the loop', () => {
         const [tight, wide] = [write_line(items, 6.2), write_line(items, 9)];
 
         expect(tight.phrases.map(({ from }) => from)).toEqual([2.4, 6]);
@@ -136,7 +136,7 @@ describe('a breath', () => {
         expect(write_line(items.slice(1, 2), 1.05).phrases).toEqual([{ from: 1, long: 1.05 }]);
     });
 
-    test.each([0, 6.2, 9])('fills the lungs without a jump, round after %d seconds', (every) => {
+    test.each([0, 6.2, 9])('read_air changes continuously with a loop of %d seconds', (every) => {
         const line = write_line(items, every);
         let before = read_air(line, 3);
 
@@ -151,14 +151,14 @@ describe('a breath', () => {
     });
 });
 
-describe('several takes', () => {
+describe('join_takes', () => {
     const score = {
         'horn-1': { horn: [[-0.004, 60, 0.5, 0.6], [1, 62, 0.5, 0.7]], other: [[0, 40, 1, 1]] },
         'horn-2': { horn: [[-0.002, 64, 0.5, 0.8, 3]] },
         'horn-3': { other: [[0, 41, 1, 1]] },
     };
 
-    test('become one line that is as long as all of them', () => {
+    test('joins several clips to one line with their total length', () => {
         const line = join_takes(score, {
             clips: ['horn-1', 'horn-2', 'horn-3'],
             every: 2,
@@ -173,18 +173,18 @@ describe('several takes', () => {
         ]);
     });
 
-    test('are refused without a single note', () => {
+    test('throws for clips without notes, an unknown clip or a short loop', () => {
         expect(() => join_takes(score, { clips: ['horn-3'], every: 2, voice: 'horn' })).toThrow();
         expect(() => join_takes(score, { clips: ['horn-9'], every: 2, voice: 'horn' })).toThrow();
         expect(() => join_takes(score, { clips: ['horn-1'], every: 0.5, voice: 'horn' })).toThrow();
     });
 });
 
-describe('a line that leads into another one', () => {
+describe('join_lines', () => {
     const last = { finger: 0, force: 1, from: 1.2, long: 0.4, pitch: 58 };
     const first = write_line([{ ...last, from: 0.3 }, last], 0);
 
-    test('is read like both of them for the first round', () => {
+    test('reads like the first line and after it like the second line', () => {
         for (let seed = 1; seed <= 20; seed += 1) {
             const second = create_line(seed, 7.3);
             const joined = join_lines(first, second, 2);
@@ -202,7 +202,7 @@ describe('a line that leads into another one', () => {
         }
     });
 
-    test('can be left for the other one after a round without a jump', () => {
+    test('reads the same as the second line after 1 loop', () => {
         for (let seed = 1; seed <= 20; seed += 1) {
             const second = create_line(seed, 7.3);
             const joined = join_lines(first, second, 2);
@@ -221,7 +221,7 @@ describe('a line that leads into another one', () => {
         }
     });
 
-    test('is refused when it is still playing', () => {
+    test('throws when the first line loops or has not ended', () => {
         const second = create_line(1, 7.3);
 
         expect(() => join_lines(first, second, 1)).toThrow();
@@ -229,7 +229,7 @@ describe('a line that leads into another one', () => {
     });
 });
 
-describe('a player', () => {
+describe('read_ready', () => {
     const note = { finger: 0, force: 1, from: 3, long: 1, pitch: 60 };
     const line = write_line([note, { ...note, from: 4.2 }, { ...note, from: 9 }], 0);
 
@@ -240,13 +240,13 @@ describe('a player', () => {
         ['in the long rest', 7, 0],
         ['just before the last note', 8.9, 1],
         ['long after the last note', 14, 0],
-    ] as const)('is ready or at rest %s', (_, time, ready) => {
+    ] as const)('returns 1 near a note and 0 in a long rest: %s', (_, time, ready) => {
         expect(read_ready(read_line(line, time), 0.3)).toBeCloseTo(ready, 6);
     });
 });
 
-describe('the swelling of a sound', () => {
-    test.each([0, 7.3])('peaks with every note and fades in the rests, round after %d', (every) => {
+describe('read_swell', () => {
+    test.each([0, 7.3])('peaks at each note and fades in the rests, loop length %d', (every) => {
         for (let seed = 1; seed <= 20; seed += 1) {
             const line = create_line(seed, every);
             const notes = unroll(line);

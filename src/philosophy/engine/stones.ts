@@ -152,26 +152,26 @@ function create_stone(): Stone {
 }
 
 function is_hidden({ lift }: Pose): boolean {
-    assert(lift <= 0, 'a stone never rises out of the water');
+    assert(lift <= 0, 'the lift of the stone is greater than 0');
 
     return lift < LIFT_SEEN;
 }
 
 function float(share: number): number {
-    assert(share >= 0, 'a stone can not move backwards');
-    assert(share <= 1, 'a stone can not move past its goal');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
 
     const pace = 1 / (1 - BUOYANT_SHARE / 2);
     const start = share ** 2 / (2 * BUOYANT_SHARE);
     const moved = pace * (share < BUOYANT_SHARE ? start : share - BUOYANT_SHARE / 2);
-    assert(moved < 1.001, 'a stone can not move past its goal');
+    assert(moved < 1.001, 'the eased share is greater than 1');
 
     return moved;
 }
 
 function is_same(one: Pose, other: Pose): boolean {
-    assert(one.lift <= 0, 'a stone never rises out of the water');
-    assert(other.lift <= 0, 'a stone never rises out of the water');
+    assert(one.lift <= 0, 'the lift of the first pose is greater than 0');
+    assert(other.lift <= 0, 'the lift of the second pose is greater than 0');
 
     const near = Math.hypot(one.x - other.x, one.z - other.z) <= MOVED_MIN;
 
@@ -179,8 +179,8 @@ function is_same(one: Pose, other: Pose): boolean {
 }
 
 function mix_pose(from: Pose, to: Pose, share: number): Pose {
-    assert(Math.min(from.lift, to.lift) >= LIFT_HIDDEN, 'a stone has sunk too deep');
-    assert(share >= 0, 'a stone can not move backwards');
+    assert(Math.min(from.lift, to.lift) >= LIFT_HIDDEN, 'a lift is less than the hidden lift');
+    assert(share >= 0, 'the share is negative');
 
     return {
         lift: mix(from.lift, to.lift, share),
@@ -191,7 +191,7 @@ function mix_pose(from: Pose, to: Pose, share: number): Pose {
 }
 
 function pose_at(stone: Stone): Pose {
-    assert(stone.seconds > 0, 'a stone takes time to move');
+    assert(stone.seconds > 0, 'the travel time of the stone is not positive');
 
     const { clock, dives, first, from, seconds, to } = stone;
     const share = clamp(clock / seconds, 0, 1);
@@ -218,7 +218,7 @@ function pose_at(stone: Stone): Pose {
 }
 
 function guided_pose(stone: Stone): Pose {
-    assert(stone.seconds > 0, 'a stone takes time to move');
+    assert(stone.seconds > 0, 'the travel time of the stone is not positive');
 
     const { coast, guide, sent } = stone;
     const pose = pose_at(stone);
@@ -236,8 +236,8 @@ function guided_pose(stone: Stone): Pose {
 }
 
 function settle(from: Sprung, limit: number): Sprung {
-    assert(Number.isFinite(from.value), 'a stone sways by some distance');
-    assert(limit > 0, 'a stone can move a little');
+    assert(Number.isFinite(from.value), 'the value of the spring is not finite');
+    assert(limit > 0, 'the limit is not positive');
 
     const value = clamp(from.value, -limit, limit);
 
@@ -245,16 +245,16 @@ function settle(from: Sprung, limit: number): Sprung {
 }
 
 function move(from: Sprung, by: number, pace = 0): Sprung {
-    assert(Number.isFinite(from.value), 'a stone sways by some distance');
-    assert(Number.isFinite(by), 'a stone is moved by some distance');
-    assert(pace >= 0, 'a stone that is moved drifts on the same way');
+    assert(Number.isFinite(from.value), 'the value of the spring is not finite');
+    assert(Number.isFinite(by), 'the distance is not finite');
+    assert(pace >= 0, 'the pace is negative');
 
     return { speed: from.speed + by * pace, value: from.value + by };
 }
 
 function push(from: Sprung, speed: number): Sprung {
-    assert(Number.isFinite(from.speed), 'a stone sways at some speed');
-    assert(Number.isFinite(speed), 'a push has a speed');
+    assert(Number.isFinite(from.speed), 'the speed of the spring is not finite');
+    assert(Number.isFinite(speed), 'the speed of the push is not finite');
 
     return { speed: from.speed + speed, value: from.value };
 }
@@ -269,8 +269,8 @@ class Footing implements Ground {
     public readonly rebound = 0.34;
 
     constructor(stones: Stones, index: number) {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(stones !== null, 'a footing is on a stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(stones !== null, 'the stones are null');
 
         this.index = index;
         this.stones = stones;
@@ -281,15 +281,15 @@ class Footing implements Ground {
     }
 
     public carry(offset: Pair, weight: number): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what is carried lies somewhere');
-        assert(weight > 0, 'what is carried weighs something');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(weight > 0, 'the weight is not positive');
 
         this.stones.carry(this.index, offset, weight);
     }
 
     public place(offset: Pair, size: number): Vector {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what stands on a stone stands somewhere');
-        assert(size > 0, 'what stands on a stone can be seen');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(size > 0, 'the size of the mover is not positive');
 
         const { center, up } = this.stones.slab(this.index);
         const [x, z] = offset;
@@ -299,8 +299,8 @@ class Footing implements Ground {
     }
 
     public strike(offset: Pair, push: Vector): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a hit lands somewhere');
-        assert(is_vector(push), 'a hit pushes some way');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(push), 'the push is not a valid vector');
 
         this.stones.strike(this.index, offset, push);
     }
@@ -320,16 +320,16 @@ export class Stones {
     public worn = 0;
 
     constructor(pond: Pond) {
-        assert(pond.count === 0, 'the stones go into still water');
+        assert(pond.count === 0, 'the pond already contains rings');
 
         this.footings = this.stones.map((_, index) => new Footing(this, index));
         this.pond = pond;
     }
 
     private lurch(stone: Stone, before: Pose, elapsed: number): void {
-        assert(elapsed > 0, 'a speed needs time to pass');
-        assert(stone.seconds > 0, 'a stone takes time to move');
-        assert(before.lift <= 0, 'a stone never rises out of the water');
+        assert(elapsed > 0, 'the elapsed time is not positive');
+        assert(stone.seconds > 0, 'the travel time of the stone is not positive');
+        assert(before.lift <= 0, 'the previous lift is greater than 0');
 
         const { pose, speed, sway } = stone;
 
@@ -353,7 +353,7 @@ export class Stones {
     }
 
     private pack(index: number): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         const { glow, pose } = at(this.stones, index);
         const { center, turn } = this.slab(index);
@@ -364,8 +364,8 @@ export class Stones {
     }
 
     private stir(index: number, before: Pose): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(before.lift <= 0, 'a stone never rises out of the water');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(before.lift <= 0, 'the previous lift is greater than 0');
 
         const stone = at(this.stones, index);
         const { pose } = stone;
@@ -383,8 +383,8 @@ export class Stones {
     }
 
     private sway(index: number, elapsed: number): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(elapsed > 0, 'a stone sways as time passes');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(elapsed > 0, 'the elapsed time is not positive');
 
         const stone = at(this.stones, index);
         const { load, pose, sway } = stone;
@@ -414,20 +414,20 @@ export class Stones {
     public get count(): number {
         const shown = this.stones.map(({ pose }) => !is_hidden(pose));
         const count = shown.lastIndexOf(true) + 1;
-        assert(count <= MEASURES.stone_total, 'there are too many stones');
+        assert(count <= MEASURES.stone_total, 'the number of stones exceeds the capacity');
 
         return count;
     }
 
     public get remaining(): number {
         const remaining = Math.max(...this.stones.map(({ clock, seconds }) => seconds - clock));
-        assert(Number.isFinite(remaining), 'a stone never arrives');
+        assert(Number.isFinite(remaining), 'the remaining time is not finite');
 
         return Math.max(0, remaining);
     }
 
     public get shining(): readonly Lit[] {
-        assert(this.spots.length === this.stones.length * 4, 'a stone is missing');
+        assert(this.spots.length === this.stones.length * 4, 'the stone data length is incorrect');
 
         return this.stones.flatMap(({ glow }, index) => {
             const { center } = this.slab(index);
@@ -453,7 +453,7 @@ export class Stones {
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.crowd = this.stones.filter(({ speed }) => length(speed) > WAKE_SPEED).length;
 
@@ -484,8 +484,8 @@ export class Stones {
     }
 
     public arrange(places: readonly (StonePlace | null)[], plan: Arrangement = {}): void {
-        assert(places.length <= MEASURES.stone_total, 'there are too many stones');
-        assert((plan.seconds ?? 1) > 0, 'a stone takes time to move');
+        assert(places.length <= MEASURES.stone_total, 'the number of places exceeds the capacity');
+        assert((plan.seconds ?? 1) > 0, 'the travel time of the stone is not positive');
 
         this.total = places.length;
 
@@ -493,17 +493,17 @@ export class Stones {
     }
 
     public carry(index: number, offset: Pair, weight: number): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(Number.isFinite(offset[0] + offset[1]), 'what is carried lies somewhere');
-        assert(weight > 0, 'what is carried weighs something');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(weight > 0, 'the weight is not positive');
 
         const stone = at(this.stones, index);
         stone.load = add(stone.load, [weight * offset[0], weight, weight * offset[1]]);
     }
 
     public cross(path: readonly number[], trail: number): void {
-        assert(path.length > 0, 'a trail crosses at least one stone');
-        assert(trail > 0, 'a trail can be seen');
+        assert(path.length > 0, 'the path has no stones');
+        assert(trail > 0, 'the glow of the trail is not positive');
 
         this.trail = trail;
 
@@ -513,7 +513,7 @@ export class Stones {
     }
 
     public find(ground: Ground | null): number | null {
-        assert(ground === null || ground.rate > 0, 'the ground can not hold anything');
+        assert(ground === null || ground.rate > 0, 'the rate of the ground is not positive');
 
         const index = this.footings.findIndex((footing) => footing === ground);
 
@@ -539,8 +539,8 @@ export class Stones {
     }
 
     public gap(index: number, spot: Vector): number {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(is_vector(spot), 'a stone is some way from a spot');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const { stone_half, stone_top } = MEASURES;
         const { x, yaw = 0, z } = this.place(index);
@@ -553,22 +553,22 @@ export class Stones {
     }
 
     public glow(index: number): number {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         const { glow } = at(this.stones, index);
-        assert(glow >= 0, 'a stone can not glow less than not at all');
+        assert(glow >= 0, 'the glow of the stone is negative');
 
         return glow;
     }
 
     public ground(index: number): Ground {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         return at(this.footings, index);
     }
 
     public guide(places: readonly StonePlace[]): void {
-        assert(places.length <= MEASURES.stone_total, 'there are too many stones');
+        assert(places.length <= MEASURES.stone_total, 'the number of places exceeds the capacity');
 
         for (const [index, stone] of this.stones.entries()) {
             const place = places[index] ?? null;
@@ -585,8 +585,8 @@ export class Stones {
     }
 
     public light(index: number, glow: number): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(glow >= 0, 'a stone can not glow less than not at all');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(glow >= 0, 'the glow of the stone is negative');
 
         const stone = at(this.stones, index);
         stone.glow = glow;
@@ -594,9 +594,9 @@ export class Stones {
     }
 
     public overlap(index: number, spot: Vector, size: number): Vector {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(is_vector(spot), 'whatever falls is at a spot');
-        assert(size > 0, 'whatever falls can be seen');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(is_vector(spot), 'the position of the mover is not a valid vector');
+        assert(size > 0, 'the size of the mover is not positive');
 
         if (index === this.hidden) return VECTOR_ZERO;
         if (is_hidden(at(this.stones, index).pose)) return VECTOR_ZERO;
@@ -621,7 +621,7 @@ export class Stones {
     }
 
     public place(index: number): StonePlace {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         return at(this.stones, index).to;
     }
@@ -641,9 +641,9 @@ export class Stones {
     }
 
     public send(index: number, place: StonePlace | null, plan: Arrangement = {}): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(!place || Number.isFinite(place.x + place.z), 'a stone needs a place');
-        assert((plan.seconds ?? 1) > 0, 'a stone takes time to move');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(!place || Number.isFinite(place.x + place.z), 'the stone position is not finite');
+        assert((plan.seconds ?? 1) > 0, 'the travel time of the stone is not positive');
 
         const { delay = 0, dives = false, first = null, seconds = 1.6, stagger = 0 } = plan;
         const stone = at(this.stones, index);
@@ -666,9 +666,9 @@ export class Stones {
     }
 
     public shove(index: number, offset: Pair, by: Vector): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(Number.isFinite(offset[0] + offset[1]), 'a stone is touched somewhere');
-        assert(is_vector(by), 'a stone is moved by some distance');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(by), 'the shift is not a valid vector');
 
         const stone = at(this.stones, index);
         const { drift, heave, lean, twist } = stone.sway;
@@ -691,7 +691,7 @@ export class Stones {
     }
 
     public slab(index: number): Slab {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         const { pose, sway } = at(this.stones, index);
         const { drift, heave, lean, twist } = sway;
@@ -706,15 +706,15 @@ export class Stones {
     }
 
     public stays(index: number): boolean {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
 
         return !is_hidden(at(this.stones, index).to);
     }
 
     public strike(index: number, offset: Pair, hit: Vector): void {
-        assert(index < MEASURES.stone_total, 'there is no such stone');
-        assert(Number.isFinite(offset[0] + offset[1]), 'a hit lands somewhere');
-        assert(is_vector(hit), 'a hit pushes some way');
+        assert(index < MEASURES.stone_total, 'the stone index is out of range');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(hit), 'the push is not a valid vector');
 
         const stone = at(this.stones, index);
         const { drift, heave, lean, twist } = stone.sway;

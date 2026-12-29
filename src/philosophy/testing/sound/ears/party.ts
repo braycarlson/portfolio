@@ -52,20 +52,20 @@ export class Purrs {
     private readonly heard = new Map<Cat, Purr>();
 
     public follow(seen: Seen): Flow {
-        assert(seen.acted.size > 0, 'nobody is there');
+        assert(seen.acted.size > 0, 'the map of actors is empty');
 
         for (const cat of CATS) this.listen(seen, cat);
 
         const [loudest] = [...this.heard.values()].sort((one, other) => other.level - one.level);
         const { level, pan } = loudest ?? { level: 0, pan: 0 };
-        assert(level <= 1, 'nobody purrs that loudly');
+        assert(level <= 1, 'the level of the purr is greater than 1');
 
         return { level, name: 'purr', pan };
     }
 
     private listen(seen: Seen, cat: Cat): void {
-        assert(seen.acted.size > 0, 'nobody is there');
-        assert(PURRS.has(cat), 'nobody knows this cat');
+        assert(seen.acted.size > 0, 'the map of actors is empty');
+        assert(PURRS.has(cat), 'the cat has no purr levels');
 
         const acted = seen.acted.get(cat);
         const level = acted ? PURRS.get(cat)?.get(acted.frame) : undefined;
@@ -83,8 +83,8 @@ export class Purrs {
 }
 
 export function hear_paws(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the cats belong to another step');
-    assert(after.now.time >= before.now.time, 'time ran backwards');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(after.now.time >= before.now.time, 'the scene time decreases');
 
     const passed = after.now.time - before.now.time;
 
@@ -112,8 +112,8 @@ export function hear_paws(after: Seen, before: Seen): Strike[] {
 }
 
 export function hear_steps(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'she belongs to another step');
-    assert(LANDINGS.length === 2, 'she has two feet');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(LANDINGS.length === 2, 'the walk does not have 2 landings');
 
     const [now, old] = [after.acted.get('angela'), before.acted.get('angela')];
 
@@ -150,12 +150,12 @@ export function hear_steps(after: Seen, before: Seen): Strike[] {
 }
 
 export function is_passed(actor: ActorName, now: Acted, old: Acted, mark: number): boolean {
-    assert(actor in SHEETS, 'nobody drew this actor');
-    assert(now.film === old.film, 'the actor does something else');
-    assert(mark >= 0, 'the pictures are counted from zero');
+    assert(actor in SHEETS, 'the sprite sheet of the actor does not exist');
+    assert(now.film === old.film, 'the films of the 2 moments differ');
+    assert(mark >= 0, 'the index of the marked picture is negative');
 
     const { length } = find_film(actor, now.film).frames;
-    assert(mark < length, 'the film is shorter than that');
+    assert(mark < length, 'the index of the marked picture is out of range');
 
     const gone = wrap(now.picture - old.picture, length);
 
@@ -164,19 +164,19 @@ export function is_passed(actor: ActorName, now: Acted, old: Acted, mark: number
 
 function find_jumps(): boolean[] {
     const { feet = [] } = find_film('angela', 'cheer');
-    assert(feet.length > 0, 'her feet were never drawn');
+    assert(feet.length > 0, 'the film has no foot data');
 
     const jumps = feet.map((pair) => pair.every((foot) => at(foot, 2) < AFLOAT));
-    assert(jumps.includes(true), 'she never leaves the ground');
-    assert(jumps.includes(false), 'she never comes down');
+    assert(jumps.includes(true), 'the film has no picture with both feet in the air');
+    assert(jumps.includes(false), 'the film has no picture with a foot on the ground');
 
     return jumps;
 }
 
 function find_landings(): number[] {
-    const { feet = [] } = find_film('angela', 'walk');
-    assert(feet.length > 0, 'her feet were never drawn');
-    assert(SHEETS.angela.frames.length >= feet.length, 'she was never drawn');
+    const { feet = [], frames } = find_film('angela', 'walk');
+    assert(feet.length > 0, 'the film has no foot data');
+    assert(feet.length === frames.length, 'the numbers of foot entries and frames differ');
 
     const firm = feet.map((pair) => pair.some((foot) => (
         at(foot, 0) > FOOT_AHEAD && at(foot, 2) >= FOOT_FIRM
@@ -186,7 +186,7 @@ function find_landings(): number[] {
         lands && !firm[(picture + firm.length - 1) % firm.length] ? [picture] : []
     ));
 
-    assert(left < right, 'she limps on one foot');
+    assert(left < right, 'the left landing is not before the right landing');
 
     const half = firm.length / 2;
     const even = Math.round((left + right - half) / 2);
@@ -196,43 +196,43 @@ function find_landings(): number[] {
 
 function find_lunges(): number[] {
     const { feet = [] } = find_film('angela', 'throw');
-    assert(feet.length > THROWN, 'she never throws');
+    assert(feet.length > THROWN, 'the index of the throw is out of range');
 
     const firm = feet.map((pair) => pair.every((foot) => at(foot, 2) >= FOOT_FIRM));
     const lunges = firm.flatMap((stands, picture) => (
         stands && firm[picture - 1] === false ? [picture] : []
     ));
 
-    assert(lunges.length > 0, 'she throws without a step');
+    assert(lunges.length > 0, 'the list of lunges is empty');
 
     return lunges;
 }
 
 function find_pace(cat: Cat, now: Acted, old: Acted, passed: number): number {
-    assert(now.film === old.film, 'the cat does something else');
-    assert(passed > 0, 'no time has passed');
+    assert(now.film === old.film, 'the films of the 2 moments differ');
+    assert(passed > 0, 'the elapsed time is not positive');
 
     const { seconds, stride } = find_film(cat, now.film);
     const lasts = seconds.reduce((sum, one) => sum + one, 0);
     const moved = Math.abs(now.place[0] - old.place[0]) / passed;
     const pace = Math.max(moved, stride / lasts);
-    assert(pace > 0, 'a cat on its way moves');
+    assert(pace > 0, 'the pace of the cat is not positive');
 
     return pace;
 }
 
 function find_paw(seen: Seen, [x, , z]: Vector): StrikeName {
-    assert(seen.acted.size > 0, 'nobody walks');
-    assert(Number.isFinite(x), 'somebody walks nowhere');
-    assert(Number.isFinite(z), 'somebody walks nowhere');
+    assert(seen.acted.size > 0, 'the map of actors is empty');
+    assert(Number.isFinite(x), 'the x coordinate of the actor is not finite');
+    assert(Number.isFinite(z), 'the z coordinate of the actor is not finite');
 
     if (is_bridged(seen, x)) return 'paw-wood';
     return is_snowy(seen, z) ? 'paw-snow' : 'paw';
 }
 
 function hear_jump(now: Acted, old: Acted, pan: number): Strike[] {
-    assert(now.film === old.film, 'she does something else');
-    assert(Math.abs(pan) <= 1, 'she is outside of the picture');
+    assert(now.film === old.film, 'the films of the 2 moments differ');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     const [flies, flew] = [at(JUMPS, now.picture), at(JUMPS, old.picture)];
 
@@ -241,31 +241,31 @@ function hear_jump(now: Acted, old: Acted, pan: number): Strike[] {
 }
 
 function hear_leap(now: Acted, old: Acted, pan: number): Strike[] {
-    assert(now.film === old.film, 'the cat does something else');
-    assert(Math.abs(pan) <= 1, 'the cat is outside of the picture');
+    assert(now.film === old.film, 'the films of the 2 moments differ');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     if (is_reached(LEAPS, now, old)) return [strike('leap', pan)];
     return is_reached(LANDS, now, old) ? [strike('land', pan)] : [];
 }
 
 function is_bridged(seen: Seen, x: number): boolean {
-    assert(seen.acted.size > 0, 'nobody walks');
-    assert(Number.isFinite(x), 'somebody walks nowhere');
+    assert(seen.acted.size > 0, 'the map of actors is empty');
+    assert(Number.isFinite(x), 'the x coordinate of the actor is not finite');
 
     return Math.abs(x) < BRIDGE_WIDE && find_things(seen, 'bridge', 'half-').length > 0;
 }
 
 function is_reached(mark: number, now: Acted, old: Acted): boolean {
-    assert(mark > 0, 'the film begins with it');
-    assert(now.film === old.film, 'the cat does something else');
+    assert(mark > 0, 'the index of the marked picture is not positive');
+    assert(now.film === old.film, 'the films of the 2 moments differ');
 
     return old.picture < mark && now.picture >= mark;
 }
 
 function is_snowy({ moment: { area, lane } }: Seen, z: number): boolean {
-    assert(area.length > 0, 'the path leads nowhere');
-    assert(Number.isFinite(lane), 'the path lies nowhere');
-    assert(Number.isFinite(z), 'somebody walks nowhere');
+    assert(area.length > 0, 'the area name is empty');
+    assert(Number.isFinite(lane), 'the position of the lane is not finite');
+    assert(Number.isFinite(z), 'the z coordinate of the actor is not finite');
 
     const row = z * SLANT - lane;
     const [back, front] = PATH;
@@ -274,8 +274,8 @@ function is_snowy({ moment: { area, lane } }: Seen, z: number): boolean {
 }
 
 function read_purrs(): ReadonlyMap<Cat, ReadonlyMap<number, number | null>> {
-    assert(CATS.length === 2, 'there are two cats');
-    assert(PURR_ASLEEP < 1, 'a cat purrs louder in its sleep');
+    assert(CATS.length === 2, 'the number of cats is not 2');
+    assert(PURR_ASLEEP < 1, 'the purr level of a sleeping cat is not less than 1');
 
     return new Map(CATS.map((cat) => {
         const levels = new Map<number, Set<number>>();

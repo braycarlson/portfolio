@@ -23,8 +23,8 @@ const PLACES = Object.freeze(PAGES.flatMap(({ steps }, page) => {
 }));
 
 function act(state: WalkState, random: Random): WalkState {
-    assert(state.run >= 0, 'the runs are counted from zero');
-    assert(typeof random === 'function', 'an action is picked by chance');
+    assert(state.run >= 0, 'the run index is negative');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { steps } = at(PAGES, state.place.page);
     const step = Math.floor(random() * steps.length);
@@ -42,8 +42,8 @@ function act(state: WalkState, random: Random): WalkState {
 }
 
 function follow(start: WalkState, go: (state: WalkState) => WalkState): readonly WalkState[] {
-    assert(start.run === 0, 'the walk has already begun');
-    assert(typeof go === 'function', 'the walk goes on in some way');
+    assert(start.run === 0, 'the run index of the start is not 0');
+    assert(typeof go === 'function', 'the callback is not a function');
 
     const states = [start];
 
@@ -57,11 +57,11 @@ function follow(start: WalkState, go: (state: WalkState) => WalkState): readonly
         states.push(next);
     }
 
-    throw new Error('the walk never ends');
+    throw new Error('the walk did not end');
 }
 
-describe('a walk', () => {
-    test('visits every step of every page once, in both directions', () => {
+describe('a walk through the pages', () => {
+    test('move_step visits each step once in both directions', () => {
         const start = start_walk({ page: 0, step: 0 }, false);
         const there = follow(start, (state) => move_step(state, 1, false));
         const end = start_walk(at(PLACES, PLACES.length - 1), false);
@@ -72,7 +72,7 @@ describe('a walk', () => {
         expect(returned).toEqual([...PLACES]);
     });
 
-    test.each(NAMED)('plays %s to its end and stays on it', (_, page) => {
+    test.each(NAMED)('end_step plays the steps of %s and ends at the last one', (_, page) => {
         const { steps } = at(PAGES, page);
         const states = follow(start_walk({ page, step: 0 }, false), end_step);
         const last = at(states, states.length - 1);
@@ -84,7 +84,7 @@ describe('a walk', () => {
         expect(last.run).toBe(steps.length - 1);
     });
 
-    test('stops after a step that a key asked for, and goes on after a skip', () => {
+    test('end_step starts the next step only after a move with auto', () => {
         const start = start_walk({ page: 1, step: 0 }, false);
         const asked = end_step(move_step(start, 1, false));
         const skipped = end_step(move_step(start, 1, true));
@@ -95,7 +95,7 @@ describe('a walk', () => {
         expect(skipped.place.step).toBe(2);
     });
 
-    test('goes on from where it stopped, and from the start once it is over', () => {
+    test('toggle_play starts the next step or, after the last step, the first one', () => {
         const { steps } = at(PAGES, 1);
         const start = start_walk({ page: 1, step: 0 }, false);
         const stopped = end_step(move_step(start, 1, false));
@@ -108,7 +108,7 @@ describe('a walk', () => {
         expect(toggle_play(over).place).toEqual({ page: 1, step: 0 });
     });
 
-    test('is where it was after it is paused and played again', () => {
+    test('toggle_play pauses and a second call restores the previous state', () => {
         const start = move_step(start_walk({ page: 3, step: 0 }, false), 1, true);
         const paused = toggle_play(start);
 
@@ -116,7 +116,7 @@ describe('a walk', () => {
         expect(toggle_play(paused)).toEqual(start);
     });
 
-    test.each(CASES)('always stands on a step, whatever is done, case %d', (seed) => {
+    test.each(CASES)('is at a valid step after random actions, case %d', (seed) => {
         const random = create_random(seed);
         let state = start_walk({ page: 0, step: 0 }, false);
 
@@ -139,7 +139,7 @@ describe('a walk', () => {
         }
     });
 
-    test.each(CASES)('never moves by itself for someone who wants no motion, case %d', (seed) => {
+    test.each(CASES)('does not play with reduced motion, case %d', (seed) => {
         const random = create_random(seed);
         let state = start_walk({ page: 0, step: 0 }, true);
 

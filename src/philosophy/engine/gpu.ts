@@ -44,7 +44,7 @@ interface Slot extends UniformPlace {
 export type ProgramLink = Link;
 
 function is_list(value: UniformValue): value is ArrayLike<number> {
-    assert(value !== null, 'a uniform needs a value');
+    assert(value !== null, 'the uniform value is null');
 
     return Array.isArray(value) || ArrayBuffer.isView(value);
 }
@@ -56,7 +56,7 @@ export class Gpu {
     public readonly light: number;
 
     constructor(gl: WebGL2RenderingContext) {
-        assert(!gl.isContextLost(), 'the drawing context is lost');
+        assert(!gl.isContextLost(), 'the WebGL context is lost');
 
         this.gl = gl;
         this.light = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.RGBA16F;
@@ -64,9 +64,9 @@ export class Gpu {
     }
 
     private bind(slot: Slot, texture: WebGLTexture, unit: number): void {
-        assert(slot.type !== this.gl.FLOAT, 'a number is not a texture');
-        assert(texture !== null, 'there is no texture to bind');
-        assert(unit < 16, 'the shader reads too many textures');
+        assert(slot.type !== this.gl.FLOAT, 'the uniform is a float and not a sampler');
+        assert(texture !== null, 'the texture is null');
+        assert(unit < 16, 'the texture unit is out of range');
 
         const { gl } = this;
         const { place, type } = slot;
@@ -81,12 +81,12 @@ export class Gpu {
     }
 
     private compile(kind: number, source: string): WebGLShader {
-        assert(kind !== 0, 'a shader is for vertices or for fragments');
-        assert(source.length > 0, 'the shader is empty');
+        assert(kind !== 0, 'the shader kind is zero');
+        assert(source.length > 0, 'the shader source is empty');
 
         const { gl } = this;
         const shader = gl.createShader(kind);
-        assert(shader !== null, 'the browser made no shader');
+        assert(shader !== null, 'the shader is null');
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
 
@@ -94,8 +94,8 @@ export class Gpu {
     }
 
     private create_texture(width: number, height: number, layer: Layer): WebGLTexture {
-        assert(Math.min(width, height) > 0, 'a texture has at least one pixel');
-        assert(layer.format !== 0, 'a texture has a format');
+        assert(Math.min(width, height) > 0, 'the texture size is not positive');
+        assert(layer.format !== 0, 'the texture format is zero');
 
         const { gl } = this;
         const filter = layer.smooth ? gl.LINEAR : gl.NEAREST;
@@ -111,8 +111,8 @@ export class Gpu {
     }
 
     private send(slot: Slot, values: ArrayLike<number>): void {
-        assert(slot.name.length > 0, 'a uniform has a name');
-        assert(Number.isFinite(at(values, 0)), `the uniform ${slot.name} is not a number`);
+        assert(slot.name.length > 0, 'the uniform name is empty');
+        assert(Number.isFinite(at(values, 0)), `the uniform ${slot.name} is not finite`);
 
         if (is_sent(slot.sent, values)) return;
         if (slot.sent.length !== values.length) slot.sent = new Float32Array(values.length);
@@ -141,7 +141,7 @@ export class Gpu {
                 gl.uniform1i(place, at(sent, 0));
                 break;
             default:
-                throw new Error(`The uniform ${name} has a type this page never uses.`);
+                throw new Error(`The uniform ${name} has an unsupported type.`);
         }
     }
 
@@ -174,8 +174,8 @@ export class Gpu {
     }
 
     public create_target(width: number, height: number, layers: readonly Layer[]): Target {
-        assert(Math.min(width, height) > 0, 'a target has at least one pixel');
-        assert(layers.length > 0, 'a target has at least one texture');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
+        assert(layers.length > 0, 'the list of layers is empty');
 
         const { gl } = this;
         const buffer = gl.createFramebuffer();
@@ -198,8 +198,8 @@ export class Gpu {
     }
 
     public create_view(target: Target, index: number): Target {
-        assert(index < target.textures.length, 'the target has no such texture');
-        assert(index >= 0, 'the textures are counted from zero');
+        assert(index < target.textures.length, 'the texture index is out of range');
+        assert(index >= 0, 'the texture index is negative');
 
         const { gl } = this;
         const buffer = gl.createFramebuffer();
@@ -216,18 +216,18 @@ export class Gpu {
     }
 
     public draw_into(target: Target | null): void {
-        assert(target === null || target.textures.length > 0, 'the target is empty');
+        assert(target === null || target.textures.length > 0, 'the target has no textures');
 
         const { gl } = this;
         const { height, width } = target ?? gl.canvas;
-        assert(Math.min(width, height) > 0, 'there is nothing to draw into');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.buffer : null);
         gl.viewport(0, 0, width, height);
     }
 
     public drop_target(target: Target): void {
-        assert(target.textures.length > 0, 'the target is empty');
+        assert(target.textures.length > 0, 'the target has no textures');
 
         this.gl.deleteFramebuffer(target.buffer);
 
@@ -235,15 +235,15 @@ export class Gpu {
     }
 
     public drop_view(view: Target): void {
-        assert(view.textures.length === 1, 'a view shows one texture');
+        assert(view.textures.length === 1, 'the view does not have 1 texture');
 
         this.gl.deleteFramebuffer(view.buffer);
     }
 
     public finish({ done, handle, shaders }: ProgramLink): Program {
-        assert(shaders.length === 2, 'a program has a vertex shader and a fragment shader');
-        assert(done !== null, 'there is nothing to wait for');
-        assert(handle !== null, 'there is no program to finish');
+        assert(shaders.length === 2, 'the program does not have 2 shaders');
+        assert(done !== null, 'the sync object is null');
+        assert(handle !== null, 'the program is null');
 
         const { gl } = this;
 
@@ -263,8 +263,8 @@ export class Gpu {
     }
 
     public is_linked({ done, handle }: ProgramLink): boolean {
-        assert(done !== null, 'there is nothing to wait for');
-        assert(handle !== null, 'there is no program to ask about');
+        assert(done !== null, 'the sync object is null');
+        assert(handle !== null, 'the program is null');
 
         const { gl, parallel } = this;
 
@@ -274,11 +274,11 @@ export class Gpu {
     }
 
     public is_past(mark: WebGLSync): boolean {
-        assert(mark !== null, 'there is nothing to wait for');
+        assert(mark !== null, 'the sync object is null');
 
         const { gl } = this;
         const status: unknown = gl.getSyncParameter(mark, gl.SYNC_STATUS);
-        assert(typeof status === 'number', 'the browser can not tell what is drawn');
+        assert(typeof status === 'number', 'the sync status is not a number');
 
         return status === gl.SIGNALED;
     }
@@ -305,14 +305,14 @@ export class Gpu {
     public mark(): WebGLSync {
         const { gl } = this;
         const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        assert(mark !== null, 'the browser can not tell what is drawn');
+        assert(mark !== null, 'the sync object is null');
         gl.flush();
 
         return mark;
     }
 
     public static open(canvas: HTMLCanvasElement): Gpu | null {
-        assert(canvas.isConnected, 'the canvas is not on the page');
+        assert(canvas.isConnected, 'the canvas is not in the document');
 
         const gl = canvas.getContext('webgl2', {
             alpha: false,
@@ -349,7 +349,7 @@ export class Gpu {
     }
 
     public use(program: Program, values: Uniforms): void {
-        assert(program.slots.length > 0, 'a program without uniforms never changes');
+        assert(program.slots.length > 0, 'the program has no uniforms');
         assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const { gl } = this;

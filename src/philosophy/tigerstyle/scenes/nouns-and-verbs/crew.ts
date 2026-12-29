@@ -55,7 +55,7 @@ export class Crew {
     private readonly grips: Readonly<Record<keyof typeof TILTS, readonly Grip[]>>;
 
     constructor(cast: Cast) {
-        assert(cast.layout.rigs?.length === 1, 'one stagehand works the ropes');
+        assert(cast.layout.rigs?.length === 1, 'the cast does not have 1 rig');
 
         this.cast = cast;
         this.figure = new Figure(cast);
@@ -63,10 +63,10 @@ export class Crew {
     }
 
     public play(time: number, { goal, lit, pulls }: Work): void {
-        assert(time >= 0, 'time ran backwards');
-        assert(goal.length === 3, 'the light falls somewhere');
-        assert(lit >= 0, 'the flashlight is held or put away');
-        assert(pulls >= 0, 'the pulls are counted from zero');
+        assert(time >= 0, 'the time is negative');
+        assert(goal.length === 3, 'the goal does not have 3 coordinates');
+        assert(lit >= 0, 'the level of the flashlight is negative');
+        assert(pulls >= 0, 'the number of pulls is negative');
 
         const { figure } = this;
         figure.put(ROOT, YAW);
@@ -84,8 +84,8 @@ export class Crew {
     }
 
     private aim(goal: Vector, lit: number): Arm {
-        assert(goal.length === 3, 'the light falls somewhere');
-        assert(lit >= 0, 'the flashlight is held or put away');
+        assert(goal.length === 3, 'the goal does not have 3 coordinates');
+        assert(lit >= 0, 'the level of the flashlight is negative');
 
         const { figure, grips } = this;
         const way = normalize(subtract(figure.near(goal), TORCH));
@@ -98,8 +98,8 @@ export class Crew {
     }
 
     private carry(goal: Vector, lit: number): void {
-        assert(goal.length === 3, 'the light falls somewhere');
-        assert(lit >= 0, 'the flashlight is held or put away');
+        assert(goal.length === 3, 'the goal does not have 3 coordinates');
+        assert(lit >= 0, 'the level of the flashlight is negative');
 
         const { cast, figure } = this;
         const hip = figure.where('Hips');
@@ -116,8 +116,8 @@ export class Crew {
     }
 
     private haul(side: Side, pulls: number): Arm {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(pulls >= 0, 'the pulls are counted from zero');
+        assert(side.length > 0, 'the side is empty');
+        assert(pulls >= 0, 'the number of pulls is negative');
 
         const { figure, grips } = this;
         const hand = side === 'Right' ? 1 : -1;
@@ -143,7 +143,7 @@ export class Crew {
 }
 
 function read_frame(way: Vector): Basis {
-    assert(way.length === 3, 'a flashlight points somewhere');
+    assert(way.length === 3, 'the flashlight direction does not have 3 coordinates');
 
     const across = normalize(cross(way, Math.abs(way[1]) > 0.95 ? [0, 0, 1] : VECTOR_UP));
 
@@ -151,8 +151,8 @@ function read_frame(way: Vector): Basis {
 }
 
 function read_grips(cast: Cast, name: keyof typeof TILTS): readonly Grip[] {
-    assert(cast !== null, 'the grips come with the stagehand');
-    assert(TILTS[name] > 1, 'a hand follows its arm');
+    assert(cast !== null, 'the cast is null');
+    assert(TILTS[name] > 1, 'the number of tilts is less than 2');
 
     return Array.from({ length: TILTS[name] }, (_, tilt) => cast.read_grip(`${name}_${tilt}`));
 }
@@ -168,11 +168,11 @@ function read_stance(
     pulled: number,
     hand: number,
 ): Stance {
-    assert(arms.Left.curls.length === 5, 'a hand has five fingers');
-    assert(looks.length === 3, 'a head faces somewhere');
-    assert(time >= 0, 'time ran backwards');
-    assert(pulled >= 0, 'a rope is only ever pulled');
-    assert(Math.abs(hand) === 1, 'one hand pulls at a time');
+    assert(arms.Left.curls.length === 5, 'the left hand does not have 5 fingers');
+    assert(looks.length === 3, 'the view direction does not have 3 coordinates');
+    assert(time >= 0, 'the time is negative');
+    assert(pulled >= 0, 'the pulled distance is negative');
+    assert(Math.abs(hand) === 1, 'the hand sign is not 1 or -1');
 
     const yaw = Math.max(-62, Math.min(62, Math.atan2(looks[0], looks[2]) * 180 / Math.PI));
     const pitch = Math.max(-34, Math.min(30, -Math.asin(looks[1]) * 180 / Math.PI));

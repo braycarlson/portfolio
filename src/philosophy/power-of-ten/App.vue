@@ -139,7 +139,7 @@ const waiting = ref(true);
 const { audible, hear, toggle_sound } = use_sound({ frozen, page, place, waiting });
 
 function fail(error: unknown): void {
-    assert(error !== undefined, 'something went wrong without a reason');
+    assert(error !== undefined, 'the error is undefined');
 
     failed.value = true;
 
@@ -155,8 +155,8 @@ function freeze(): void {
 }
 
 function jump(step: number, share: number): void {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(share >= 0, 'a moment comes after the start of its step');
+    assert(step >= 0, 'the step index is negative');
+    assert(share >= 0, 'the share is negative');
 
     seek(step);
     stage.value?.seek(source.value, step, share);
@@ -187,20 +187,20 @@ function open(): void {
 }
 
 function set_anchors(spots: readonly Pair[], active: number | null): void {
-    assert(Array.isArray(spots), 'the rules have no spots');
-    assert(active === null || active >= 0, 'the rules are counted from zero');
+    assert(Array.isArray(spots), 'the positions are not an array');
+    assert(active === null || active >= 0, 'the rule index is negative');
 
     list.value?.place(spots, active);
 }
 
 function set_played(share: number): void {
-    assert(share >= 0, 'a step can not be played less than not at all');
+    assert(share >= 0, 'the share is negative');
 
     controls.value?.set_played(share);
 }
 
 function set_waiting(is_waiting: boolean): void {
-    assert(typeof is_waiting === 'boolean', 'the picture is loading or it is here');
+    assert(typeof is_waiting === 'boolean', 'the waiting flag is not a boolean');
 
     waiting.value = is_waiting;
 }
@@ -213,7 +213,7 @@ watch(frozen, freeze);
 watch(run, show, { flush: 'post' });
 
 onMounted(() => {
-    assert(canvas.value !== null, 'the page has no canvas');
+    assert(canvas.value !== null, 'the canvas is not in the document');
 
     requestAnimationFrame(() => requestAnimationFrame(open));
 });

@@ -78,8 +78,8 @@ export class Travel {
     private trip = REST;
 
     public advance(spent: number, comes: boolean): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(typeof comes === 'boolean', 'a couple comes closer or goes back');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(typeof comes === 'boolean', 'the direction flag is not a boolean');
 
         this.comes = comes;
         this.trip = move(this.trip, comes, spent);
@@ -87,22 +87,22 @@ export class Travel {
 
     public is_aside(): boolean {
         const [x, , z] = read_place(this.trip);
-        assert(ASIDE_BACK < FRONT[2], 'the words hang in front of the back of the room');
-        assert(ASIDE_RIGHT > FRONT[0], 'the words hang to the left of the way out');
+        assert(ASIDE_BACK < FRONT[2], 'the back limit is not less than the front position');
+        assert(ASIDE_RIGHT > FRONT[0], 'the right limit is not greater than the front position');
 
         return x > ASIDE_RIGHT || z < ASIDE_BACK;
     }
 
     public is_clear(): boolean {
         const [, , z] = read_place(this.trip);
-        assert(CLEAR_BACK < CLEAR_FRONT, 'the machines roll in between the two');
+        assert(CLEAR_BACK < CLEAR_FRONT, 'the clear range is empty');
 
         return z < CLEAR_BACK || z > CLEAR_FRONT;
     }
 
     public is_on_the_way(): boolean {
         const { far, turning } = this.trip;
-        assert(Number.isFinite(far.speed + turning), 'a couple moves at some pace');
+        assert(Number.isFinite(far.speed + turning), 'the speed of the couple is not finite');
 
         if (read_left(this.trip, this.comes) > CLOSE) return true;
 
@@ -110,8 +110,8 @@ export class Travel {
     }
 
     public read(ahead = 0): Floor {
-        assert(ahead >= 0, 'a step is planned, not remembered');
-        assert(ahead <= AHEAD_MOST, 'nobody plans that far ahead');
+        assert(ahead >= 0, 'the lookahead is negative');
+        assert(ahead <= AHEAD_MOST, 'the lookahead exceeds its maximum');
 
         const ticks = Math.ceil(ahead / TICK);
         let { trip } = this;
@@ -125,15 +125,15 @@ export class Travel {
 
     public read_closeness(): number {
         const place = read_place(this.trip);
-        assert(is_vector(place), 'a couple is somewhere');
+        assert(is_vector(place), 'the position of the couple is not a valid vector');
 
         return 1 - clamp(distance(place, FRONT) / distance(BACK, FRONT), 0, 1);
     }
 }
 
 function change(trip: Trip): Trip {
-    assert(trip.way.long > 0, 'the way goes nowhere');
-    assert(trip.goal >= 0, 'nobody dances through the wall');
+    assert(trip.way.long > 0, 'the length of the way is not positive');
+    assert(trip.goal >= 0, 'the goal distance is negative');
 
     const comes = trip.way === ROUND;
     const way = comes ? AISLE : ROUND;
@@ -144,9 +144,9 @@ function change(trip: Trip): Trip {
 }
 
 function move(before: Trip, comes: boolean, spent: number): Trip {
-    assert(before.goal >= 0, 'nobody dances through the wall');
-    assert(typeof comes === 'boolean', 'a couple comes closer or goes back');
-    assert(spent >= 0, 'time ran backwards');
+    assert(before.goal >= 0, 'the goal distance is negative');
+    assert(typeof comes === 'boolean', 'the direction flag is not a boolean');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     const { value } = before.far;
     const ends = comes ? value : before.way.long - value;
@@ -181,25 +181,25 @@ function move(before: Trip, comes: boolean, spent: number): Trip {
 }
 
 function read_left({ far, way }: Trip, comes: boolean): number {
-    assert(Number.isFinite(far.value), 'a couple is somewhere on its way');
-    assert(typeof comes === 'boolean', 'a couple comes closer or goes back');
-    assert(way.long > 0, 'the way goes nowhere');
+    assert(Number.isFinite(far.value), 'the distance is not finite');
+    assert(typeof comes === 'boolean', 'the direction flag is not a boolean');
+    assert(way.long > 0, 'the length of the way is not positive');
 
     return comes ? way.long - far.value : far.value;
 }
 
 function read_place({ far, shift, way }: Trip): Vector {
-    assert(Number.isFinite(far.value), 'a couple is somewhere on its way');
-    assert(is_vector(shift.value), 'a couple is somewhere');
-    assert(way.long > 0, 'the way goes nowhere');
+    assert(Number.isFinite(far.value), 'the distance is not finite');
+    assert(is_vector(shift.value), 'the shift is not a valid vector');
+    assert(way.long > 0, 'the length of the way is not positive');
 
     return add(walk(way, far.value), shift.value);
 }
 
 function read_speed({ far, shift, way }: Trip): Vector {
-    assert(Number.isFinite(far.speed), 'a couple moves at some pace');
-    assert(is_vector(shift.speed), 'a couple moves in some direction');
-    assert(way.long > 0, 'the way goes nowhere');
+    assert(Number.isFinite(far.speed), 'the speed is not finite');
+    assert(is_vector(shift.speed), 'the shift speed is not a valid vector');
+    assert(way.long > 0, 'the length of the way is not positive');
 
     const along = subtract(walk(way, far.value + 0.5), walk(way, far.value - 0.5));
 
@@ -207,34 +207,34 @@ function read_speed({ far, shift, way }: Trip): Vector {
 }
 
 function read_turn({ heading }: Trip, comes: boolean): number {
-    assert(Number.isFinite(heading), 'a couple faces somewhere');
-    assert(typeof comes === 'boolean', 'a couple comes closer or goes back');
+    assert(Number.isFinite(heading), 'the heading is not finite');
+    assert(typeof comes === 'boolean', 'the direction flag is not a boolean');
 
     const away = Math.sin((heading - HEADING_FRONT) / 2 * RADIANS);
     const front = -Math.hypot(TURN_LEAST, TURN_MOST * away);
     const turning = comes ? front : wrap(HEADING_BACK - heading, 180) * SETTLING;
-    assert(Math.abs(turning) < 90, 'nobody gets dizzy');
+    assert(Math.abs(turning) < 90, 'the turn rate is not between -90 and 90');
 
     return turning;
 }
 
 function read_way(trip: Trip, comes: boolean): number {
-    assert(trip.way.long > 0, 'the way goes nowhere');
-    assert(Number.isFinite(trip.far.value), 'a couple is somewhere on its way');
-    assert(typeof comes === 'boolean', 'a couple comes closer or goes back');
+    assert(trip.way.long > 0, 'the length of the way is not positive');
+    assert(Number.isFinite(trip.far.value), 'the distance is not finite');
+    assert(typeof comes === 'boolean', 'the direction flag is not a boolean');
 
     const spot = clamp(trip.far.value, 1, trip.way.long - 1);
     const along = subtract(walk(trip.way, spot + 1), walk(trip.way, spot - 1));
     const [x, , z] = add(scale(along, DRIFT / 2), scale(read_speed(trip), comes ? 1 : -1));
     const angle = Math.atan2(x, z) / RADIANS;
-    assert(Number.isFinite(angle), 'a way leads somewhere');
+    assert(Number.isFinite(angle), 'the angle is not finite');
 
     return angle;
 }
 
 function settle({ speed, value }: Shift, spent: number): Shift {
-    assert(is_vector(speed, value), 'a couple is somewhere');
-    assert(spent >= 0, 'time ran backwards');
+    assert(is_vector(speed, value), 'the shift is not a valid vector');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     const push = add(speed, scale(value, SHIFTING));
     const left = Math.exp(-SHIFTING * spent);
@@ -246,8 +246,8 @@ function settle({ speed, value }: Shift, spent: number): Shift {
 }
 
 function wrap(angle: number, round: number): number {
-    assert(Number.isFinite(angle), 'an angle is a number');
-    assert(round > 0, 'an angle comes round');
+    assert(Number.isFinite(angle), 'the angle is not finite');
+    assert(round > 0, 'the period is not positive');
 
     return angle - round * Math.round(angle / round);
 }

@@ -70,7 +70,7 @@ export const SCENE = direct({
 });
 
 function crash(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
 
@@ -89,25 +89,25 @@ function crash(now: Now): Part[] {
 }
 
 function find_flight(later: number): number {
-    assert(later >= 0, 'the first scrap flies the shortest way');
-    assert(later < KEPT, 'she never throws so many');
+    assert(later >= 0, 'the index of the scrap in its throw is negative');
+    assert(later < KEPT, 'the index of the scrap in its throw is out of range');
 
     return FLIGHT_SECONDS + later * THROW_SECONDS / KEPT;
 }
 
 function find_leaving(index: number): number {
-    assert(index >= 0, 'the scraps are counted from zero');
-    assert(Number.isInteger(index), 'a scrap was torn in two');
+    assert(index >= 0, 'the scrap index is negative');
+    assert(Number.isInteger(index), 'the scrap index is not an integer');
 
     const thrown = Math.floor(index / HANDFUL) * THROW_SECONDS;
     const leaves = thrown + THROW_LEAVES + index % HANDFUL * HANDFUL_GAP;
-    assert(leaves < thrown + THROW_SECONDS, 'the scrap is still in her hand at the next throw');
+    assert(leaves < thrown + THROW_SECONDS, 'the scrap is not released before the next throw');
 
     return leaves;
 }
 
 function light_more(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
 
@@ -127,7 +127,7 @@ function light_more(now: Now): Part[] {
 }
 
 function push_junk(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock } = now;
     const count = HANDFULS * HANDFUL;
@@ -151,10 +151,10 @@ function push_junk(now: Now): Part[] {
 }
 
 function send(now: Now, since: number, index: number, later = 0): Part {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(Number.isFinite(since), 'the scrap never leaves');
-    assert(index >= 0, 'the scraps are counted from zero');
-    assert(later < KEPT, 'she never throws so many');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(Number.isFinite(since), 'the time since the throw is not finite');
+    assert(index >= 0, 'the scrap index is negative');
+    assert(later < KEPT, 'the index of the scrap in its throw is out of range');
 
     return fly({
         from: add(choose_place(now, ...STANDS), HANDS),
@@ -166,7 +166,7 @@ function send(now: Now, since: number, index: number, later = 0): Part {
 }
 
 function watch_wall(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
     const look = clamp(now.step, 0, 2) === 0 ? MOVES.sit : MOVES.look_up;

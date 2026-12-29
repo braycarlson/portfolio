@@ -30,8 +30,8 @@ class FakeWorker extends EventTarget {
     public ended = false;
 
     public async answer(question: Question): Promise<void> {
-        assert(!this.ended, 'the worker was sent home');
-        assert(this.asked.includes(question), 'nobody asked for this cast');
+        assert(!this.ended, 'the worker is already terminated');
+        assert(this.asked.includes(question), 'the question was not received');
 
         const source = await unpack(question.parcel, run);
         const data: Answer = { problem: '', source, ticket: question.ticket };
@@ -45,13 +45,13 @@ class FakeWorker extends EventTarget {
     }
 
     public hear(question: Question): void {
-        assert(question.ticket >= 0, 'the questions are counted from zero');
+        assert(question.ticket >= 0, 'the ticket is negative');
 
         this.asked.push(structuredClone(question));
     }
 
     public tell(data: Answer): void {
-        assert(data.ticket >= 0, 'the questions are counted from zero');
+        assert(data.ticket >= 0, 'the ticket is negative');
 
         this.dispatchEvent(new MessageEvent('message', { data }));
     }
@@ -62,23 +62,23 @@ class FakeWorker extends EventTarget {
 }
 
 function create_parcel(from: string, { arrays, bones }: Model): Parcel {
-    assert(bones.length > 0, 'a cast has at least one bone');
-    assert(from.length > 0, 'a cast is loaded from an address');
-    assert(Object.keys(arrays).length > 0, 'a cast is made of lists');
+    assert(bones.length > 0, 'the list of bones is empty');
+    assert(from.length > 0, 'the address of the cast is empty');
+    assert(Object.keys(arrays).length > 0, 'the cast has no arrays');
 
-    return Object.freeze({ address: from, arrays, bones: bones.length, loops: false });
+    return Object.freeze({ address: from, arrays, bones: bones.length });
 }
 
 function list_lists(source: CastSource): readonly ArrayLike<number>[] {
-    assert(source.balls !== null, 'a cast has bones');
+    assert(source.balls !== null, 'the list of balls is null');
 
-    const { balls, body, frames, strokes, tables } = source;
+    const { balls, body, strokes, tables } = source;
 
     const parts = [body, strokes, tables].flatMap((part) => (
         Object.values(part) as ArrayLike<number>[]
     ));
 
-    return [balls, ...parts, ...frames ? [frames] : []];
+    return [balls, ...parts];
 }
 
 function open(): readonly [Unpacker, FakeWorker] {
@@ -91,15 +91,15 @@ function open(): readonly [Unpacker, FakeWorker] {
 }
 
 function run<Result>(work: () => Result): Promise<Result> {
-    assert(typeof work === 'function', 'there is nothing to do');
+    assert(typeof work === 'function', 'the work callback is not a function');
 
     return Promise.resolve(work());
 }
 
 afterEach(() => { mock.restore(); });
 
-describe('a cast that is unpacked by a worker', () => {
-    test('is the same as one that is unpacked by the page', async () => {
+describe('Unpacker', () => {
+    test('a worker returns the same cast as unpack', async () => {
         const [unpacker, worker] = open();
         const asked = unpacker.unpack(PARCEL);
         await worker.answer(at(worker.asked, 0));
@@ -109,7 +109,7 @@ describe('a cast that is unpacked by a worker', () => {
         expect(list_lists(found).every(({ length }) => length > 0)).toBe(true);
     });
 
-    test('reaches the one who asked for it, in any order', async () => {
+    test('resolves each request with its own cast if answers arrive in reverse order', async () => {
         const [unpacker, worker] = open();
         const asked = PARCELS.map((parcel) => unpacker.unpack(parcel));
 
@@ -123,7 +123,7 @@ describe('a cast that is unpacked by a worker', () => {
         expect(sizes.size).toBe(PARCELS.length);
     });
 
-    test('is unpacked by the page when the worker breaks', async () => {
+    test('unpacks the casts on the main thread after an error of the worker', async () => {
         const [unpacker, worker] = open();
         const waiting = unpacker.unpack(PARCEL);
         worker.break();
@@ -136,7 +136,7 @@ describe('a cast that is unpacked by a worker', () => {
         expect(found).toEqual([wanted, wanted]);
     });
 
-    test('fails with its own reason and can be asked for again', async () => {
+    test('rejects with the problem of the answer and accepts a new request', async () => {
         const [unpacker, worker] = open();
         const failed = unpacker.unpack(PARCEL);
         const problem = 'Part of the picture did not load: 404.';

@@ -45,27 +45,27 @@ export const MOVES = Object.freeze({
 } as const satisfies Readonly<Record<string, Move>>);
 
 export function count_move(sheet: SheetName, { film: name, part, rate = 1 }: Move): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(name.length > 0, 'a film has a name');
-    assert(part !== '', 'a part has a name');
-    assert(rate > 0, 'nobody moves in this film');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(name.length > 0, 'the film name is empty');
+    assert(part !== '', 'the part name is empty');
+    assert(rate > 0, 'the playback rate of the film is not positive');
 
     const film = find_film(sheet, name);
     const lasts = count_seconds(film, find_span(film, part)) / rate;
-    assert(lasts > 0, 'the move is over at once');
+    assert(lasts > 0, 'the duration of the move is not positive');
 
     return lasts;
 }
 
 export function find_strike({ beats, sheet, starts }: Script): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(starts.length > beats.length, 'the script has no end');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(starts.length > beats.length, 'the script has too few start times');
 
     const index = beats.findIndex(({ film, part }) => (
         film === MOVES.leap.film && part === MOVES.leap.part
     ));
 
-    assert(index >= 0, 'nobody pounces in this script');
+    assert(index >= 0, 'the script contains no leap');
 
     return at(starts, index) + count_move(sheet, MOVES.strike);
 }

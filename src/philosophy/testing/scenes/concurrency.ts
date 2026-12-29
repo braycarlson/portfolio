@@ -65,10 +65,10 @@ export const SCENE = direct({
 });
 
 function enter(shell: Runner, share: number, stuck: boolean, time: number): Part {
-    assert(shell in TINTS, 'a beetle has a color');
-    assert(share >= 0, 'the beetle walks backwards');
-    assert(share <= 2, 'the beetle walks through the house');
-    assert(time >= 0, 'time ran backwards');
+    assert(shell in TINTS, 'the shell has no tint');
+    assert(share >= 0, 'the progress of the beetle is negative');
+    assert(share <= 2, 'the progress of the beetle is greater than 2');
+    assert(time >= 0, 'the time is negative');
 
     const side = shell === 'teal' ? -1 : 1;
     const [walked, inside] = [Math.min(share, 1), Math.max(share - 1, 0)];
@@ -92,9 +92,9 @@ function enter(shell: Runner, share: number, stuck: boolean, time: number): Part
 }
 
 function find_share(order: Order, who: 'A' | 'B', clock: number): number {
-    assert(order.length === 4, 'each of the two checks and enters');
-    assert(who.length === 1, 'the beetle has one letter');
-    assert(Number.isFinite(clock), 'the round never begins');
+    assert(order.length === 4, 'the order does not have 4 letters');
+    assert(who.length === 1, 'the name of the beetle does not have 1 letter');
+    assert(Number.isFinite(clock), 'the time of the round is not finite');
 
     const first = order.indexOf(who);
     const second = order.lastIndexOf(who);
@@ -105,14 +105,14 @@ function find_share(order: Order, who: 'A' | 'B', clock: number): number {
     const inside = calm ? clamp((clock - TICK * (second + 1)) / 0.3, 0, 1) : 0;
 
     const share = came + went + inside;
-    assert(share >= 0, 'the beetle walks backwards');
+    assert(share >= 0, 'the progress of the beetle is negative');
 
     return share;
 }
 
 function light_orders(clock: number, time: number): Part[] {
-    assert(clock >= 0, 'the step has not begun');
-    assert(time >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the step time is negative');
+    assert(time >= 0, 'the time is negative');
 
     return ORDERS.map((order, index) => {
         const color = order === 'AABB' || order === 'BBAA' ? 'warm' : 'red';
@@ -123,7 +123,7 @@ function light_orders(clock: number, time: number): Part[] {
 }
 
 function squeeze_in(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const round = Math.min(Math.floor(clock / ROUND_SECONDS), ROUNDS.length - 1);
@@ -147,7 +147,7 @@ function squeeze_in(now: Now): Part[] {
 }
 
 function stand_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -176,8 +176,8 @@ function stand_by(now: Now): Part[] {
 }
 
 function trace(shell: Runner, share: number): Part {
-    assert(shell.length > 0, 'a beetle has a color');
-    assert(share >= 0, 'the beetle walks backwards');
+    assert(shell.length > 0, 'the shell name is empty');
+    assert(share >= 0, 'the progress of the beetle is negative');
 
     const walked = Math.min(share, 1);
 
@@ -203,7 +203,7 @@ function trace(shell: Runner, share: number): Part {
 }
 
 function try_orders(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const round = Math.min(Math.floor(clock / TURN), ORDERS.length - 1);

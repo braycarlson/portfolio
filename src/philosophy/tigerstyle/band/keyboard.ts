@@ -77,8 +77,8 @@ export interface Chord extends Timed {
 export type Hands = Readonly<Record<Side, Line<Chord>>>;
 
 export function finger_piano({ every, items }: Line): Hands {
-    assert(items.length > 0, 'there is nothing to play');
-    assert(every >= 0, 'a line goes round forwards');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     return {
         Left: write_line(find_chords(items.filter(({ finger }) => finger < 0)), every),
@@ -87,11 +87,11 @@ export function finger_piano({ every, items }: Line): Hands {
 }
 
 export function read_reach(side: Side, { line, time }: Part<Chord>, energy: number): Reach {
-    assert(side.length > 0, 'a hand is left or right');
-    assert(line.items.length > 0, 'a hand has nothing to play');
-    assert(Number.isFinite(time), 'a clock shows a time');
-    assert(energy >= 0, 'nobody plays less than nothing');
-    assert(energy <= 1, 'nobody plays harder than hard');
+    assert(side.length > 0, 'the side is empty');
+    assert(line.items.length > 0, 'the line has no items');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(energy >= 0, 'the energy is negative');
+    assert(energy <= 1, 'the energy is greater than 1');
 
     const hand = side === 'Left' ? 1 : -1;
     const reading = read_line(line, time);
@@ -131,10 +131,10 @@ export function read_reach(side: Side, { line, time }: Part<Chord>, energy: numb
 }
 
 export function reach_keys(figure: Figure, side: Side, reach: Reach): Arm {
-    assert(figure !== null, 'nobody plays the piano');
-    assert(side.length > 0, 'a hand is left or right');
-    assert(reach.tips.length === FINGERS, 'a hand has five fingers');
-    assert(reach.high >= 0, 'a hand lies on the keys or above them');
+    assert(figure !== null, 'the figure is null');
+    assert(side.length > 0, 'the side is empty');
+    assert(reach.tips.length === FINGERS, 'the reach does not have 5 fingertips');
+    assert(reach.high >= 0, 'the height of the hand is negative');
 
     const { across, high, lift, tips, top } = reach;
     const hand = side === 'Left' ? 1 : -1;
@@ -175,8 +175,8 @@ export function reach_keys(figure: Figure, side: Side, reach: Reach): Arm {
 }
 
 function find_chords(notes: readonly Note[]): readonly Chord[] {
-    assert(notes.length > 0, 'a hand has nothing to play');
-    assert(notes.every(({ finger }) => finger !== 0), 'every note has its finger');
+    assert(notes.length > 0, 'the list of notes is empty');
+    assert(notes.every(({ finger }) => finger !== 0), 'a note has no finger');
 
     const chords: Note[][] = [];
     let chord: Note[] = [];
@@ -196,30 +196,30 @@ function find_chords(notes: readonly Note[]): readonly Chord[] {
 }
 
 function read_key(pitch: number): number {
-    assert(Number.isInteger(pitch), 'a piano plays the notes of the scale');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
 
     const place = Math.floor(pitch / PITCHES) * OCTAVE + at(PLACES, pitch % PITCHES);
     const middle = Math.floor(MIDDLE / PITCHES) * OCTAVE + at(PLACES, MIDDLE % PITCHES);
     const x = (middle - place) * KEY_STEP;
-    assert(Math.abs(x) <= KEYS_WIDE / 2, 'the piano has no such key');
+    assert(Math.abs(x) <= KEYS_WIDE / 2, 'the key is outside the keyboard');
 
     return x;
 }
 
 function read_raise(ahead: number): number {
-    assert(Number.isFinite(ahead), 'a finger strikes at some time');
+    assert(Number.isFinite(ahead), 'the time relative to the strike is not finite');
 
     const raised = smooth(-0.18, -0.07, ahead) * (1 - smooth(-0.06, 0, ahead));
-    assert(raised <= 1, 'a finger is only lifted so far');
+    assert(raised <= 1, 'the lift of the finger is greater than 1');
 
     return raised;
 }
 
 function read_tip(reading: Reading<Chord>, finger: number, { moved, until }: Travel): Tip {
-    assert(reading.late >= 0, 'a key sounds after it is struck');
-    assert(finger < FINGERS, 'a hand has five fingers');
-    assert(moved >= 0, 'a hand leaves the keys it was on');
-    assert(until >= 0, 'a key is held for a while');
+    assert(reading.late >= 0, 'the time since the last chord is negative');
+    assert(finger < FINGERS, 'the finger index is out of range');
+    assert(moved >= 0, 'the progress of the hand movement is negative');
+    assert(until >= 0, 'the release time is negative');
 
     const { late, soon } = reading;
     const [last, next] = [at(reading.last.keys, finger), at(reading.next.keys, finger)];
@@ -240,8 +240,8 @@ function read_tip(reading: Reading<Chord>, finger: number, { moved, until }: Tra
 }
 
 function write_chord(notes: readonly Note[]): Chord {
-    assert(notes.length > 0, 'a chord has at least one note');
-    assert(notes.length <= FINGERS, 'a hand has five fingers');
+    assert(notes.length > 0, 'the chord has no notes');
+    assert(notes.length <= FINGERS, 'the chord has more than 5 notes');
 
     const { finger: first, from } = at(notes, 0);
     const hand = Math.sign(first);
@@ -253,7 +253,7 @@ function write_chord(notes: readonly Note[]): Chord {
         weight += firm;
     }
 
-    assert(weight > 0, 'some finger plays');
+    assert(weight > 0, 'the sum of the weights is not positive');
     across /= weight;
 
     return {

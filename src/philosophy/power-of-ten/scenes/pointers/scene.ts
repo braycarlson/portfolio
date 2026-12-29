@@ -93,7 +93,7 @@ class PointersScene extends Scene {
     ]);
 
     private hit(spot: Vector): void {
-        assert(is_vector(spot), 'the ball hits the mirror somewhere');
+        assert(is_vector(spot), 'the position of the hit is not a valid vector');
 
         const mirror = at(this.mirrors, 1);
         this.world.pond.cues.add('mirror', spot, 1);
@@ -102,7 +102,7 @@ class PointersScene extends Scene {
     }
 
     private later(seconds: number, swing: () => void): void {
-        assert(seconds >= 0, 'nothing happens before it is asked for');
+        assert(seconds >= 0, 'the number of seconds is negative');
 
         this.swing = swing;
         this.swing_seconds = seconds;
@@ -143,7 +143,7 @@ class PointersScene extends Scene {
     }
 
     private raise(delay: number): void {
-        assert(delay >= 0, 'a mirror can not move before it is told to');
+        assert(delay >= 0, 'the delay is negative');
 
         for (const [index, mirror] of this.mirrors.entries()) {
             mirror.move(true, delay + 0.35 * index);
@@ -154,7 +154,7 @@ class PointersScene extends Scene {
 
     private set_mirrors(total: number, first: Vector): void {
         assert(total <= SPOTS.length, 'there are too many mirrors');
-        assert(first.length === 3, 'a mirror faces some way');
+        assert(first.length === 3, 'the mirror direction does not have 3 coordinates');
 
         for (const [index, mirror] of this.mirrors.entries()) {
             mirror.set(index < total, index === 0 ? first : at(AIMS, index));
@@ -189,7 +189,7 @@ class PointersScene extends Scene {
 
     public override get light(): number {
         const arrival = find_arrival(this.mirrors, { size: BALL_SIZE, spot: this.ball.spot });
-        assert(arrival >= 0, 'no less than no light arrives');
+        assert(arrival >= 0, 'the share of arriving light is negative');
 
         return mix(LIGHT_ASTRAY, 1, arrival);
     }
@@ -205,8 +205,8 @@ class PointersScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         for (const mirror of this.mirrors) mirror.advance(paced, this.world.pond, this.random);
 

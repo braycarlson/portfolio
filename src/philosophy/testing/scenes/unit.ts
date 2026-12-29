@@ -72,13 +72,13 @@ export const SCENE = direct({
 });
 
 function encourage(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     return attend(now, undefined, at(GESTURES, now.step));
 }
 
 function catch_one(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -95,7 +95,7 @@ function catch_one(now: Now): Part[] {
 }
 
 function catch_row(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const times = BURROWS.map((x) => find_passage(RUNNER, x - PAWS));
@@ -114,7 +114,7 @@ function catch_row(now: Now): Part[] {
 }
 
 function point_out(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const x = at(BURROWS, FAILED);

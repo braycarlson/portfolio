@@ -14,8 +14,8 @@ interface Visit {
 }
 
 function visit(most: number, names: readonly string[]): Visit {
-    assert(most > 0, 'nothing is kept');
-    assert(names.length > 0, 'nothing is asked for');
+    assert(most > 0, 'the capacity of the cache is not positive');
+    assert(names.length > 0, 'the list of names is empty');
 
     const created: string[] = [];
     const dropped: string[] = [];
@@ -28,7 +28,7 @@ function visit(most: number, names: readonly string[]): Visit {
             return name;
         });
 
-        assert(item === name, 'somebody got the item of another');
+        assert(item === name, 'the cache returned the item of a different name');
     }
 
     const kept = new Set(created.filter((name) => (
@@ -39,22 +39,22 @@ function visit(most: number, names: readonly string[]): Visit {
     return { created, dropped, kept };
 }
 
-describe('what a cache keeps', () => {
-    test('is nothing but the last item when there is room for one', () => {
+describe('LruCache', () => {
+    test('contains only the last item with a capacity of 1', () => {
         const { created, dropped } = visit(1, ['a', 'a', 'b', 'a']);
 
         expect(created).toEqual(['a', 'b', 'a']);
         expect(dropped).toEqual(['a', 'b']);
     });
 
-    test('goes in the order in which it was last asked for', () => {
+    test('drops the least recently used item first', () => {
         const { created, dropped } = visit(3, ['a', 'b', 'c', 'a', 'd', 'a', 'b']);
 
         expect(created).toEqual(['a', 'b', 'c', 'd', 'b']);
         expect(dropped).toEqual(['b', 'c']);
     });
 
-    test.each([1, 2, 3, 5])('are the last %d items that anybody asked for', (most) => {
+    test.each([1, 2, 3, 5])('contains the %d most recently used items', (most) => {
         const random = create_random(most);
 
         const names = Array.from({ length: TURNS }, () => (

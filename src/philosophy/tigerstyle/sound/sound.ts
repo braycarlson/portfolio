@@ -61,11 +61,11 @@ export class Sound {
     private turned = NOWHERE;
 
     constructor(context: AudioContext, house: Clips) {
-        assert(context.state !== 'closed', 'the sound is switched off for good');
-        assert(house !== null, 'the club has its own recording');
+        assert(context.state !== 'closed', 'the audio context is closed');
+        assert(house !== null, 'the house recording is null');
 
         const room = house.find('room');
-        assert(room !== null, 'the club has no room');
+        assert(room !== null, 'the house recording has no room clip');
 
         this.context = context;
         this.desk = new Desk(context, room);
@@ -73,7 +73,7 @@ export class Sound {
     }
 
     public static async open(context: AudioContext): Promise<Sound> {
-        assert(context.state !== 'closed', 'the sound is switched off for good');
+        assert(context.state !== 'closed', 'the audio context is closed');
 
         void Promise.allSettled([context.resume()]);
 
@@ -87,7 +87,7 @@ export class Sound {
     }
 
     public async close(): Promise<void> {
-        assert(this.context.state !== 'closed', 'the sound is switched off for good');
+        assert(this.context.state !== 'closed', 'the audio context is closed');
 
         this.awake = false;
         this.calls += 1;
@@ -95,7 +95,7 @@ export class Sound {
     }
 
     public follow(moment: Moment): void {
-        assert(moment.since >= 0, 'time ran backwards');
+        assert(moment.since >= 0, 'the elapsed time is negative');
 
         if (!this.awake) return;
         if (this.context.state !== 'running') return;
@@ -128,7 +128,7 @@ export class Sound {
     }
 
     public async prepare(id: string): Promise<void> {
-        assert(id.length > 0, 'a page has a name');
+        assert(id.length > 0, 'the page id is empty');
 
         const loading = this.loading.get(id) ?? this.load(id);
         this.loading.set(id, loading);
@@ -161,12 +161,12 @@ export class Sound {
     }
 
     public touch(touch: Touch): void {
-        assert(touch.length > 0, 'a touch has a name');
+        assert(touch.length > 0, 'the touch name is empty');
 
         const { context, desk, house, touched } = this;
         const names = TOUCHES[touch];
         const clip = house.find(at(names, touched % names.length));
-        assert(clip !== null, `there is no clip for a ${touch}`);
+        assert(clip !== null, `the recording has no clip for the touch ${touch}`);
 
         if (!this.awake) return;
 
@@ -179,7 +179,7 @@ export class Sound {
             when: context.currentTime,
         }, desk.floor);
         this.touched += 1;
-        assert(!hand.ended, 'a touch is heard before it ends');
+        assert(!hand.ended, 'the voice has already ended');
     }
 
     public async wake(): Promise<void> {
@@ -204,14 +204,14 @@ export class Sound {
     }
 
     private find_source(name: string, { clips }: Loaded): Clips {
-        assert(name.length > 0, 'a clip has a name');
-        assert(clips !== null, 'the page has its own recording');
+        assert(name.length > 0, 'the clip name is empty');
+        assert(clips !== null, 'the recording of the page is null');
 
         return clips.find(name) ? clips : this.house;
     }
 
     private async load(id: string): Promise<void> {
-        assert(id.length > 0, 'a page has a name');
+        assert(id.length > 0, 'the page id is empty');
 
         const { sheet, source } = await load_program(id);
         const clips = await Clips.load(this.context, source);
@@ -227,9 +227,9 @@ export class Sound {
     }
 
     private turn(here: Turn, still: boolean, now: number): void {
-        assert(here.step >= 0, 'the steps are counted from zero');
-        assert(typeof still === 'boolean', 'the page is still or it moves');
-        assert(now >= 0, 'the sound has a time');
+        assert(here.step >= 0, 'the step index is negative');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
+        assert(now >= 0, 'the audio time is negative');
 
         const page = here.leaving ? null : this.loaded.get(here.id) ?? null;
         const before = this.parts;
@@ -246,16 +246,16 @@ export class Sound {
     }
 
     private read_cues(cues: readonly Cue[], still: boolean): readonly Cue[] {
-        assert(cues.length > 0, 'every step has some sound');
-        assert(typeof still === 'boolean', 'the page is still or it moves');
+        assert(cues.length > 0, 'the list of cues is empty');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
         return still ? cues.filter(({ kind }) => kind !== 'effect') : cues;
     }
 
     private renew(cue: Cue, source: Clips, now: number): Part {
-        assert(cue.name.length > 0, 'a cue has a name');
-        assert(source !== null, 'a cue takes its clips from a recording');
-        assert(now >= 0, 'the sound has a time');
+        assert(cue.name.length > 0, 'the cue name is empty');
+        assert(source !== null, 'the recording is null');
+        assert(now >= 0, 'the audio time is negative');
 
         const found = this.parts.find((part) => part.fits(cue, source));
 
@@ -268,7 +268,7 @@ export class Sound {
 }
 
 function wait(seconds: number): Promise<void> {
-    assert(seconds >= 0, 'a wait goes forwards');
+    assert(seconds >= 0, 'the wait time is negative');
 
     return new Promise((resolve) => { setTimeout(resolve, seconds * 1000); });
 }

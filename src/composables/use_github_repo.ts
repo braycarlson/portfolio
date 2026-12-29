@@ -152,7 +152,7 @@ function to_repo(repo: Repo): Repo {
 }
 
 function write_cache(data: Repo[]): void {
-    assert(Array.isArray(data), 'write_cache received something other than a list');
+    assert(Array.isArray(data), 'write_cache requires a list');
 
     try {
         const entry: CacheEntry = { data, timestamp: Date.now() };

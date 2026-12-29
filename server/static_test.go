@@ -248,8 +248,8 @@ func Test_static_site_failed_precondition(t *testing.T) {
 	}
 }
 
-func Test_static_site_files_beside_it(t *testing.T) {
-	assert(t != nil, "Test_static_site_files_beside_it received no test")
+func Test_static_site_files_outside_the_directory(t *testing.T) {
+	assert(t != nil, "Test_static_site_files_outside_the_directory received no test")
 
 	outside := t.TempDir()
 	inside := filepath.Join(outside, "site")

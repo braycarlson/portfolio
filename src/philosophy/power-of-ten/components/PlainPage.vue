@@ -6,9 +6,8 @@
                 <p class="lead"><CodeText :text="page.lead" /></p>
 
                 <p v-if="page.kind === 'opening'" class="lead">
-                    This browser can’t draw the animations, so here are the words on their own.
-                    Turning on hardware acceleration in its settings usually brings the
-                    animations back.
+                    This browser cannot display the animations. Enable hardware acceleration in
+                    the browser settings and reload the page.
                 </p>
 
                 <template v-if="page.kind === 'rule'">

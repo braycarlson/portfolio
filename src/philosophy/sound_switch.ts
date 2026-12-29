@@ -4,13 +4,13 @@ const KEY = 'm';
 const PART = '[data-sound]';
 
 export function is_sound_key(event: Event): boolean {
-    assert(event.type.length > 0, 'an event has a name');
+    assert(event.type.length > 0, 'the event type is empty');
 
     return 'key' in event && String(event.key).toLowerCase() === KEY;
 }
 
 export function is_sound_switch(event: Event): boolean {
-    assert(event.type.length > 0, 'an event has a name');
+    assert(event.type.length > 0, 'the event type is empty');
 
     if (is_sound_key(event)) return true;
 

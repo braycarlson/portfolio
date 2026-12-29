@@ -29,7 +29,7 @@ export class Pack {
             first += list.bytes * list.rows * list.width;
         }
 
-        assert(first === bytes.length, 'the file is not as long as its lists');
+        assert(first === bytes.length, 'the length of the file does not match its lists');
 
         this.bytes = bytes;
         this.firsts = firsts;
@@ -37,14 +37,14 @@ export class Pack {
     }
 
     public static async load(address: string, lists: PackedLists): Promise<Pack> {
-        assert(address.length > 0, 'a file is loaded from an address');
+        assert(address.length > 0, 'the address of the file is empty');
         assert(Object.keys(lists).length > 0, 'the file has no lists');
 
         const { body, ok, status } = await fetch(address);
 
         if (!ok) throw new Error(`Part of the picture did not load: ${status}.`);
 
-        if (!body) throw new Error('Part of the picture came back empty.');
+        if (!body) throw new Error('The response for a part of the picture was empty.');
 
         const opened = body.pipeThrough(new DecompressionStream('gzip'));
 
@@ -52,7 +52,7 @@ export class Pack {
     }
 
     public read(name: string): Float32Array {
-        assert(name.length > 0, 'a list has a name');
+        assert(name.length > 0, 'the list name is empty');
 
         const first = this.firsts.get(name);
         const list = this.lists[name];

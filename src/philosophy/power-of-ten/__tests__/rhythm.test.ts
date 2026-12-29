@@ -37,25 +37,25 @@ interface Struck {
 }
 
 function count_stones(page: number): number {
-    assert(page < PAGES.length, 'there are fewer pages');
+    assert(page < PAGES.length, 'the page index is out of range');
 
     const world = new World();
     const { scene: SceneFor } = find_source(page);
     new SceneFor(world).prepare();
-    assert(world.stones.total > 0, 'the page has no path');
+    assert(world.stones.total > 0, 'the number of stones is not positive');
 
     return world.stones.total;
 }
 
 function find_length(name: SoundName): number {
-    assert(name.length > 0, 'a sound has a name');
+    assert(name.length > 0, 'the sound name is empty');
 
     const lengths = Array.from({ length: describe_sound(name).total }, (_, index) => {
         return render_sound({ index, name }).length;
     });
 
     const longest = Math.max(...lengths) / SAMPLE_RATE;
-    assert(longest > 0, 'nothing sounds like that');
+    assert(longest > 0, 'the length of the sound is not positive');
 
     return longest;
 }
@@ -64,8 +64,8 @@ function find_pairs<Item extends { readonly time: number }>(
     items: readonly Item[],
     gap_max: number,
 ): readonly (readonly [Item, Item])[] {
-    assert(gap_max > 0, 'whatever is close is still apart');
-    assert(items.length > 1, 'it takes two to be close');
+    assert(gap_max > 0, 'the maximum gap is not positive');
+    assert(items.length > 1, 'the list has fewer than 2 items');
 
     return items.flatMap((item, index) => {
         return items
@@ -76,7 +76,7 @@ function find_pairs<Item extends { readonly time: number }>(
 }
 
 function is_pure(ratio: number): boolean {
-    assert(ratio > 0, 'a pitch is above nothing');
+    assert(ratio > 0, 'the frequency ratio is not positive');
 
     return Array.from({ length: PURE_MAX }, (_, index) => ratio * (index + 1)).some((part) => {
         return part < PURE_MAX + 0.5 ? Math.abs(part - Math.round(part)) < 1e-9 : false;
@@ -84,9 +84,9 @@ function is_pure(ratio: number): boolean {
 }
 
 function read_rings(sounds: readonly Sound[], total: number, tune: number): readonly Ring[] {
-    assert(sounds.length > 0, 'nothing was heard');
-    assert(total > 0, 'the page has no path');
-    assert(tune >= 0, 'the tunes are counted from zero');
+    assert(sounds.length > 0, 'the list of sounds is empty');
+    assert(total > 0, 'the number of stones is not positive');
+    assert(tune >= 0, 'the tune index is negative');
 
     const parts = sounds.flatMap((sound) => {
         const voices = arrange({ ...sound, late: 0, worn: 0 }, { total, tune });
@@ -102,7 +102,7 @@ function read_rings(sounds: readonly Sound[], total: number, tune: number): read
     });
 }
 
-describe.each(SHARED)('the balls that cross %s one after another', (_, page) => {
+describe.each(SHARED)('the landings on the page %s', (_, page) => {
     const total = count_stones(page);
     const tune = find_tune(page, PAGES.length);
 
@@ -114,7 +114,7 @@ describe.each(SHARED)('the balls that cross %s one after another', (_, page) => 
         return stone === null ? [] : [{ pitch: at(NOTES, find_note(stone, total, tune)), time }];
     });
 
-    test('land together or clearly one after the other, and never stumble', () => {
+    test('are less than 0.03 or at least 0.15 seconds apart', () => {
         const gaps = find_pairs(landings, APART_SECONDS).map(([first, second]) => {
             return second.time - first.time;
         });
@@ -123,7 +123,7 @@ describe.each(SHARED)('the balls that cross %s one after another', (_, page) => 
         expect(Math.max(0, ...gaps)).toBeLessThan(TOGETHER_SECONDS);
     });
 
-    test('land in between each other', () => {
+    test('more than 8 pairs are 0.15 seconds to 0.75 beats apart', () => {
         const turns = find_pairs(landings, 0.75 * BEAT_SECONDS).filter(([first, second]) => {
             return second.time - first.time > APART_SECONDS;
         });
@@ -131,20 +131,20 @@ describe.each(SHARED)('the balls that cross %s one after another', (_, page) => 
         expect(turns.length).toBeGreaterThan(8);
     });
 
-    test('play notes that fit when they land together', () => {
+    test('simultaneous landings play different notes with a pure interval', () => {
         for (const [first, second] of find_pairs(struck, APART_SECONDS)) {
             expect(first.pitch).not.toBe(second.pitch);
             expect(is_pure(first.pitch / second.pitch)).toBe(true);
         }
     });
 
-    test('do not repeat the note that was just played', () => {
+    test('do not repeat a note within 0.75 beats', () => {
         const near = find_pairs(struck, 0.75 * BEAT_SECONDS);
 
         expect(near.filter(([first, second]) => first.pitch === second.pitch)).toEqual([]);
     });
 
-    test('are all heard, however many ring at the same time', () => {
+    test('do not exceed the maximum number of voices of a sound', () => {
         const rings = read_rings(landings, total, tune);
 
         for (const { name, start } of rings) {

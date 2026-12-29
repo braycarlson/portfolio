@@ -74,22 +74,22 @@ const player = await Trumpeter.load(library);
 afterAll(() => { mock.restore(); });
 
 function play(beat: number, energy: number): void {
-    assert(beat >= 0, 'the music starts at zero');
-    assert(energy <= 1, 'nobody plays harder than hard');
+    assert(beat >= 0, 'the beat is negative');
+    assert(energy <= 1, 'the energy is greater than 1');
 
     const time = beat / 2;
     player.play({ beat, energy, grown: 1, light: 1, time }, { line: SCALE, time });
 }
 
 function read_cap(valve: number): Vector {
-    assert(valve < VALVES.length, 'a trumpet has three valves');
+    assert(valve < VALVES.length, 'the valve index is out of range');
 
     const [x = 0, y = 0, z = 0] = at(layout.horn.valves, valve);
 
     return read_fixed(player.cast, `horn_valve_${valve}`, [x, y, z]);
 }
 
-describe.each([0, 0.5, 1])('with the horn raised by %d', (energy) => {
+describe.each([0, 0.5, 1])('the trumpeter at an energy of %d', (energy) => {
     test.each(VALVES)('a fingertip rests on valve %d', (valve) => {
         for (const beat of BEATS) {
             play(beat, energy);
@@ -99,12 +99,12 @@ describe.each([0, 0.5, 1])('with the horn raised by %d', (energy) => {
         }
     });
 
-    test('the arm on the valves is neither stretched out nor bent at the wrist', () => {
+    test('the right arm is not fully extended and the wrist bends less than 50 degrees', () => {
         const { names, rest } = find_rig(player.cast, '');
         const [upper, elbow, wrist] = ['RightArm', 'RightForeArm', 'RightHand'].map((name) => (
             at(rest, names.indexOf(name))
         ));
-        assert(elbow !== undefined, 'an arm has an elbow');
+        assert(elbow !== undefined, 'the position of the elbow is missing');
 
         const long = distance(upper ?? elbow, elbow) + distance(elbow, wrist ?? elbow);
 
@@ -128,7 +128,7 @@ describe.each([0, 0.5, 1])('with the horn raised by %d', (energy) => {
 describe.each(CONCERTS)('the trumpet on step $step of $page', (concert) => {
     const { cast: index, notes, page, step, voice } = concert;
 
-    test('has the valves down that give the note that is heard', async () => {
+    test('the pressed valves match the notes that are heard', async () => {
         const show = { frame: FRAME, notes, page, step, voices: [voice] };
         const wrong: string[] = [];
         let struck = 0;

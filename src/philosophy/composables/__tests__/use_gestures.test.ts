@@ -26,7 +26,7 @@ const SWIPES = Object.freeze([
     ['right', [90, -12], [-1]],
     ['up', [20, -80], [1]],
     ['down', [-20, 80], [-1]],
-    ['hardly', [30, -40], []],
+    ['too short', [30, -40], []],
 ] as const);
 
 type Gesture = (surface: Surface, move: (stride: number) => void) => void;
@@ -36,15 +36,15 @@ class Steps {
     public readonly strides: number[] = [];
 
     public take(stride: number): void {
-        assert(Math.abs(stride) === 1, 'a move is one step');
+        assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
         this.strides.push(stride);
     }
 }
 
 function follow(gesture: Gesture, surface: Surface): Steps {
-    assert(typeof gesture === 'function', 'there is no gesture');
-    assert(surface !== undefined, 'the gesture is made nowhere');
+    assert(typeof gesture === 'function', 'the gesture is not a function');
+    assert(surface !== undefined, 'the surface is undefined');
 
     const steps = new Steps();
     effectScope().run(() => { gesture(surface, steps.take.bind(steps)); });
@@ -53,9 +53,9 @@ function follow(gesture: Gesture, surface: Surface): Steps {
 }
 
 function send(surface: EventTarget, name: string, sides: Sides): Event {
-    assert(surface !== null, 'the event happens nowhere');
-    assert(name.length > 0, 'an event has a name');
-    assert(!('type' in sides), 'an event has one name');
+    assert(surface !== null, 'the surface is null');
+    assert(name.length > 0, 'the event name is empty');
+    assert(!('type' in sides), 'the event properties contain a duplicate type');
 
     const event = new Event(name, { cancelable: true });
 
@@ -69,10 +69,10 @@ function send(surface: EventTarget, name: string, sides: Sides): Event {
 }
 
 function swipe(surface: EventTarget, across: number, along: number, fingers = 1): void {
-    assert(surface !== null, 'the finger moves nowhere');
-    assert(Number.isFinite(across), 'the finger moves sideways or it does not');
-    assert(Number.isFinite(along), 'the finger moves up, down or neither');
-    assert(fingers > 0, 'there is no finger');
+    assert(surface !== null, 'the surface is null');
+    assert(Number.isFinite(across), 'the horizontal distance is not finite');
+    assert(Number.isFinite(along), 'the vertical distance is not finite');
+    assert(fingers > 0, 'the number of fingers is not positive');
 
     const touches = Array.from({ length: fingers }, () => ({ 'clientX': 200, 'clientY': 300 }));
     send(surface, 'touchstart', { touches });
@@ -81,29 +81,29 @@ function swipe(surface: EventTarget, across: number, along: number, fingers = 1)
 }
 
 function zoom(scale: number): void {
-    assert(scale > 0, 'the page has a size');
+    assert(scale > 0, 'the scale of the visual viewport is not positive');
 
     vi.stubGlobal('window', { 'visualViewport': { scale } });
 }
 
 beforeEach(() => { zoom(1); });
 
-describe('a key', () => {
-    test.each(KEYS)('%s moves by %i and does nothing else', (key, stride) => {
+describe('use_keys', () => {
+    test.each(KEYS)('%s moves by %i and prevents the default action', (key, stride) => {
         const surface = new EventTarget();
         const { strides } = follow(use_keys, surface);
         expect(send(surface, 'keydown', { key }).defaultPrevented).toBe(true);
         expect(strides).toEqual([stride]);
     });
 
-    test.each(['a', 'End', 'Enter', 'Home', 'Tab', ' '])('%p is left to the browser', (key) => {
+    test.each(['a', 'End', 'Enter', 'Home', 'Tab', ' '])('%p is ignored', (key) => {
         const surface = new EventTarget();
         const { strides } = follow(use_keys, surface);
         expect(send(surface, 'keydown', { key }).defaultPrevented).toBe(false);
         expect(strides).toEqual([]);
     });
 
-    test.each(MODIFIERS)('that is pressed with %s is left to the browser', (modifier) => {
+    test.each(MODIFIERS)('a key with the modifier %s is ignored', (modifier) => {
         const surface = new EventTarget();
         const { strides } = follow(use_keys, surface);
 
@@ -116,11 +116,11 @@ describe('a key', () => {
     });
 });
 
-describe('a press', () => {
+describe('use_press', () => {
     const body = new EventTarget();
 
     function listen(surface: Surface): () => number {
-        assert(surface !== undefined, 'there is nothing to listen to');
+        assert(surface !== undefined, 'the surface is undefined');
 
         let count = 0;
         effectScope().run(() => { use_press(surface, () => { count += 1; }); });
@@ -134,7 +134,7 @@ describe('a press', () => {
 
     beforeEach(() => { vi.stubGlobal('document', { body }); });
 
-    test.each([' ', 'Enter'])('of %p on the page goes on, once for every press', (key) => {
+    test.each([' ', 'Enter'])('%p on the page calls the callback once per key press', (key) => {
         const surface = new EventTarget();
         const read_count = listen(surface);
         expect(send(surface, 'keydown', { key, target: body }).defaultPrevented).toBe(true);
@@ -145,7 +145,7 @@ describe('a press', () => {
         expect(read_count()).toBe(1);
     });
 
-    test.each([' ', 'Enter'])('of %p on a button belongs to the button', (key) => {
+    test.each([' ', 'Enter'])('%p on a button does not call the callback', (key) => {
         const surface = new EventTarget();
         const read_count = listen(surface);
         const event = send(surface, 'keydown', { key, target: new EventTarget() });
@@ -153,7 +153,7 @@ describe('a press', () => {
         expect(read_count()).toBe(0);
     });
 
-    test('of another key, or with a modifier, is left to the browser', () => {
+    test('other keys and keys with a modifier are ignored', () => {
         const surface = new EventTarget();
         const read_count = listen(surface);
 
@@ -166,7 +166,7 @@ describe('a press', () => {
         expect(read_count()).toBe(0);
     });
 
-    test('of a key that something else listens to is left alone', () => {
+    test('a key calls only the callback that is registered for it', () => {
         const surface = new EventTarget();
         const pressed: string[] = [];
 
@@ -181,7 +181,7 @@ describe('a press', () => {
         expect(pressed).toEqual(['pause', 'on']);
     });
 
-    test('does nothing while there is no surface', async () => {
+    test('ignores key presses while the surface is null', async () => {
         const surface = new EventTarget();
         const shown = shallowRef<EventTarget | null>(null);
         const read_count = listen(shown);
@@ -195,15 +195,15 @@ describe('a press', () => {
     });
 });
 
-describe('a swipe', () => {
-    test.each(SWIPES)('%s is a step or none', (_, [across, along], wanted) => {
+describe('use_swipe', () => {
+    test.each(SWIPES)('moves 1 step only for a long swipe: %s', (_, [across, along], wanted) => {
         const surface = new EventTarget();
         const { strides } = follow(use_swipe, surface);
         swipe(surface, across, along);
         expect(strides).toEqual([...wanted]);
     });
 
-    test('with two fingers, or on a page that is zoomed in, is left to the browser', () => {
+    test('ignores a swipe with 2 fingers and a swipe on a zoomed page', () => {
         const surface = new EventTarget();
         const { strides } = follow(use_swipe, surface);
         swipe(surface, -90, 0, 2);
@@ -213,8 +213,8 @@ describe('a swipe', () => {
     });
 });
 
-describe('a wheel', () => {
-    test('moves one step for a whole flick, and another one after a rest', () => {
+describe('use_wheel', () => {
+    test('a flick moves 1 step and a flick after a pause moves 1 more step', () => {
         const surface = new EventTarget();
         const { strides } = follow(use_wheel, surface);
 
@@ -228,7 +228,7 @@ describe('a wheel', () => {
         expect(strides).toEqual([1, -1]);
     });
 
-    test('that zooms, or that turns on a page that is zoomed in, is left to the browser', () => {
+    test('ignores a wheel event with ctrlKey and a wheel event on a zoomed page', () => {
         const surface = new EventTarget();
         const { strides } = follow(use_wheel, surface);
         const turned = { 'deltaX': 0, 'deltaY': 120 };
@@ -239,8 +239,8 @@ describe('a wheel', () => {
     });
 });
 
-describe('a page without a surface', () => {
-    test('keeps every gesture for the browser until the surface is back', async () => {
+describe('the gestures without a surface', () => {
+    test('are ignored until the surface is set and after it is removed', async () => {
         const surface = new EventTarget();
         const shown = shallowRef<EventTarget | null>(null);
 

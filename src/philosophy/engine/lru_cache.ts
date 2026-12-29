@@ -6,15 +6,15 @@ export class LruCache<Item> {
     private readonly most: number;
 
     constructor(most: number, drop: (item: Item) => void) {
-        assert(most > 0, 'a cache keeps at least one item');
-        assert(typeof drop === 'function', 'nobody clears away what is no longer kept');
+        assert(most > 0, 'the capacity of the cache is not positive');
+        assert(typeof drop === 'function', 'the drop callback is not a function');
 
         this.drop = drop;
         this.most = most;
     }
 
     public take(name: string, create: () => Item): Item {
-        assert(name.length > 0, 'an item has a name');
+        assert(name.length > 0, 'the item name is empty');
 
         const { drop, items, most } = this;
         const known = items.get(name);
@@ -27,7 +27,7 @@ export class LruCache<Item> {
 
         const item = known ?? create();
         items.set(name, item);
-        assert(items.size <= most, 'the cache keeps too much');
+        assert(items.size <= most, 'the number of items exceeds the capacity');
 
         return item;
     }

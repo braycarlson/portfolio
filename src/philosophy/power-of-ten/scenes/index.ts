@@ -30,7 +30,7 @@ const SOURCES: Readonly<Record<string, SceneSource>> = Object.freeze({
 });
 
 export function find_source(index: number): SceneSource {
-    assert(index < PAGES.length, 'there is no such page');
+    assert(index < PAGES.length, 'the page index is out of range');
 
     return SOURCES[at(PAGES, index).id] ?? PATH;
 }

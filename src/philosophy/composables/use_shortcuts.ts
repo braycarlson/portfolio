@@ -11,9 +11,9 @@ export interface Shortcuts {
 }
 
 export function use_shortcuts(surface: Surface, { leave, toggle_sound }: Shortcuts): void {
-    assert(surface !== undefined, 'a key is pressed somewhere');
-    assert(typeof leave === 'function', 'a story can be closed');
-    assert(typeof toggle_sound === 'function', 'the sound has a switch');
+    assert(surface !== undefined, 'the surface is undefined');
+    assert(typeof leave === 'function', 'the leave callback is not a function');
+    assert(typeof toggle_sound === 'function', 'the toggle_sound callback is not a function');
 
     useEventListener<KeyboardEvent>(surface, 'keydown', (event) => {
         if (MODIFIERS.some((name) => event[name])) return;

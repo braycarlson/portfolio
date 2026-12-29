@@ -51,8 +51,8 @@ class Watch {
 
     constructor({ scene }: SceneSource, { framed, layout }: Watching) {
         assert(scene.seconds.length > 0, 'the scene has no steps');
-        assert(typeof framed === 'boolean', 'the edges are watched or not');
-        assert(Math.min(layout.height, layout.width) > 0, 'the page has no size');
+        assert(typeof framed === 'boolean', 'the framed flag is not a boolean');
+        assert(Math.min(layout.height, layout.width) > 0, 'the page size is not positive');
 
         function measure(): Layout {
             return layout;
@@ -65,15 +65,15 @@ class Watch {
     }
 
     private blame(fault: string, when: string): void {
-        assert(fault.length > 0, 'a fault has a name');
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(fault.length > 0, 'the fault name is empty');
+        assert(when.length > 0, 'the description of the time is empty');
 
         if (!this.faults.has(fault)) this.faults.set(fault, when);
     }
 
     private check_crowd(seen: readonly Mover[], when: string): void {
-        assert(seen.every(({ size }) => size > 0), 'only what can be seen can overlap');
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(seen.every(({ size }) => size > 0), 'the size of a mover is not positive');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const above = seen.filter(({ spot }) => spot[1] > SURFACE);
         const shown = above.filter(({ spot }) => spot[0] > LEFT_OUT);
@@ -82,14 +82,14 @@ class Watch {
             for (const other of shown.slice(index + 1)) {
                 const gap = distance(mover.spot, other.spot) - mover.size - other.size;
 
-                if (gap < -OVERLAP_MAX) this.blame('two of them overlap', when);
+                if (gap < -OVERLAP_MAX) this.blame('two movers overlap', when);
             }
         }
     }
 
     private check_edges(seen: readonly Mover[], when: string): void {
-        assert(seen.every(({ size }) => size > 0), 'only what can be seen can be cut off');
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(seen.every(({ size }) => size > 0), 'the size of a mover is not positive');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const look = this.camera.look(this.aspect, 0, this.playback.world.time);
 
@@ -116,13 +116,13 @@ class Watch {
             if (cut <= CUT_MAX) continue;
             if (!this.inside.has(mover)) continue;
 
-            this.blame('something is cut off by the edge of the picture', when);
+            this.blame('a mover is cut off by the edge of the picture', when);
         }
     }
 
     private check_footing(seen: readonly Mover[], when: string): void {
-        assert(seen.every(({ size }) => size > 0), 'only what can be seen can stand');
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(seen.every(({ size }) => size > 0), 'the size of a mover is not positive');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const { stones } = this.playback.world;
 
@@ -139,7 +139,7 @@ class Watch {
     }
 
     private check_pace(when: string): void {
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(when.length > 0, 'the description of the time is empty');
 
         for (const mover of this.playback.world.movers) {
             const before = this.before.get(mover);
@@ -158,7 +158,7 @@ class Watch {
             if (gone) {
                 if (!this.is_hidden(before)) this.blame('a ball vanishes', when);
             } else if (distance(before, mover.spot) > SPEED_MAX * FRAME) {
-                this.blame('a ball leaps', when);
+                this.blame('a ball exceeds the maximum speed', when);
             } else {
                 continue;
             }
@@ -166,8 +166,8 @@ class Watch {
     }
 
     private check_solids(seen: readonly Mover[], when: string): void {
-        assert(seen.every(({ size }) => size > 0), 'only what can be seen can hit something');
-        assert(when.length > 0, 'a fault happens at some time');
+        assert(seen.every(({ size }) => size > 0), 'the size of a mover is not positive');
+        assert(when.length > 0, 'the description of the time is empty');
 
         const balls = seen.filter(({ boxy, spot }) => (boxy ? false : spot[1] > -0.95));
 
@@ -185,8 +185,8 @@ class Watch {
     }
 
     private enter(step: number, from: number | null): void {
-        assert(step < this.playback.scene.steps.length, 'the scene has no such step');
-        assert((from ?? 0) >= 0, 'a jump goes to a moment of its step');
+        assert(step < this.playback.scene.steps.length, 'the step index is out of range');
+        assert((from ?? 0) >= 0, 'the start time is negative');
 
         if (from === null) {
             this.playback.begin(step);
@@ -201,7 +201,7 @@ class Watch {
     }
 
     private is_hidden(spot: Vector): boolean {
-        assert(is_vector(spot), 'something is hidden at a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const { ahead: { eye }, scene } = this.playback;
         const walls = find_walls(scene.uniforms);
@@ -212,10 +212,10 @@ class Watch {
     }
 
     public visit({ from, seconds, step }: Visit, story: string): readonly string[] {
-        assert((from ?? 0) >= 0, 'a jump goes to a moment of its step');
-        assert(seconds > 0, 'a visit takes time');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(story.length > 0, 'a fault needs a story');
+        assert((from ?? 0) >= 0, 'the start time is negative');
+        assert(seconds > 0, 'the duration of the visit is not positive');
+        assert(step >= 0, 'the step index is negative');
+        assert(story.length > 0, 'the description of the visits is empty');
 
         this.enter(step, from);
 
@@ -236,8 +236,8 @@ class Watch {
 }
 
 export function find_faults(source: SceneSource, watching: Watching): readonly string[] {
-    assert(source.kit !== null, 'a scene needs something to be drawn with');
-    assert(watching.visits.length > 0, 'there is nothing to watch');
+    assert(source.kit !== null, 'the kit is null');
+    assert(watching.visits.length > 0, 'the list of visits is empty');
 
     const { visits } = watching;
     const watch = new Watch(source, watching);

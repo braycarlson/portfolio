@@ -12,7 +12,7 @@ import { Watch, type Cover, type Now, type Order } from '../engine/watch';
 import { SCENES } from './all';
 import { draw_image, open_graphics, type FakeDevice } from './graphics';
 
-const CHIP = 'a chip that draws nothing';
+const CHIP = 'a fake renderer';
 const FRAME = 16;
 const FRAMES_LATE = 5;
 const FRAMES_MOST = 2000;
@@ -40,12 +40,12 @@ interface Visit {
 }
 
 function create_order(id: string, need: Need = find_need(id), step = 0): Order {
-    assert(id.length > 0, 'a scene has a name');
-    assert(need.strips.length > 0, 'a scene shows somebody');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(need.strips.length > 0, 'the list of strips is empty');
 
     const scene = SCENES[id];
-    assert(scene !== undefined, `there is no scene called ${id}`);
-    assert(step < scene.stills.length, 'the scene has fewer steps');
+    assert(scene !== undefined, `the scene ${id} does not exist`);
+    assert(step < scene.stills.length, 'the step index is out of range');
 
     return { cover: find_cover, need, scene: Promise.resolve(scene), step };
 }
@@ -55,9 +55,9 @@ function find_cover(): Cover {
 }
 
 async function visit(lost: readonly string[], still = false, chip = CHIP): Promise<Visit> {
-    assert(new Set(lost).size === lost.length, 'a picture is lost twice');
-    assert(typeof still === 'boolean', 'the pictures move or they do not');
-    assert(chip.length > 0, 'a graphics chip has a name');
+    assert(new Set(lost).size === lost.length, 'the list of lost pictures has duplicates');
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
+    assert(chip.length > 0, 'the renderer name is empty');
 
     const broken = new Set(lost);
     const read: string[] = [];
@@ -75,13 +75,13 @@ async function visit(lost: readonly string[], still = false, chip = CHIP): Promi
     const need = find_need(FIRST);
     loader.request(list_files(need));
     const watch = await Watch.open(canvas, { loader, need, still });
-    assert(watch !== null, 'the watch did not open');
+    assert(watch !== null, 'the watch is null');
 
     return { broken, device, read, watch };
 }
 
 async function wait_for(is_done: () => boolean): Promise<void> {
-    assert(typeof is_done === 'function', 'nobody knows what to wait for');
+    assert(typeof is_done === 'function', 'the is_done callback is not a function');
 
     for (let frame = 0; frame < FRAMES_MOST; frame += 1) {
         if (is_done()) break;
@@ -89,10 +89,10 @@ async function wait_for(is_done: () => boolean): Promise<void> {
         await Bun.sleep(1);
     }
 
-    assert(is_done(), 'it never happened');
+    assert(is_done(), 'the condition is not met after 2000 checks');
 }
 
-describe('the watch', () => {
+describe('Watch', () => {
     const screen: Screen = { handheld: false, late: 0, refresh: FRAME, refreshes: 0 };
 
     beforeAll(() => {
@@ -118,7 +118,7 @@ describe('the watch', () => {
 
     afterEach(() => { Object.assign(screen, { handheld: false, late: 0, refresh: FRAME }); });
 
-    test('shows the first scene, then plays it', async () => {
+    test('show draws the first scene and play animates it', async () => {
         const { device, read, watch } = await visit([]);
         await watch.show(create_order(FIRST));
         expect(device.pictures).toBeGreaterThan(0);
@@ -134,7 +134,7 @@ describe('the watch', () => {
     test.each([
         ['a drawing', name_strip(at(find_need(FIRST).strips, 0)).color],
         ['the ground', `${find_need(FIRST).area}-ground`],
-    ])('says so when %s does not come, and shows the next scene', async (_, lost) => {
+    ])('show rejects if %s does not load and the next scene is shown', async (_, lost) => {
         const { broken, device, watch } = await visit([lost]);
         const before = device.pictures;
         const failure = await watch.show(create_order(FIRST)).catch((error: Error) => error);
@@ -151,7 +151,7 @@ describe('the watch', () => {
         await playing;
     });
 
-    test('keeps up with a reader who does not wait for the first picture', async () => {
+    test('show can be called again before the first picture is drawn', async () => {
         const { device, watch } = await visit([]);
         const first = watch.show(create_order(FIRST));
         const second = watch.show(create_order(SECOND));
@@ -162,7 +162,7 @@ describe('the watch', () => {
         await playing;
     });
 
-    test('shows one dark picture before it sets up another place', async () => {
+    test('fades to a dark picture before the next scene starts', async () => {
         const { device, watch } = await visit([]);
         await watch.show(create_order(FIRST));
         const playing = watch.play();
@@ -173,7 +173,7 @@ describe('the watch', () => {
         const seen: number[] = [];
 
         function read(now: Now): Moment {
-            assert(now.clock >= 0, 'the step has not begun');
+            assert(now.clock >= 0, 'the step time is negative');
 
             seen.push(at(device.shuts, device.shuts.length - 1));
 
@@ -188,7 +188,7 @@ describe('the watch', () => {
         expect(device.shuts.filter((shut) => shut > 0 && shut < 1).length).toBeGreaterThan(10);
     });
 
-    test('loads a drawing that nobody announced', async () => {
+    test('loads a strip that is missing in the list of needed strips', async () => {
         const { area, strips } = find_need(SECOND);
         const { read, watch } = await visit([]);
         const held = new Set(find_need(FIRST).strips);
@@ -204,7 +204,7 @@ describe('the watch', () => {
         await playing;
     });
 
-    test('survives the loss of its context', async () => {
+    test('stops drawing after the WebGL context is lost', async () => {
         const { device, watch } = await visit([]);
         await watch.show(create_order(FIRST));
         const playing = watch.play();
@@ -238,8 +238,8 @@ describe('the watch', () => {
     });
 
     async function find_least_width({ canvas }: FakeDevice, count: number): Promise<number> {
-        assert(canvas.width > 0, 'the picture has no width');
-        assert(count > 0, 'there is nothing to wait for');
+        assert(canvas.width > 0, 'the canvas width is not positive');
+        assert(count > 0, 'the number of refreshes is not positive');
 
         const { refreshes } = screen;
         let least = canvas.width;
@@ -250,12 +250,12 @@ describe('the watch', () => {
             return screen.refreshes >= refreshes + count;
         });
 
-        assert(least > 0, 'the picture lost its width');
+        assert(least > 0, 'the minimum width is not positive');
 
         return least;
     }
 
-    test.each([false, true])('stays as sharp in a new scene (handheld: %p)', async (handheld) => {
+    test.each([false, true])('a new scene has the same width (handheld: %p)', async (handheld) => {
         Object.assign(screen, { handheld, refresh: REFRESH_FAST });
         const { device, watch } = await visit([]);
         await watch.show(create_order(FIRST));
@@ -278,7 +278,7 @@ describe('the watch', () => {
         expect(Math.min(...widths)).toBeGreaterThanOrEqual(width);
     });
 
-    test('judges each scene by itself and not each step', async () => {
+    test('resets the pace for each new scene but not for a new step', async () => {
         const forget = spyOn(Pace.prototype, 'forget');
         const { device, watch } = await visit([]);
         const playing = watch.play();
@@ -297,7 +297,7 @@ describe('the watch', () => {
         expect(counts).toEqual([1, 2, 2, 3]);
     });
 
-    test('gets softer only for frames that were not spent on loading', async () => {
+    test('reduces the width only for slow frames without loading work', async () => {
         Object.assign(screen, { handheld: true, refresh: REFRESH_LATE });
         const { device, watch } = await visit([]);
 
@@ -328,7 +328,7 @@ describe('the watch', () => {
         expect(late).toBeLessThan(width);
     });
 
-    test.each([false, true])('is sharp if quick pictures are late (%p)', async (handheld) => {
+    test.each([false, true])('late fast frames do not reduce the width (%p)', async (handheld) => {
         Object.assign(screen, { handheld, refresh: REFRESH_LATE });
         const { device, watch } = await visit([]);
         const clock = spyOn(performance, 'now');
@@ -344,7 +344,7 @@ describe('the watch', () => {
         expect(least).toBe(width);
     });
 
-    test('has one size without a graphics chip', async () => {
+    test('has a constant size with a software renderer', async () => {
         Object.assign(screen, { refresh: 10 * REFRESH_LATE });
         const { device, watch } = await visit([], false, 'llvmpipe');
         const clock = spyOn(performance, 'now');
@@ -361,7 +361,7 @@ describe('the watch', () => {
         expect(width).toBe(least);
     });
 
-    test('tells its pace how many pixels the window has', async () => {
+    test('calls Pace.resize with the number of pixels at full detail', async () => {
         const { device, watch } = await visit([]);
         const resize = spyOn(Pace.prototype, 'resize');
         await watch.show(create_order(FIRST));
@@ -380,7 +380,23 @@ describe('the watch', () => {
         expect(after).toEqual([SIZE.height / 3 * SIZE.width]);
     });
 
-    test('draws one picture for each step when nothing may move', async () => {
+    test.each([
+        [1, 1],
+        [1, 900],
+        [1900, 30],
+        [5000, 100],
+    ])('draws the scenes in a canvas of %d by %d', async (width, height) => {
+        const { device, watch } = await visit([], true);
+        Object.assign(device.canvas, { 'clientHeight': height, 'clientWidth': width });
+        watch.fit();
+
+        for (const { id } of PAGES) await watch.show(create_order(id));
+
+        watch.dispose();
+        expect(device.pictures).toBe(PAGES.length);
+    });
+
+    test('draws one picture per step when still is true', async () => {
         const { device, watch } = await visit([], true);
         expect(device.pictures).toBe(0);
 

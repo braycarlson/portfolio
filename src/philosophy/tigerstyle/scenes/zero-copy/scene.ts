@@ -158,9 +158,9 @@ export class ZeroCopy implements Scene {
     private world = 0;
 
     private constructor(deck: Cast, pair: Cast, inks: readonly [Ink, Ink]) {
-        assert(deck.layout.bones.length > 1, 'the record turns on its own bone');
-        assert(pair.layout.rigs?.length === 2, 'it takes two to dance');
-        assert(inks.length === 2, 'there is ink for the line and for the threads');
+        assert(deck.layout.bones.length > 1, 'the deck has fewer than 2 bones');
+        assert(pair.layout.rigs?.length === 2, 'the pair does not have 2 rigs');
+        assert(inks.length === 2, 'the scene does not have 2 inks');
 
         this.deck = deck;
         this.couple = new Couple(pair, this.travel.read());
@@ -174,7 +174,7 @@ export class ZeroCopy implements Scene {
     }
 
     public static async load(library: Library): Promise<ZeroCopy> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [deck, pair] = await Promise.all([
             library.load(deck_layout, deck_address),
@@ -187,8 +187,8 @@ export class ZeroCopy implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { couple, deck, travel } = this;
         const { spent, started } = now;
@@ -237,8 +237,8 @@ export class ZeroCopy implements Scene {
     }
 
     private dance({ spent, started }: Now): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
 
         const { clock, couple, step, travel } = this;
         travel.advance(spent, step === 2 && clock > 0);
@@ -252,8 +252,8 @@ export class ZeroCopy implements Scene {
     }
 
     private is_playing(started: number): boolean {
-        assert(started >= 0, 'the scene never opened');
-        assert(this.clock >= 0, 'time ran backwards');
+        assert(started >= 0, 'the scene time is negative');
+        assert(this.clock >= 0, 'the clock is negative');
 
         if (started <= 3) return false;
 
@@ -261,8 +261,8 @@ export class ZeroCopy implements Scene {
     }
 
     private is_writing(started: number): boolean {
-        assert(started >= 0, 'the scene never opened');
-        assert(this.written.to >= 0, 'a line starts at the needle');
+        assert(started >= 0, 'the scene time is negative');
+        assert(this.written.to >= 0, 'the end of the written line is negative');
 
         if (started <= 3.4) return false;
         if (this.step === 0) return this.travel.is_aside();
@@ -271,9 +271,9 @@ export class ZeroCopy implements Scene {
     }
 
     private paint({ spent, started }: Now, eye: Vector): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(is_vector(eye), 'somebody looks from a place');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(is_vector(eye), 'the eye position is not a valid vector');
 
         const { clock, leaving, line, step, thread, threads, travel, world, wrote } = this;
         const { one, two } = this.words;
@@ -305,7 +305,7 @@ export class ZeroCopy implements Scene {
     }
 
     private play_deck(started: number): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { clock, deck, near, world } = this;
         this.turned = world * 150 % 360;
@@ -342,7 +342,7 @@ export class ZeroCopy implements Scene {
     }
 
     private read_glows(started: number): readonly Glow[] {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const sings = this.step === 1 ? 1 - smooth(1.4, 2.0, this.clock % PHRASE) : 1;
         const beat = 0.75 + 0.25 * Math.sin(this.world * 9.7);
@@ -357,7 +357,7 @@ export class ZeroCopy implements Scene {
 
     private read_pace(): number {
         const { clock, couple, step, travel } = this;
-        assert(clock >= 0, 'time ran backwards');
+        assert(clock >= 0, 'the clock is negative');
 
         if (step === 2) return clock > 0 ? couple.read_pace(clock) : IDLE;
         if (travel.is_on_the_way()) return 1;
@@ -369,19 +369,19 @@ export class ZeroCopy implements Scene {
 }
 
 function read_groove(turned: number): number {
-    assert(Number.isFinite(turned), 'the record turns');
+    assert(Number.isFinite(turned), 'the angle of the record is not finite');
 
     const angle = Math.atan2(NEEDLE[0], NEEDLE[2]) + turned * Math.PI / 180;
     const wave = 0.55 * Math.sin(11 * angle)
         + 0.30 * Math.sin(17 * angle + 1.1)
         + 0.24 * Math.sin(5 * angle + 0.4);
-    assert(Math.abs(wave) < 2, 'the needle left the groove');
+    assert(Math.abs(wave) < 2, 'the wave offset is not between -2 and 2');
 
     return wave;
 }
 
 function read_last(place: Vector): Road {
-    assert(is_vector(place), 'whoever listens stands somewhere');
+    assert(is_vector(place), 'the position of the couple is not a valid vector');
 
     const { third_out: out, third_out_way: way } = deck_layout.ports;
     const from = read_vector(out);
@@ -397,8 +397,8 @@ function read_last(place: Vector): Road {
 
 function read_threads(): readonly Road[] {
     const { mouth, ports } = deck_layout;
-    assert(ports.second_in.length === 3, 'a machine listens somewhere');
-    assert(ports.third_in.length === 3, 'a machine listens somewhere');
+    assert(ports.second_in.length === 3, 'the second port does not have 3 coordinates');
+    assert(ports.third_in.length === 3, 'the third port does not have 3 coordinates');
 
     return [
         read_bend(
@@ -417,8 +417,8 @@ function read_threads(): readonly Road[] {
 }
 
 function read_words(places: readonly (readonly number[])[], marks: readonly number[]): Words {
-    assert(places.length > 1, 'a line leads from one place to another');
-    assert(marks.length === 2, 'the words have a beginning and an end');
+    assert(places.length > 1, 'the line has fewer than 2 points');
+    assert(marks.length === 2, 'the words do not have 2 marks');
 
     return {
         first: at(marks, 0),
@@ -428,7 +428,7 @@ function read_words(places: readonly (readonly number[])[], marks: readonly numb
 }
 
 function read_vector([x = 0, y = 0, z = 0]: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'a place is somewhere');
+    assert(Number.isFinite(x + y + z), 'the position is not finite');
 
     return [x, y, z];
 }

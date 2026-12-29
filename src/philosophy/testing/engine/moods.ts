@@ -131,17 +131,17 @@ export const SUNSET: Mood = Object.freeze({
 });
 
 export function find_need({ lamp }: Mood): number {
-    assert(lamp >= 0, 'a lamp takes no light away');
-    assert(BRIGHT < DIM, 'the evening comes before the day');
+    assert(lamp >= 0, 'the brightness of the lamps is negative');
+    assert(BRIGHT < DIM, 'the limit BRIGHT is not less than the limit DIM');
 
     return smooth(BRIGHT, DIM, lamp);
 }
 
 export function mix_moods(from: Mood, to: Mood, share: number): Mood {
-    assert(from.exposure > 0, 'the first picture stays black');
-    assert(to.exposure > 0, 'the second picture stays black');
-    assert(share >= 0, 'the first mood is more than whole');
-    assert(share <= 1, 'the second mood is more than whole');
+    assert(from.exposure > 0, 'the exposure of the first mood is not positive');
+    assert(to.exposure > 0, 'the exposure of the second mood is not positive');
+    assert(share >= 0, 'the share of the second mood is negative');
+    assert(share <= 1, 'the share of the second mood is greater than 1');
 
     return {
         beam: mix_four(from.beam, to.beam, share),
@@ -167,9 +167,9 @@ export function mix_moods(from: Mood, to: Mood, share: number): Mood {
 }
 
 function mix_four(from: Four, to: Four, share: number): Four {
-    assert(from.every(Number.isFinite), 'the first color is not a number');
-    assert(to.every(Number.isFinite), 'the second color is not a number');
-    assert(share <= 1, 'the second color is more than whole');
+    assert(from.every(Number.isFinite), 'a component of the first vector is not finite');
+    assert(to.every(Number.isFinite), 'a component of the second vector is not finite');
+    assert(share <= 1, 'the share of the second vector is greater than 1');
 
     return [
         mix(from[0], to[0], share),
@@ -180,9 +180,9 @@ function mix_four(from: Four, to: Four, share: number): Four {
 }
 
 function mix_pair(from: Pair, to: Pair, share: number): Pair {
-    assert(from.every(Number.isFinite), 'the first pair is not a number');
-    assert(to.every(Number.isFinite), 'the second pair is not a number');
-    assert(share <= 1, 'the second pair is more than whole');
+    assert(from.every(Number.isFinite), 'a component of the first pair is not finite');
+    assert(to.every(Number.isFinite), 'a component of the second pair is not finite');
+    assert(share <= 1, 'the share of the second pair is greater than 1');
 
     return [mix(from[0], to[0], share), mix(from[1], to[1], share)];
 }

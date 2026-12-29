@@ -134,15 +134,15 @@ export class StaticMemoryAllocation implements Scene {
     private world = 0;
 
     private constructor(drummer: Drummer, sign: Cast) {
-        assert(drummer !== null, 'there is no drummer');
-        assert(sign.layout.groups.length === 1, 'the drum has one title');
+        assert(drummer !== null, 'the drummer is null');
+        assert(sign.layout.groups.length === 1, 'the sign does not have 1 group');
 
         this.drummer = drummer;
         this.sign = sign;
     }
 
     public static async load(library: Library): Promise<StaticMemoryAllocation> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [drummer, sign] = await Promise.all([
             Drummer.load(library),
@@ -153,8 +153,8 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         this.world += now.spent;
         this.advance(now);
@@ -182,8 +182,8 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private advance({ spent, step }: Now): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (step !== this.step) {
             this.step = step;
@@ -211,13 +211,13 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private is_played(): boolean {
-        assert(this.clock >= 0, 'time ran backwards');
+        assert(this.clock >= 0, 'the clock is negative');
 
         return this.step > 0 && this.clock >= BREATH;
     }
 
     private read(spent: number): void {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const { beats } = at(TUNES, this.step);
         this.waited = 0;
@@ -269,8 +269,8 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private pose_crash(stand: Stand, rock: number): void {
-        assert(Number.isFinite(rock), 'the cymbal rocks by an angle');
-        assert(stand.shift.length === 3, 'the cymbal stands somewhere');
+        assert(Number.isFinite(rock), 'the angle of the cymbal is not finite');
+        assert(stand.shift.length === 3, 'the stand shift does not have 3 coordinates');
 
         const { axis, top } = KIT.crash;
         const [x = 0, y = 0, z = 0] = top;
@@ -312,8 +312,8 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private pose_ride(stand: Stand, rock: number): void {
-        assert(Number.isFinite(rock), 'the cymbal rocks by an angle');
-        assert(stand.shift.length === 3, 'the cymbal stands somewhere');
+        assert(Number.isFinite(rock), 'the angle of the cymbal is not finite');
+        assert(stand.shift.length === 3, 'the stand shift does not have 3 coordinates');
 
         const [x = 0, y = 0, z = 0] = KIT.ride.top;
         const place = hold_place([x, y, z], stand);
@@ -321,8 +321,8 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private read_beat(): number {
-        assert(this.beat >= 0, 'the music starts at zero');
-        assert(this.waited >= 0, 'nobody waits less than nothing');
+        assert(this.beat >= 0, 'the beat is negative');
+        assert(this.waited >= 0, 'the wait time is negative');
 
         return this.beat + this.waited / BEAT;
     }
@@ -336,7 +336,7 @@ export class StaticMemoryAllocation implements Scene {
         const spot = time % long;
         const lowered = smooth(1.75, 2.45, spot) * (1 - smooth(long - 1.1, long - 0.35, spot));
         const hands = 1 - lowered;
-        assert(hands >= 0, 'his hands are in his lap or above it');
+        assert(hands >= 0, 'the lift of the hands is negative');
 
         return hands;
     }
@@ -353,20 +353,20 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private read_rock(tune: Tune, name: keyof typeof ROCKS): number {
-        assert(tune.beats > 0, 'the music lasts');
-        assert(name.length > 0, 'a cymbal has a name');
+        assert(tune.beats > 0, 'the number of beats is not positive');
+        assert(name.length > 0, 'the cymbal name is empty');
 
         if (!this.is_played()) return 0;
 
         const round = tune.beats + tune.rests;
         const rock = ROCKS[name] * read_rock(read_struck(tune, name), this.read_beat(), round);
-        assert(Number.isFinite(rock), 'the cymbal rocks out of range');
+        assert(Number.isFinite(rock), 'the angle of the cymbal is not finite');
 
         return rock;
     }
 
     private show({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { cast } = this.drummer;
         const tune = at(TUNES, this.step);
@@ -402,14 +402,14 @@ export class StaticMemoryAllocation implements Scene {
     }
 
     private read_flash(beats: readonly number[], tune: Tune): number {
-        assert(beats.length >= 0, 'a drum is hit or it is not');
-        assert(tune.beats > 0, 'the music lasts');
+        assert(beats.every((beat) => beat >= 0), 'a beat is negative');
+        assert(tune.beats > 0, 'the number of beats is not positive');
 
         if (!this.is_played()) return 0;
 
         const late = read_late(beats, this.read_beat(), tune.beats + tune.rests) * BEAT;
         const flash = Math.exp(-6 * late);
-        assert(flash <= 1, 'a drum flashes before it is hit');
+        assert(flash <= 1, 'the flash level is greater than 1');
 
         return flash;
     }

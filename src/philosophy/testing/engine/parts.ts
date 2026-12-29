@@ -48,18 +48,18 @@ interface Composition {
 }
 
 export function compose(composition: Composition): Moment {
-    assert(composition.area.length > 0, 'the scene is nowhere');
+    assert(composition.area.length > 0, 'the area name is empty');
 
     const { area, camera, lane = 0, mood, set } = composition;
     const { sharp = SHARP, time, water = null, way = 0 } = composition;
-    assert(camera.tall > 0, 'the picture has no height');
-    assert(Number.isFinite(lane), 'the path lies nowhere');
-    assert(mood.exposure > 0, 'the picture stays black');
-    assert(composition.parts.length <= PARTS_MOST, 'the scene has too many parts');
-    assert(set.length > 0, 'the scene has no place');
-    assert(sharp < 0, 'the path itself is not sharp');
-    assert(time >= 0, 'time ran backwards');
-    assert(way >= 0, 'they walked backwards');
+    assert(camera.tall > 0, 'the view height of the camera is not positive');
+    assert(Number.isFinite(lane), 'the position of the lane is not finite');
+    assert(mood.exposure > 0, 'the exposure is not positive');
+    assert(composition.parts.length <= PARTS_MOST, 'the number of parts exceeds the maximum');
+    assert(set.length > 0, 'the set has no sprites');
+    assert(sharp < 0, 'the start of the sharp depth range is not negative');
+    assert(time >= 0, 'the time is negative');
+    assert(way >= 0, 'the distance is negative');
 
     const need = find_need(mood);
     const parts = composition.parts.map((part) => (part.carried ? dim(part, need) : part));
@@ -87,9 +87,9 @@ export function compose(composition: Composition): Moment {
 }
 
 function dim(part: Part, need: number): Part {
-    assert(part.carried === true, 'only her own lantern goes out');
-    assert(need >= 0, 'her lantern takes light away');
-    assert(need <= 1, 'her lantern burns too bright');
+    assert(part.carried === true, 'the carried flag of the part is not set');
+    assert(need >= 0, 'the brightness of the lantern is negative');
+    assert(need <= 1, 'the brightness of the lantern is greater than 1');
 
     const { halos = [], lamps = [], sprites = [] } = part;
     const burns = need > 0;
@@ -105,8 +105,8 @@ function dim(part: Part, need: number): Part {
 }
 
 function pick_lamps(lamps: readonly Lamp[], middle: number): readonly Lamp[] {
-    assert(lamps.every(({ reach }) => reach > 0), 'a lamp reaches somewhere');
-    assert(Number.isFinite(middle), 'the camera looks at nothing');
+    assert(lamps.every(({ reach }) => reach > 0), 'the reach of a lamp is not positive');
+    assert(Number.isFinite(middle), 'the x coordinate of the camera focus is not finite');
 
     if (lamps.length <= LAMPS_MOST) return lamps;
 

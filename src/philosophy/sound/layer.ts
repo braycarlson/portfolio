@@ -18,9 +18,9 @@ export class Layer {
     private readonly sources: readonly AudioBufferSourceNode[];
 
     constructor(mixer: Mixer, name: SoundName, out: AudioNode, time: number) {
-        assert(name.length > 0, 'a sound has a name');
-        assert(out.context === mixer.context, 'both belong to the same picture');
-        assert(time >= 0, 'time starts at zero');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(out.context === mixer.context, 'the output belongs to a different context');
+        assert(time >= 0, 'the time is negative');
 
         const { context } = mixer;
         const buffer = mixer.library.find({ index: 0, name });
@@ -43,8 +43,8 @@ export class Layer {
     }
 
     public bend(rate: number, time: number): void {
-        assert(rate > 0, 'nothing sounds backwards');
-        assert(time >= 0, 'time starts at zero');
+        assert(rate > 0, 'the playback rate is not positive');
+        assert(time >= 0, 'the time is negative');
 
         if (Math.abs(rate - this.rate) < RATE_MIN) return;
 
@@ -56,9 +56,9 @@ export class Layer {
     }
 
     public set(level: number, time: number, seconds: number): void {
-        assert(level >= 0, 'nothing is quieter than silence');
-        assert(time >= 0, 'time starts at zero');
-        assert(seconds > 0, 'a fade takes time');
+        assert(level >= 0, 'the level is negative');
+        assert(time >= 0, 'the time is negative');
+        assert(seconds > 0, 'the fade time is not positive');
 
         const least = level > 0 ? CHANGE_MIN : Number.MIN_VALUE;
 

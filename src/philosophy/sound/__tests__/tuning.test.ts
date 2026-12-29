@@ -11,14 +11,14 @@ const TUNES = 5;
 const TUNE_NUMBERS = Object.freeze(Array.from({ length: TUNES }, (_, tune) => tune));
 
 function read_tune(tune: number, total: number): readonly number[] {
-    assert(tune >= 0, 'the tunes are counted from zero');
-    assert(total > 0, 'a path has at least one stone');
+    assert(tune >= 0, 'the tune index is negative');
+    assert(total > 0, 'the number of stones is not positive');
 
     return Array.from({ length: total }, (_, stone) => at(NOTES, find_note(stone, total, tune)));
 }
 
 describe('a tune', () => {
-    test.each(TUNE_NUMBERS)('number %d never repeats a note or leaps past a sixth', (tune) => {
+    test.each(TUNE_NUMBERS)('number %d has no repeated notes or leaps beyond a sixth', (tune) => {
         const pitches = read_tune(tune, PATH_MAX);
 
         for (const [index, pitch] of pitches.slice(1).entries()) {
@@ -29,7 +29,7 @@ describe('a tune', () => {
         }
     });
 
-    test.each(TUNE_NUMBERS)('number %d leaves the note that ends it to the bowl', (tune) => {
+    test.each(TUNE_NUMBERS)('number %d does not end on the tonic', (tune) => {
         for (let total = 1; total <= PATH_MAX; total += 1) {
             const pitches = read_tune(tune, total);
             const last = at(pitches, pitches.length - 1);
@@ -39,11 +39,11 @@ describe('a tune', () => {
         }
     });
 
-    test('has a note for a stone beyond the end of the path', () => {
+    test('find_note returns the tonic for a stone after the end of the path', () => {
         expect(at(NOTES, find_note(12, 9, 0))).toBe(1);
     });
 
-    test('is not the one of the page before, and the last page plays the first one', () => {
+    test('find_tune returns different tunes for consecutive pages', () => {
         const tunes = PAGES.map((_, page) => find_tune(page, PAGES.length));
 
         expect(at(tunes, tunes.length - 1)).toBe(at(tunes, 0));
@@ -53,7 +53,7 @@ describe('a tune', () => {
 });
 
 describe('a chord', () => {
-    test('is not the one of the step before, and every page ends at home', () => {
+    test('changes at each step and is home at the last step of a page', () => {
         for (const { steps } of PAGES) {
             const chords = steps.map((_, step) => find_chord(step, steps.length));
             const changes = chords.slice(1).every((chord, index) => chord !== at(chords, index));
@@ -63,7 +63,7 @@ describe('a chord', () => {
         }
     });
 
-    test('goes from low to high, not too deep to hear and not above the tune', () => {
+    test('has ascending pitches between 50 and 400 Hz', () => {
         for (const pitches of Object.values(CHORDS)) {
             const sorted = [...pitches].sort((low, high) => low - high);
 

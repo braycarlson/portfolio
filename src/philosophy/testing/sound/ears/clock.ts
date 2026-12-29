@@ -18,7 +18,7 @@ export class Clock {
     private rate = 0;
 
     public follow(after: Seen, before: Seen): Strike[] {
-        assert(after.now.step === before.now.step, 'the clock belongs to another step');
+        assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
         const [hand, last] = [after, before].map((seen) => (
             find_things(seen, 'clock', 'minute-')[0]
@@ -28,7 +28,7 @@ export class Clock {
         if (!last) return [];
 
         const elapsed = after.now.time - before.now.time;
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.pan = pan_to(after, hand.sprite.place[0]);
 
@@ -51,8 +51,8 @@ export class Clock {
     }
 
     public wind({ now }: Seen): Flow {
-        assert(now.time >= now.clock, 'the step is older than the scene');
-        assert(this.rate >= 0, 'the clock hurries backwards');
+        assert(now.time >= now.clock, 'the scene time is less than the step time');
+        assert(this.rate >= 0, 'the rate of the clock is negative');
 
         const level = now.time - this.back < BACK_SECONDS
             ? 1
@@ -63,17 +63,17 @@ export class Clock {
 }
 
 function find_swing(name: string): number {
-    assert(name.startsWith('short-'), 'the clock has no pendulum');
+    assert(name.startsWith('short-'), 'the name of the pendulum does not start with short');
 
     const swing = Math.sign(read_number(name) - PLUMB);
-    assert(Number.isInteger(swing), 'the pendulum hangs nowhere');
+    assert(Number.isInteger(swing), 'the direction of the pendulum is not an integer');
 
     return swing;
 }
 
 function hear_jam(after: Seen, before: Seen, pan: number): Strike[] {
-    assert(after.now.step === before.now.step, 'the clock belongs to another step');
-    assert(Math.abs(pan) <= 1, 'the clock hangs outside of the picture');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     if (find_things(after, 'common', 'teal-startled').length === 0) return [];
     if (find_things(before, 'common', 'teal-startled').length > 0) return [];
@@ -81,7 +81,7 @@ function hear_jam(after: Seen, before: Seen, pan: number): Strike[] {
 }
 
 function hear_pendulum(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the pendulum belongs to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const [rod, last] = [after, before].map((seen) => find_things(seen, 'clock', 'short-')[0]);
 
@@ -90,18 +90,18 @@ function hear_pendulum(after: Seen, before: Seen): Strike[] {
 
     const [swing, swung] = [find_swing(rod.name), find_swing(last.name)];
     const pan = pan_to(after, rod.sprite.place[0]);
-    assert(Math.abs(pan) <= 1, 'the clock hangs outside of the picture');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     return swing !== swung && swing !== 0 ? [strike('tick', pan)] : [];
 }
 
 function read_dial({ name, sprite: { flip = false } }: Thing): number {
-    assert(name.startsWith('minute-'), 'the clock has no hand');
-    assert(typeof flip === 'boolean', 'the hand points left or right');
+    assert(name.startsWith('minute-'), 'the name of the hand does not start with minute');
+    assert(typeof flip === 'boolean', 'the flip flag is not a boolean');
 
     const mark = read_number(name);
     const dial = flip ? ROUND - mark : mark;
-    assert(dial <= ROUND, 'the hand points past the end of the hour');
+    assert(dial <= ROUND, 'the dial position exceeds 1 turn');
 
     return dial % ROUND;
 }

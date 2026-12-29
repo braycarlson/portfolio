@@ -23,8 +23,8 @@ export class Programs {
     private readonly shared_links: ReadonlyMap<string, ProgramLink>;
 
     constructor(linker: Linker, kits: readonly Kit[], multipass: boolean) {
-        assert(kits.length > 0, 'there are no programs to build');
-        assert(typeof linker.link === 'function', 'nothing builds the programs');
+        assert(kits.length > 0, 'the list of kits is empty');
+        assert(typeof linker.link === 'function', 'the link method is not a function');
 
         const sources = Object.entries(create_shared_sources(multipass));
         this.kits = kits;
@@ -39,7 +39,7 @@ export class Programs {
     private get next(): Kit | null {
         const { built, kits, page } = this;
         const ahead = [...kits.slice(page), ...kits.slice(0, page)];
-        assert(ahead.length === kits.length, 'a page got lost');
+        assert(ahead.length === kits.length, 'the rotated list of kits has a different length');
 
         return ahead.find((kit) => !built.has(kit)) ?? null;
     }
@@ -51,9 +51,9 @@ export class Programs {
     }
 
     private finish(kit: Kit, { links, sources }: Order): void {
-        assert(!this.built.has(kit), 'the programs are already built');
-        assert(sources.size === 0, 'a part of the programs was never ordered');
-        assert(links.size > 1, 'a scene needs a program for its fog as well');
+        assert(!this.built.has(kit), 'the programs of the kit are already built');
+        assert(sources.size === 0, 'some shader sources are not linked');
+        assert(links.size > 1, 'the kit has fewer than 2 programs');
 
         const { linker } = this;
 
@@ -74,7 +74,7 @@ export class Programs {
     }
 
     private finish_shared(): void {
-        assert(this.shared === null, 'the programs are already built');
+        assert(this.shared === null, 'the shared programs are already built');
 
         const { linker } = this;
         const links = [...this.shared_links];
@@ -83,8 +83,8 @@ export class Programs {
     }
 
     private order(kit: Kit, count: number): void {
-        assert(this.kits.includes(kit), 'nobody announced this kit');
-        assert(count > 0, 'nothing is ordered');
+        assert(this.kits.includes(kit), 'the kit is not in the list of kits');
+        assert(count > 0, 'the number of programs is not positive');
 
         const { linker, orders } = this;
         const order = orders.get(kit) ?? { links: new Map(), sources: this.write(kit) };
@@ -97,8 +97,8 @@ export class Programs {
     }
 
     private write(kit: Kit): Map<KitPart, ProgramSource> {
-        assert(!this.built.has(kit), 'the programs are already built');
-        assert(!kit.sparks || kit.sparks.total > 0, 'sparks without a single one draw nothing');
+        assert(!this.built.has(kit), 'the programs of the kit are already built');
+        assert(!kit.sparks || kit.sparks.total > 0, 'the number of sparks is not positive');
 
         const { bounce, fog, glow, scene } = create_kit_sources(kit, this.multipass);
         const sparks = kit.sparks ? create_sparks_source(kit.sparks, kit.constants ?? {}) : null;
@@ -118,7 +118,7 @@ export class Programs {
     }
 
     public advance(eager: boolean): void {
-        assert(this.built.size <= this.kits.length, 'there are more programs than asked for');
+        assert(this.built.size <= this.kits.length, 'the number of built kits exceeds the total');
 
         const { linker, multipass, orders } = this;
 
@@ -137,7 +137,7 @@ export class Programs {
     }
 
     public find_kit(kit: Kit): KitPrograms | null {
-        assert(this.kits.includes(kit), 'nobody announced this kit');
+        assert(this.kits.includes(kit), 'the kit is not in the list of kits');
 
         return this.built.get(kit) ?? null;
     }
@@ -147,14 +147,14 @@ export class Programs {
     }
 
     public look_from(page: number): void {
-        assert(page >= 0, 'the pages are counted from zero');
-        assert(page < this.kits.length, 'there is no such page');
+        assert(page >= 0, 'the page index is negative');
+        assert(page < this.kits.length, 'the page index is out of range');
 
         this.page = page;
     }
 
     public request(kit: Kit): void {
-        assert(this.kits.includes(kit), 'nobody announced this kit');
+        assert(this.kits.includes(kit), 'the kit is not in the list of kits');
 
         if (this.built.has(kit)) return;
 
@@ -163,10 +163,10 @@ export class Programs {
 }
 
 function find_program(programs: ReadonlyMap<KitPart, Program>, part: KitPart): Program {
-    assert(programs.size > 0, 'there are no programs');
+    assert(programs.size > 0, 'the list of programs is empty');
 
     const program = programs.get(part);
-    assert(program !== undefined, `the ${part} has no program`);
+    assert(program !== undefined, `the ${part} program is missing`);
 
     return program;
 }

@@ -13,9 +13,9 @@ interface Parts {
 }
 
 function play_song(step: number, index: number, parts: Parts): readonly Cue[] {
-    assert(step < NIGHTS.length, 'the scene has no such step');
-    assert(index >= 0, 'the songs are counted from zero');
-    assert(parts !== null, 'the machine has moving parts');
+    assert(step < NIGHTS.length, 'the step index is out of range');
+    assert(index >= 0, 'the song index is negative');
+    assert(parts !== null, 'the machine parts are null');
 
     const { long: every, songs } = at(NIGHTS, step);
     const { away, cracked, ends, loads, plays, pressed } = at(songs, index);

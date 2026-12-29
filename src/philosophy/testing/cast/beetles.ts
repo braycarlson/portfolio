@@ -30,8 +30,8 @@ export interface Beetle {
 }
 
 export function burst(place: Vector, since: number): Part {
-    assert(place[1] >= 0, 'the beetle is below the ground');
-    assert(Number.isFinite(since), 'the beetle is never caught');
+    assert(place[1] >= 0, 'the y coordinate of the beetle is negative');
+    assert(Number.isFinite(since), 'the time since the catch is not finite');
 
     if (since < 0) return {};
     if (since > BURST_SECONDS) return {};
@@ -65,9 +65,9 @@ export function burst(place: Vector, since: number): Part {
 }
 
 export function crawl(beetle: Beetle): Part {
-    assert(beetle.place[1] >= 0, 'the beetle is below the ground');
-    assert(beetle.size !== 0, 'a beetle has a size');
-    assert(Number.isFinite(beetle.way), 'the beetle is nowhere');
+    assert(beetle.place[1] >= 0, 'the y coordinate of the beetle is negative');
+    assert(beetle.size !== 0, 'the size of the beetle is zero');
+    assert(Number.isFinite(beetle.way), 'the distance covered by the beetle is not finite');
 
     const { flip = false, lit = 1, place, pose, shell, size = 1, way } = beetle;
     const [x, y, z] = place;
@@ -88,8 +88,8 @@ export function crawl(beetle: Beetle): Part {
 }
 
 export function gather(beetles: readonly Beetle[]): Part {
-    assert(beetles.length < CROWD_MOST, 'there are too many beetles');
-    assert(beetles.every(({ way }) => Number.isFinite(way)), 'one of the beetles is nowhere');
+    assert(beetles.length < CROWD_MOST, 'the number of beetles is not less than the limit');
+    assert(beetles.every(({ way }) => Number.isFinite(way)), 'a covered distance is not finite');
 
     const parts = beetles.map(crawl);
 
@@ -100,8 +100,8 @@ export function gather(beetles: readonly Beetle[]): Part {
 }
 
 export function steer(beetle: Beetle, posts: readonly Post[]): Beetle {
-    assert(beetle.place.every(Number.isFinite), 'the beetle is nowhere');
-    assert(posts.length > 0, 'nobody is in the way');
+    assert(beetle.place.every(Number.isFinite), 'the position of the beetle is not finite');
+    assert(posts.length > 0, 'the list of posts is empty');
 
     const [x, y, z] = beetle.place;
     const [, side] = go_round([x, z], posts);

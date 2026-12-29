@@ -16,7 +16,7 @@ const LOOPS = Object.freeze([[0, 7.36], [1, PAGE_LONG], [2, SPRINT_LONG]] as con
 describe.each(LOOPS)('the conductor on step %d', (step, long) => {
     const frames = list_frames(long * 2);
 
-    test('never jumps', () => {
+    test('moves without jumps', () => {
         const jump = find_jump(long * 2, (clock) => {
             const score = read_score(step, clock);
             const { along, checking, high, nod, rest, sheet, staff } = score;
@@ -28,7 +28,7 @@ describe.each(LOOPS)('the conductor on step %d', (step, long) => {
         expect(jump).toBeLessThan(0.21);
     });
 
-    test('hears sounds that only ever fly forward', () => {
+    test('the flights of the sounds only move forward', () => {
         for (let index = 1; index < frames.length; index += 1) {
             const [before, now] = [at(frames, index - 1), at(frames, index)];
             const [last, next] = [read_score(step, before), read_score(step, now)];
@@ -43,8 +43,8 @@ describe.each(LOOPS)('the conductor on step %d', (step, long) => {
     });
 });
 
-describe('calling the players one by one', () => {
-    test('calls each of them as often as the others', () => {
+describe('the cues for single players', () => {
+    test('call one player at a time and each player equally often', () => {
         const calls = Array.from({ length: PLAYERS }, () => 0);
 
         for (let cue = 0; cue < PLAYERS * 4; cue += 1) {
@@ -63,7 +63,7 @@ describe('calling the players one by one', () => {
     });
 });
 
-test('nothing is played before every staff is checked', () => {
+test('the players start after all staffs are checked', () => {
     for (const clock of list_frames(SPRINT_LONG)) {
         const { fixed, plays, ticks } = read_score(2, clock);
 
@@ -71,7 +71,7 @@ test('nothing is played before every staff is checked', () => {
     }
 });
 
-test('a sound that is left behind flies on and is gone', () => {
+test('read_leaving moves a flight forward and shrinks it to zero length', () => {
     const starts: readonly Flight[] = [
         { from: 0, notes: [], pace: 9, to: 4 },
         { from: 7, notes: [], pace: 16, to: 7 },

@@ -173,8 +173,8 @@ export class ZeroTechnicalDebt implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, chalk: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody at the bar');
-        assert(chalk !== null, 'there is no chalk');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(chalk !== null, 'the chalk is null');
 
         this.cast = cast;
         this.chalk = chalk;
@@ -186,7 +186,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     public static async load(library: Library): Promise<ZeroTechnicalDebt> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(layout, address);
         const chalk = library.ink('chalk', { points: 12, strokes: MARKS }, ['mark']);
@@ -195,8 +195,8 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.before = this.tab;
@@ -245,10 +245,10 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private hold({ hand, pole, spot }: Hold, goal: Vector): Arm {
-        assert(hand.length === 3, 'a hand is turned some way');
-        assert(pole.length === 3, 'an elbow points somewhere');
-        assert(spot.length === 3, 'a hand touches with some part of it');
-        assert(goal.length === 3, 'a hand reaches somewhere');
+        assert(hand.length === 3, 'the hand basis does not have 3 axes');
+        assert(pole.length === 3, 'the pole vector does not have 3 coordinates');
+        assert(spot.length === 3, 'the contact point does not have 3 coordinates');
+        assert(goal.length === 3, 'the goal does not have 3 coordinates');
 
         const { host } = this;
 
@@ -264,7 +264,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private paint({ drawn }: Tab): void {
-        assert(drawn.length === MARKS, 'every mark is on the board or off it');
+        assert(drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
         this.chalk.clear();
         this.chalk.level('mark', { even: 0.6, light: 1.05 });
@@ -283,9 +283,9 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private pose_coin({ coin, gleam, pull }: Tab): void {
-        assert(Number.isFinite(coin), 'the coin is somewhere in time');
-        assert(gleam >= 0, 'a coin shines or it does not');
-        assert(pull >= 0, 'a coin is pulled one way');
+        assert(Number.isFinite(coin), 'the coin time is not finite');
+        assert(gleam >= 0, 'the gleam of the coin is negative');
+        assert(pull >= 0, 'the pull is negative');
 
         const landed = Math.max(0, coin - 1) * 0.95;
         const gone = coin < 0;
@@ -315,7 +315,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private pose_customer(tab: Tab): void {
-        assert(tab.drink >= 0, 'nobody drinks backwards');
+        assert(tab.drink >= 0, 'the progress of the drink is negative');
 
         const { customer, seen, slump } = this;
         const breath = Math.sin(this.world * 1.15);
@@ -348,8 +348,8 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private pose_glass({ drink }: Tab): Arm {
-        assert(drink >= 0, 'nobody drinks backwards');
-        assert(drink <= 1, 'the glass goes no further than the mouth');
+        assert(drink >= 0, 'the progress of the drink is negative');
+        assert(drink <= 1, 'the progress of the drink is greater than 1');
 
         const { customer } = this;
         const { shift, turned } = this.cast.read('Head');
@@ -372,7 +372,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private pose_host(tab: Tab): void {
-        assert(tab.drawn.length === MARKS, 'every mark is on the board or off it');
+        assert(tab.drawn.length === MARKS, 'the number of drawn marks is incorrect');
 
         const { host, seen } = this;
         const sway = Math.sin(this.world * 0.9);
@@ -424,7 +424,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private read_rest(looks: number): Arm {
-        assert(looks >= 0, 'he looks at the board or away from it');
+        assert(looks >= 0, 'the turn of the head is negative');
 
         const { host } = this;
         const [, , ahead] = spin([0, 1, 0], 20 * looks);
@@ -441,7 +441,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private read_right({ coin }: Tab): Arm {
-        assert(Number.isFinite(coin), 'the coin is somewhere in time');
+        assert(Number.isFinite(coin), 'the coin time is not finite');
 
         const { customer, slump } = this;
         const raised = this.step === 2 ? read_toss(coin) : 0;
@@ -483,8 +483,8 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private read_sweep({ pull, sweep }: Tab): Arm {
-        assert(pull >= 0, 'a coin is pulled one way');
-        assert(sweep >= 0, 'a hand sweeps forwards');
+        assert(pull >= 0, 'the pull is negative');
+        assert(sweep >= 0, 'the sweep is negative');
 
         const rest = this.hold(RESTS, [2.4, 10.42, -0.7]);
 
@@ -496,7 +496,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private read_writing(tab: Tab): Arm {
-        assert(tab.reach >= 0, 'an arm reaches the board or it does not');
+        assert(tab.reach >= 0, 'the reach is negative');
 
         const tip = read_chalk(tab);
 
@@ -510,7 +510,7 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private show({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { debt } = this;
         const grown = smooth(1.0, 4.4, started);
@@ -531,10 +531,10 @@ export class ZeroTechnicalDebt implements Scene {
     }
 
     private swing(from: Arm, to: Arm, share: number, lift = 0): Arm {
-        assert(from.curls.length === to.curls.length, 'both are the same hand');
-        assert(share >= 0, 'a share is never negative');
-        assert(share <= 1, 'a share is never more than one');
-        assert(lift >= 0, 'a hand is lifted on its way and never lowered');
+        assert(from.curls.length === to.curls.length, 'the numbers of fingers differ');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
+        assert(lift >= 0, 'the lift is negative');
 
         const [way, palm] = swivel(aim(from.way, from.palm), aim(to.way, to.palm), share);
         const swung = this.host.swing('Right', from, to, share);
@@ -545,16 +545,16 @@ export class ZeroTechnicalDebt implements Scene {
 }
 
 function read_toss(coin: number): number {
-    assert(Number.isFinite(coin), 'the coin is somewhere in time');
+    assert(Number.isFinite(coin), 'the coin time is not finite');
 
     const raised = smooth(-0.9, -0.04, coin) * (1 - smooth(0.5, 1.2, coin));
-    assert(raised >= 0, 'a hand is raised or it rests');
+    assert(raised >= 0, 'the lift of the hand is negative');
 
     return raised;
 }
 
 function read_vector(values: readonly number[]): Vector {
-    assert(values.length === 3, 'a place takes three numbers');
+    assert(values.length === 3, 'the vector does not have 3 values');
 
     return [at(values, 0), at(values, 1), at(values, 2)];
 }

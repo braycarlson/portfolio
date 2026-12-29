@@ -82,7 +82,7 @@ export class HandheldPace {
     private warm = WARM_FRAMES;
 
     constructor(top: number) {
-        assert(top > 0, 'the picture has no detail');
+        assert(top > 0, 'the maximum detail level is not positive');
 
         this.top = top;
     }
@@ -92,7 +92,7 @@ export class HandheldPace {
     }
 
     private confirm(mean: number): void {
-        assert(mean > 0, 'a frame takes time');
+        assert(mean > 0, 'the mean frame time is not positive');
 
         const { trial } = this;
 
@@ -102,21 +102,21 @@ export class HandheldPace {
     }
 
     private count_lost(stalls: readonly number[]): number {
-        assert(stalls.length > 0, 'there is no frame to judge');
-        assert(this.goal > 0, 'a frame takes time');
+        assert(stalls.length > 0, 'the list of stall times is empty');
+        assert(this.goal > 0, 'the target frame time is not positive');
 
         const goal = Math.max(this.goal, FRAME_MILLISECONDS);
         const most = STALL_FRAMES_MAX;
         const frames = stalls.reduce((sum, stall) => sum + Math.min(stall / goal, most), 0);
         const lost = Math.max(0, frames - stalls.length);
-        assert(lost <= stalls.length, 'a late frame cost more than one other');
+        assert(lost <= stalls.length, 'the number of lost frames exceeds the number of frames');
 
         return lost;
     }
 
     private find_last(lost: number): number {
-        assert(lost >= 0, 'no frame is ever won');
-        assert(lost <= 1, 'more frames are lost than there are');
+        assert(lost >= 0, 'the share of lost frames is negative');
+        assert(lost <= 1, 'the share of lost frames is greater than 1');
 
         if (this.goal < FRAME_MILLISECONDS * HELPED_SHARE) return LEVEL_FAST;
         if (this.level > LEVEL_PLAIN) return LEVEL_LAST;
@@ -125,21 +125,21 @@ export class HandheldPace {
     }
 
     private find_limit(mean: number, coarse: boolean): number {
-        assert(mean > 0, 'a frame takes time');
+        assert(mean > 0, 'the mean frame time is not positive');
 
         const slack = (coarse ? LATE_SHARE_MEAN : LATE_SHARE) * this.interval;
         const quick = mean <= ON_TIME_SHARE * this.goal;
         const limit = quick ? EVEN_SHARE * this.goal : this.goal + slack;
-        assert(limit > this.goal, 'a frame that is on time is not late');
+        assert(limit > this.goal, 'the limit does not exceed the target frame time');
 
         return limit;
     }
 
     private is_hopeless(): boolean {
-        assert(this.goal > 0, 'a frame takes time');
+        assert(this.goal > 0, 'the target frame time is not positive');
 
         const { goal, interval, stalls } = this;
-        assert(stalls.length > 0, 'there is no frame to judge');
+        assert(stalls.length > 0, 'the list of stall times is empty');
 
         if (!this.is_measured) return false;
         if (stalls.includes(0)) return false;
@@ -154,8 +154,8 @@ export class HandheldPace {
     }
 
     private judge(stalls: readonly number[], spent: number): void {
-        assert(stalls.length >= FRAMES_MIN, 'there are too few frames to judge');
-        assert(spent > 0, 'the frames took no time');
+        assert(stalls.length >= FRAMES_MIN, 'the sample has too few frames');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         const mean = spent / stalls.length;
         const sorted = [...stalls].sort((left, right) => left - right);
@@ -187,9 +187,9 @@ export class HandheldPace {
     }
 
     private lower({ lost, low, mean }: Sample): void {
-        assert(lost >= 0, 'no frame is ever won');
-        assert(low > 0, 'the quickest frames took no time');
-        assert(mean > 0, 'a frame takes time');
+        assert(lost >= 0, 'the share of lost frames is negative');
+        assert(low > 0, 'the frame time of the fast frames is not positive');
+        assert(mean > 0, 'the mean frame time is not positive');
 
         const { trial } = this;
         this.calm = 0;
@@ -231,8 +231,8 @@ export class HandheldPace {
     }
 
     private raise({ mean, spent }: Sample): void {
-        assert(mean > 0, 'a frame takes time');
-        assert(spent > 0, 'the frames took no time');
+        assert(mean > 0, 'the mean frame time is not positive');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         this.calm += spent;
 
@@ -262,8 +262,8 @@ export class HandheldPace {
     }
 
     private reconsider(frames: number, spent: number): boolean {
-        assert(frames > 0, 'there is no frame to judge');
-        assert(spent > 0, 'the frames took no time');
+        assert(frames > 0, 'the number of frames is not positive');
+        assert(spent > 0, 'the elapsed time is not positive');
 
         const { retreat } = this;
 
@@ -286,12 +286,12 @@ export class HandheldPace {
     private refuse(): void {
         this.refused = this.doubt;
         this.doubt = Math.min(PATIENCE_MAX, this.doubt * 2);
-        assert(this.refused > 0, 'nothing was refused');
+        assert(this.refused > 0, 'the backoff time is not positive');
     }
 
     private settle(level: number): void {
-        assert(level >= 0, 'the picture can not be sharper than sharp');
-        assert(level <= LEVEL_LAST, 'the picture can not lose more detail');
+        assert(level >= 0, 'the level is negative');
+        assert(level <= LEVEL_LAST, 'the level is greater than the last level');
 
         this.calm = 0;
         this.level = level;
@@ -303,13 +303,13 @@ export class HandheldPace {
 
     public get detail(): number {
         const detail = this.top * at(LADDER, this.level);
-        assert(detail > 0, 'the picture has no detail');
+        assert(detail > 0, 'the detail level is not positive');
 
         return detail;
     }
 
     public change(): void {
-        assert(this.level <= LEVEL_LAST, 'the picture can not lose more detail');
+        assert(this.level <= LEVEL_LAST, 'the level is greater than the last level');
 
         this.forget();
 
@@ -322,8 +322,8 @@ export class HandheldPace {
     }
 
     public expect({ fixed, whole }: Price): void {
-        assert(fixed >= 0, 'a picture is never made before it is begun');
-        assert(whole >= 0, 'a sharper picture is never made sooner');
+        assert(fixed >= 0, 'the fixed time is negative');
+        assert(whole >= 0, 'the variable time is negative');
 
         const prices = LADDER.map((detail) => fixed + whole * detail ** 2);
         const dear = at(prices, LEVEL_PLAIN) > FRAME_SLOW_MILLISECONDS;
@@ -336,7 +336,7 @@ export class HandheldPace {
     }
 
     public forget(): void {
-        assert(this.quickest > 0, 'the quickest frames took no time');
+        assert(this.quickest > 0, 'the shortest frame time is not positive');
 
         this.rest();
         this.interval = Math.max(INTERVAL_MIN, Math.min(this.interval, this.quickest));
@@ -344,7 +344,7 @@ export class HandheldPace {
     }
 
     public note(stall: number): void {
-        assert(stall >= 0, 'a frame takes time');
+        assert(stall >= 0, 'the stall time is negative');
 
         if (this.warm > 0) {
             this.warm -= 1 + Math.floor(stall / 500);
@@ -378,7 +378,7 @@ export class HandheldPace {
     }
 
     public skip(): void {
-        assert(this.warm <= WARM_FRAMES, 'the frames that do not count have no end');
+        assert(this.warm <= WARM_FRAMES, 'the number of warmup frames exceeds the limit');
 
         this.warm = Math.max(this.warm, WARM_FRAMES_WORK);
     }

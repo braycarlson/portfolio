@@ -49,8 +49,8 @@ async function open_room(): Promise<Room> {
     const context = new FakeContext();
     const sound = await Sound.open(context as unknown as AudioContext, LIBRARY);
     await sound.wake();
-    assert(context.state === 'running', 'the sound sleeps');
-    assert(context.played.length === 0, 'something plays before anybody comes');
+    assert(context.state === 'running', 'the audio context is not running');
+    assert(context.played.length === 0, 'a sound was played before the first visit');
 
     return { context, sound };
 }
@@ -61,11 +61,11 @@ async function visit(
     step: number,
     rate = RATE,
 ): Promise<void> {
-    assert(context.state === 'running', 'the sound sleeps');
-    assert(sound instanceof Sound, 'there is no sound');
-    assert(id.length > 0, 'a page has a name');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(rate > 0, 'nothing moves');
+    assert(context.state === 'running', 'the audio context is not running');
+    assert(sound instanceof Sound, 'the sound is not an instance of Sound');
+    assert(id.length > 0, 'the page id is empty');
+    assert(step >= 0, 'the step index is negative');
+    assert(rate > 0, 'the frame rate is not positive');
 
     await sound.prepare(id);
 
@@ -78,10 +78,10 @@ async function visit(
 }
 
 function find_side({ camera }: Moment, { place }: Sprite, { aspect, left }: Now): number {
-    assert(camera.tall > 0, 'the picture has no height');
-    assert(place.length === 3, 'the thing is nowhere');
-    assert(aspect > 0, 'the picture has no width');
-    assert(Number.isFinite(left), 'the picture is nowhere');
+    assert(camera.tall > 0, 'the view height of the camera is not positive');
+    assert(place.length === 3, 'the position does not have 3 coordinates');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(Number.isFinite(left), 'the share covered by the text is not finite');
 
     const { matrix } = create_view(camera, { aspect, center: [left, 0], lean: [0, 0] });
     const [across, ahead] = [0, 3].map((row) => (
@@ -90,14 +90,14 @@ function find_side({ camera }: Moment, { place }: Sprite, { aspect, left }: Now)
     )) as [number, number];
 
     const side = across / ahead;
-    assert(Number.isFinite(side), 'the thing is nowhere');
+    assert(Number.isFinite(side), 'the horizontal position is not finite');
 
     return side;
 }
 
 function is_lantern({ frame, sheet }: Sprite): boolean {
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
-    assert(frame < SHEETS[sheet].frames.length, 'nobody drew this picture');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(frame < SHEETS[sheet].frames.length, 'the frame index is out of range');
 
     return Object.entries(SHEETS[sheet].names).some(([name, drawn]) => (
         drawn === frame && name.startsWith('lantern-')
@@ -105,8 +105,8 @@ function is_lantern({ frame, sheet }: Sprite): boolean {
 }
 
 function list_played({ context }: Room, name: string): readonly Played[] {
-    assert(name.length > 0, 'a sound has a name');
-    assert(context.played.length > 0, 'nothing was played');
+    assert(name.length > 0, 'the sound name is empty');
+    assert(context.played.length > 0, 'the list of played sounds is empty');
 
     return context.played.filter((played) => find_family(played.name) === name);
 }
@@ -123,7 +123,7 @@ afterEach(() => {
 });
 
 describe('the places', () => {
-    test('the air comes slowly, goes on, and changes only with the place', async () => {
+    test('the air fades in and loops while the place is the same', async () => {
         const room = await open_room();
         await visit(room, 'unit', 0);
         await visit(room, 'unit', 1);
@@ -140,7 +140,7 @@ describe('the places', () => {
         expect(read_loud(way, STAYS * 2)).toBeCloseTo(open, 2);
     });
 
-    test('from one place to the next the air crosses over and the old one ends', async () => {
+    test('the air of 2 places crossfades and the previous air ends', async () => {
         const room = await open_room();
         await visit(room, 'snapshots', 0);
 
@@ -164,7 +164,7 @@ describe('the places', () => {
         }
     });
 
-    test('the walls of every place give back as much as they get', async () => {
+    test('the impulse response of each place has a power of 1', async () => {
         const room = await open_room();
 
         for (const id of ['evening', 'fuzzing', 'mutation', 'smoke', 'unit']) {
@@ -174,7 +174,7 @@ describe('the places', () => {
         expect(room.context.halls).toHaveLength(5);
 
         for (const { buffer, normalize } of room.context.halls) {
-            assert(buffer !== null, 'the place has no walls');
+            assert(buffer !== null, 'the convolver has no buffer');
 
             const power = [0, 1].reduce((sum, side) => (
                 buffer.getChannelData(side).reduce((most, value) => most + value ** 2, sum)
@@ -185,7 +185,7 @@ describe('the places', () => {
         }
     });
 
-    test('a place is loaded once, forgotten when it is far away, and loaded again', async () => {
+    test('a place is loaded once and loaded again after its removal', async () => {
         const { sound } = await open_room();
         await sound.prepare('start');
         await sound.prepare('unit');
@@ -202,7 +202,7 @@ describe('the places', () => {
 });
 
 describe('the effects', () => {
-    test('nothing is played outside of its clip, and nothing plays for ever', async () => {
+    test('each source plays only its clip and ends unless it loops', async () => {
         for (const id of ['load', 'pipeline', 'simulation', 'unit']) {
             const room = await open_room();
 
@@ -210,7 +210,7 @@ describe('the effects', () => {
 
             for (const { name, pack, source } of room.context.played) {
                 const clip = PACKS[pack]?.table[name];
-                assert(clip !== undefined, 'nobody recorded this');
+                assert(clip !== undefined, 'the clip is missing');
 
                 const [begins, ends] = source.loop
                     ? [source.loopStart, source.loopEnd]
@@ -227,7 +227,7 @@ describe('the effects', () => {
         }
     });
 
-    test('she and the cats walk and jump on the ground that is seen', async () => {
+    test('steps, paws and jumps use the clips of the visible ground', async () => {
         for (const { ground, id, name, step } of GROUNDS) {
             const room = await open_room();
             await visit(room, id, step);
@@ -237,7 +237,7 @@ describe('the effects', () => {
         }
     });
 
-    test('the seven lanterns play seven notes, one after another', async () => {
+    test('the 7 lanterns play the notes 1 to 7 in order', async () => {
         const room = await open_room();
         await visit(room, 'pipeline', 0);
 
@@ -248,7 +248,7 @@ describe('the effects', () => {
         for (const { source } of lights) expect(source.playbackRate.value).toBe(1);
     });
 
-    test('a lantern is heard on the side where it hangs', async () => {
+    test('the pan of a lantern matches its side in the picture', async () => {
         const room = await open_room();
         await visit(room, 'faults', 1);
 
@@ -269,7 +269,7 @@ describe('the effects', () => {
         }
     });
 
-    test('the same clip is never heard twice in a row', async () => {
+    test('the same clip is not played twice in a row', async () => {
         const room = await open_room();
         await visit(room, 'end-to-end', 0);
 
@@ -283,7 +283,7 @@ describe('the effects', () => {
         }
     });
 
-    test('the storm is over with its last step', async () => {
+    test('rain and wind stop after the step with the storm', async () => {
         const room = await open_room();
         await visit(room, 'faults', 0);
 
@@ -295,7 +295,7 @@ describe('the effects', () => {
         expect(storm.every(({ source }) => source.stops < room.context.currentTime)).toBe(true);
     });
 
-    test('a visit to every step leaves nothing behind', async () => {
+    test('the number of playing sounds is limited in each step', async () => {
         const room = await open_room();
 
         for (const { id, steps } of PAGES) {
@@ -317,8 +317,8 @@ describe('the effects', () => {
     });
 });
 
-describe('a rest', () => {
-    test('fades the sound out, then stops it, and the place comes back', async () => {
+describe('Sound.rest', () => {
+    test('fades the sound out and suspends the audio context until wake', async () => {
         const room = await open_room();
         await visit(room, 'faults', 0);
         vi.useFakeTimers();
@@ -343,7 +343,7 @@ describe('a rest', () => {
         expect(list_played(room, 'rain')).toHaveLength(2);
     });
 
-    test('is over at once when somebody comes back while it fades', async () => {
+    test('wake during the fade cancels the rest', async () => {
         const room = await open_room();
         await visit(room, 'unit', 0);
         vi.useFakeTimers();
@@ -362,7 +362,7 @@ describe('a rest', () => {
         expect(read_loud(way, context.currentTime + 2)).toBeGreaterThan(1);
     });
 
-    test('nothing follows the picture while the sound rests', async () => {
+    test('follow and touch do not play sounds after a rest', async () => {
         const { context, sound } = await open_room();
         await sound.prepare('unit');
         vi.useFakeTimers();

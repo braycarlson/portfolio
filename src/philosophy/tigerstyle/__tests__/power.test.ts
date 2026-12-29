@@ -9,18 +9,18 @@ const FRAMES = list_frames(LOOP * 2);
 const LAMPS = Object.freeze(['amp', 'lens', 'mike'] as const);
 
 function count_lit({ letters }: Cue): number {
-    assert(letters.length === LETTERS, 'the sign has sixteen letters');
+    assert(letters.length === LETTERS, 'the sign does not have 16 letters');
 
     return letters.reduce((sum, light) => sum + light, 0);
 }
 
 function read_show(clock: number): Cue {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     return read_cue(1, clock);
 }
 
-test('the stage is lit before anyone pulls the plug and dark once he has gone', () => {
+test('the lights are on in the first step and off in the last step', () => {
     for (const clock of list_frames(4)) {
         const [before, after] = [read_cue(0, clock), read_cue(2, clock)];
 
@@ -32,7 +32,7 @@ test('the stage is lit before anyone pulls the plug and dark once he has gone', 
 });
 
 describe('the thief', () => {
-    test('moves the plug only while he holds it', () => {
+    test('the plug moves only while the hand grips it', () => {
         for (let index = 1; index < FRAMES.length; index += 1) {
             const [before, now] = [at(FRAMES, index - 1), at(FRAMES, index)].map(read_show);
 
@@ -43,7 +43,7 @@ describe('the thief', () => {
         }
     });
 
-    test('never jumps', () => {
+    test('the arm, the hand and the plug move without jumps', () => {
         const jump = find_jump(LOOP * 2, (clock) => {
             const { grasp, pulled, reach } = read_show(clock);
 
@@ -55,7 +55,7 @@ describe('the thief', () => {
 });
 
 describe('the lights', () => {
-    test('go out after the plug and come back after it', () => {
+    test('turn off after the plug is pulled and on after it is plugged in', () => {
         for (const clock of list_frames(LOOP)) {
             const cue = read_show(clock);
             const lit = count_lit(cue) === LETTERS && LAMPS.every((lamp) => cue[lamp] === 1);
@@ -73,7 +73,7 @@ describe('the lights', () => {
         }
     });
 
-    test('are as they were when the loop starts again', () => {
+    test('have the same state at the end and at the start of the loop', () => {
         const [last, first] = [read_show(LOOP - 1e-6), read_show(LOOP)];
 
         expect(last.letters).toEqual(first.letters);
@@ -83,7 +83,7 @@ describe('the lights', () => {
     });
 });
 
-test('the plug only sparks when it comes out', () => {
+test('the plug does not spark while it is in the socket', () => {
     for (const clock of list_frames(LOOP)) {
         const { pulled, spark } = read_show(clock);
 

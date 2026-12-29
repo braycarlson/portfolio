@@ -108,11 +108,11 @@ const DRUMS: Drawing = Object.freeze({
 const DRAWINGS = Object.freeze([PIANO, BASS, TRUMPET, DRUMS] as const);
 
 function read_place(from: number, [x, y]: Pair): Vector {
-    assert(Number.isFinite(from), 'a drawing starts somewhere');
-    assert(Number.isFinite(x + y), 'a point is somewhere');
+    assert(Number.isFinite(from), 'the start position is not finite');
+    assert(Number.isFinite(x + y), 'the position is not finite');
 
     const place: Vector = [from + x * WIDE, FLOOR + y * TALL, 0];
-    assert(Math.abs(place[0]) < 2.6, 'the drawing runs off the napkin');
+    assert(Math.abs(place[0]) < 2.6, 'the drawing is outside the napkin');
 
     return place;
 }
@@ -149,9 +149,9 @@ export const FILLS: readonly Line[] = Object.freeze(DRAWINGS.map(({ fill, from }
 }));
 
 export function read_pen(lines: readonly Line[], clock: number, home: Pair): Pen {
-    assert(lines.length > 0, 'there is nothing to draw');
-    assert(clock >= 0, 'time ran backwards');
-    assert(home.length === 2, 'the pen comes from somewhere');
+    assert(lines.length > 0, 'the list of lines is empty');
+    assert(clock >= 0, 'the clock is negative');
+    assert(home.length === 2, 'the home position does not have 2 coordinates');
 
     const index = lines.findIndex(({ until }) => clock < until);
     const last = at(lines, lines.length - 1);
@@ -175,19 +175,19 @@ export function read_pen(lines: readonly Line[], clock: number, home: Pair): Pen
 }
 
 export function read_share({ from, until }: Line, clock: number): number {
-    assert(until > from, 'a line takes time to draw');
-    assert(clock >= 0, 'time ran backwards');
+    assert(until > from, 'the duration of the line is not positive');
+    assert(clock >= 0, 'the clock is negative');
 
     const share = Math.min(1, Math.max(0, (clock - from) / (until - from)));
-    assert(share <= 1, 'a line is drawn past its end');
+    assert(share <= 1, 'the share is greater than 1');
 
     return share;
 }
 
 function move(from: Pair, to: Pair, share: number, rested: number): Pen {
-    assert(from.length === to.length, 'the pen moves over the paper');
-    assert(share >= 0, 'a share is never negative');
-    assert(rested >= 0, 'the pen is never below the paper');
+    assert(from.length === to.length, 'the numbers of coordinates differ');
+    assert(share >= 0, 'the share is negative');
+    assert(rested >= 0, 'the rest factor is negative');
 
     return {
         lifted: Math.sin(Math.PI * share) * LIFT_HIGH + rested * share * LIFT_HIGH,
@@ -196,10 +196,10 @@ function move(from: Pair, to: Pair, share: number, rested: number): Pen {
 }
 
 function read_end({ points }: Line): Pair {
-    assert(points.length > 1, 'a line has two ends');
+    assert(points.length > 1, 'the line has fewer than 2 points');
 
     const [x, y] = at(points, points.length - 1);
-    assert(Number.isFinite(x + y), 'a line ends somewhere');
+    assert(Number.isFinite(x + y), 'the end position is not finite');
 
     return [x, y];
 }

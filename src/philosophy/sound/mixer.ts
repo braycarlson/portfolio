@@ -38,7 +38,7 @@ function create_clip(): Float32Array<ArrayBuffer> {
         curve[index] = Math.sign(height) * kept;
     }
 
-    assert(curve.every((height) => Math.abs(height) <= 1), 'nothing is louder than full');
+    assert(curve.every((height) => Math.abs(height) <= 1), 'a curve value is outside -1 to 1');
 
     return curve;
 }
@@ -56,8 +56,8 @@ export class Mixer {
     public readonly touch: GainNode;
 
     constructor(context: BaseAudioContext, library: Library) {
-        assert(context.state !== 'closed', 'nothing can be heard any more');
-        assert(library.complete, 'a sound is missing');
+        assert(context.state !== 'closed', 'the audio context is closed');
+        assert(library.complete, 'the library is not complete');
 
         this.context = context;
         this.library = library;
@@ -82,7 +82,7 @@ export class Mixer {
     }
 
     public cut(time: number): void {
-        assert(time >= 0, 'time starts at zero');
+        assert(time >= 0, 'the time is negative');
 
         for (const { gain, source } of this.playing) {
             gain.cancelScheduledValues(time);
@@ -94,16 +94,16 @@ export class Mixer {
     }
 
     public fade(level: number, time: number, seconds: number): void {
-        assert(level >= 0, 'nothing is quieter than silence');
-        assert(time >= 0, 'time starts at zero');
-        assert(seconds > 0, 'a fade takes time');
+        assert(level >= 0, 'the level is negative');
+        assert(time >= 0, 'the time is negative');
+        assert(seconds > 0, 'the fade time is not positive');
 
         this.master.gain.cancelScheduledValues(time);
         this.master.gain.setTargetAtTime(LEVEL_FULL * level, time, seconds / FADE_PARTS);
     }
 
     public furnish(): boolean {
-        assert(this.rooms <= ROOM_PARTS, 'the room has fewer parts');
+        assert(this.rooms <= ROOM_PARTS, 'the number of room parts is out of range');
 
         if (this.rooms === ROOM_PARTS) return true;
 
@@ -130,9 +130,9 @@ export class Mixer {
     }
 
     public hush(level: number, time: number, seconds: number): void {
-        assert(level >= 0, 'nothing is quieter than silence');
-        assert(time >= 0, 'time starts at zero');
-        assert(seconds > 0, 'a fade takes time');
+        assert(level >= 0, 'the level is negative');
+        assert(time >= 0, 'the time is negative');
+        assert(seconds > 0, 'the fade time is not positive');
 
         for (const { gain } of [this.echo, this.scene]) {
             gain.cancelScheduledValues(time);
@@ -141,12 +141,12 @@ export class Mixer {
     }
 
     public play({ gain, index, name, out = this.scene, pan, rate }: Voice, time: number): void {
-        assert(gain >= 0, 'nothing is quieter than silence');
-        assert(index < describe_sound(name).total, 'there are fewer of these');
-        assert(out.context === this.context, 'both belong to the same picture');
-        assert(Math.abs(pan) <= 1, 'a sound comes from the left, the right, or between');
-        assert(rate > 0, 'nothing sounds backwards');
-        assert(time >= 0, 'time starts at zero');
+        assert(gain >= 0, 'the gain is negative');
+        assert(index < describe_sound(name).total, 'the sound index is out of range');
+        assert(out.context === this.context, 'the output belongs to a different context');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(rate > 0, 'the playback rate is not positive');
+        assert(time >= 0, 'the time is negative');
 
         this.playing = this.playing.filter(({ until }) => until > time);
         const { most, room } = describe_sound(name);

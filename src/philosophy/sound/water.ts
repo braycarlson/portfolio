@@ -6,7 +6,7 @@ import { create_samples, fade_edges } from './samples';
 import type { Random } from '@/philosophy/engine/random';
 
 export function render_close(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two falls are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const lower = 0.94 + 0.12 * random();
 
@@ -53,7 +53,7 @@ export function render_close(random: Random): Float32Array {
 }
 
 export function render_drop(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two drops are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const samples = create_samples(0.5);
     const radius = 0.0021 + 0.0022 * random();
@@ -71,7 +71,7 @@ export function render_drop(random: Random): Float32Array {
 }
 
 export function render_plunge(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two falls are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bends: [{ attack: 0.006, fade: 0.1, from: 82, gain: 0.6, glide: 0.08, to: 62 }],
@@ -118,7 +118,7 @@ export function render_plunge(random: Random): Float32Array {
 }
 
 export function render_rise(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two rises are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bubbles: [{

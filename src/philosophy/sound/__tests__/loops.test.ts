@@ -6,7 +6,7 @@ import { find_peak } from '../samples';
 import { find_pitch, measure_powers, share_of } from './spectrum';
 
 function find_steps(loop: Float32Array): { readonly seam: number; readonly usual: number } {
-    assert(loop.length > 1, 'a loop has more than one sample');
+    assert(loop.length > 1, 'the loop has fewer than 2 samples');
 
     const steps = loop.map((sample, index) => {
         return Math.abs(sample - (loop[(index + 1) % loop.length] ?? 0));
@@ -16,19 +16,19 @@ function find_steps(loop: Float32Array): { readonly seam: number; readonly usual
 }
 
 function shape_low(hertz: number): number {
-    assert(hertz > 0, 'a pitch is above zero');
+    assert(hertz > 0, 'the frequency is not positive');
 
     return hertz < 500 ? 1 : 0;
 }
 
 function shape_saw(hertz: number): number {
-    assert(hertz > 0, 'a pitch is above zero');
+    assert(hertz > 0, 'the frequency is not positive');
 
     return 100 / hertz;
 }
 
 describe('a loop', () => {
-    test('goes round without a step', () => {
+    test('has no discontinuity at its seam', () => {
         const random = create_random(11);
         const swells = [{ depth: 0.3, turns: 3 }];
         const loop = swell_loop(create_noise_loop(random, shape_low), random, swells);
@@ -39,7 +39,7 @@ describe('a loop', () => {
         expect(usual).toBeLessThan(0.2);
     });
 
-    test('of noise has the pitches it is given', () => {
+    test('of noise has the spectrum of its shape function', () => {
         const loop = create_noise_loop(create_random(12), shape_low);
         const powers = measure_powers(loop);
 
@@ -48,7 +48,7 @@ describe('a loop', () => {
         expect(find_peak(loop)).toBeCloseTo(1, 6);
     });
 
-    test('of a tone is in tune and lies round its pitches', () => {
+    test('of a tone is in tune and has no power between the harmonics', () => {
         const hertz = 116.54;
         const loop = create_tone_loop(create_random(13), { cents: 9, hertz, shape: shape_saw });
         const powers = measure_powers(loop);
@@ -59,7 +59,7 @@ describe('a loop', () => {
         expect(between).toBeLessThan(1e-6);
     });
 
-    test('gets louder and softer as often as it is told to', () => {
+    test('swell_loop applies the depth and the turns of a swell', () => {
         const loop = new Float32Array(2 ** 18).fill(1);
         const swollen = swell_loop(loop, create_random(14), [{ depth: 0.4, turns: 2 }]);
         const lows = swollen.filter((sample) => sample < 0.65).length;

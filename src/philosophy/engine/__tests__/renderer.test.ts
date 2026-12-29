@@ -29,15 +29,15 @@ class FakeBrowser {
     private readonly shown: string;
 
     constructor(shown: string, hidden: string | null) {
-        assert(shown.length > 0, 'the browser shows some name');
-        assert(hidden !== '', 'the hidden name is not empty');
+        assert(shown.length > 0, 'the renderer name is empty');
+        assert(hidden !== '', 'the unmasked renderer name is empty');
 
         this.hidden = hidden;
         this.shown = shown;
     }
 
     public find_extension(name: string): object | null {
-        assert(name === 'WEBGL_debug_renderer_info', 'nobody needs this extension');
+        assert(name === 'WEBGL_debug_renderer_info', 'the extension name is unexpected');
 
         this.asked += 1;
 
@@ -53,23 +53,23 @@ class FakeBrowser {
     }
 
     public read(what: number): string {
-        assert([RENDERER, RENDERER_UNMASKED].includes(what), 'nobody needs this number');
+        assert([RENDERER, RENDERER_UNMASKED].includes(what), 'the parameter is unsupported');
 
         if (what === RENDERER) return this.shown;
 
-        assert(this.hidden !== null, 'the browser keeps this name to itself');
+        assert(this.hidden !== null, 'the unmasked renderer name is null');
 
         return this.hidden;
     }
 }
 
 function describe_kind(kind: string): Renderer {
-    assert(['mobile', 'neither', 'software'].includes(kind), 'there is no such kind of chip');
+    assert(['mobile', 'neither', 'software'].includes(kind), 'the kind of chip is unknown');
 
     return { mobile: kind === 'mobile', software: kind === 'software' };
 }
 
-describe('a device', () => {
+describe('is_handheld', () => {
     afterEach(close_browser);
 
     test.each([
@@ -78,7 +78,7 @@ describe('a device', () => {
         ['phone', true],
         ['phone_hovering', true],
         ['tablet_pen', true],
-    ] as const)('that is a %s is held in a hand: %p', (name, held) => {
+    ] as const)('the result for a %s is %p', (name, held) => {
         vi.stubGlobal('matchMedia', (query: string) => ({
             matches: answer_media(query, DEVICES[name]),
         }));
@@ -87,22 +87,22 @@ describe('a device', () => {
     });
 });
 
-describe('the name of a graphics chip', () => {
-    test.each(RENDERERS)('tells what "%s" is', (name, kind) => {
+describe('read_renderer', () => {
+    test.each(RENDERERS)('detects the kind of "%s"', (name, kind) => {
         const browser = new FakeBrowser(name, null);
 
         expect(read_renderer(browser.open())).toEqual(describe_kind(kind));
         expect(browser.asked).toBe(0);
     });
 
-    test.each(RENDERERS)('tells what "%s" is where the browser hides it', (name, kind) => {
+    test.each(RENDERERS)('detects the kind of "%s" from the unmasked name', (name, kind) => {
         const browser = new FakeBrowser(NAME_HIDDEN, name);
 
         expect(read_renderer(browser.open())).toEqual(describe_kind(kind));
         expect(browser.asked).toBe(1);
     });
 
-    test('can stay a secret', () => {
+    test('returns neither kind if the unmasked name is not available', () => {
         const browser = new FakeBrowser(NAME_HIDDEN, null);
 
         expect(read_renderer(browser.open())).toEqual(describe_kind('neither'));

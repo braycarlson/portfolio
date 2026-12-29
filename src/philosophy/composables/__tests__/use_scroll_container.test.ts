@@ -6,7 +6,7 @@ import { use_scroll_container } from '../use_scroll_container';
 const GESTURES = Object.freeze(['keydown', 'touchend', 'touchstart', 'wheel']);
 
 function create_element(tall: number): HTMLElement {
-    assert(tall > 0, 'the element is empty');
+    assert(tall > 0, 'the scroll height is not positive');
 
     const sizes = { 'clientHeight': 200, 'scrollHeight': tall };
 
@@ -14,9 +14,9 @@ function create_element(tall: number): HTMLElement {
 }
 
 function is_held(tall: number, name: string, key = ''): boolean {
-    assert(tall > 0, 'the element is empty');
-    assert(name.length > 0, 'an event has a name');
-    assert(typeof key === 'string', 'a key has a name');
+    assert(tall > 0, 'the scroll height is not positive');
+    assert(name.length > 0, 'the event name is empty');
+    assert(typeof key === 'string', 'the key is not a string');
 
     const element = create_element(tall);
     const container = shallowRef(element);
@@ -33,14 +33,14 @@ function is_held(tall: number, name: string, key = ''): boolean {
     return stopped.mock.calls.length > 0;
 }
 
-describe('words that are longer than their window', () => {
-    test.each(GESTURES)('keep every %s for themselves', (name) => {
+describe('use_scroll_container', () => {
+    test.each(GESTURES)('stops the propagation of %s only if the content overflows', (name) => {
         expect(is_held(201.4, name)).toBe(true);
         expect(is_held(201, name)).toBe(false);
         expect(is_held(200, name)).toBe(false);
     });
 
-    test('leave the keys that move sideways to the page', () => {
+    test('does not stop the propagation of the left and right arrow keys', () => {
         const keys = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'PageDown', 'PageUp'];
         const held = keys.filter((key) => is_held(400, 'keydown', key));
         expect(held).toEqual(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']);

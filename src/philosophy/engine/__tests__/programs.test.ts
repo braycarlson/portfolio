@@ -21,8 +21,8 @@ class FakeLinker implements Linker {
     }
 
     public finish(link: ProgramLink): Program {
-        assert(this.linked.has(link), 'asking too early stops the page');
-        assert(!this.taken.has(link), 'a program is finished once');
+        assert(this.linked.has(link), 'the program is not linked');
+        assert(!this.taken.has(link), 'the program is already finished');
 
         this.taken.add(link);
 
@@ -30,13 +30,13 @@ class FakeLinker implements Linker {
     }
 
     public is_linked(link: ProgramLink): boolean {
-        assert(this.ordered.has(link), 'nobody ordered this program');
+        assert(this.ordered.has(link), 'the program was not ordered');
 
         return this.linked.has(link);
     }
 
     public link({ fragment }: ProgramSource): ProgramLink {
-        assert(fragment.length > 0, 'the shader is empty');
+        assert(fragment.length > 0, 'the fragment shader is empty');
 
         const link = { done: {}, handle: {}, shaders: [] } as unknown as ProgramLink;
         this.ordered.set(link, fragment);
@@ -50,8 +50,8 @@ class FakeLinker implements Linker {
 }
 
 function count_orders({ orders }: FakeLinker, kit: Kit, multipass: boolean): number {
-    assert(KITS.includes(kit), 'no page uses this kit');
-    assert(orders.length > 0, 'nothing is ordered yet');
+    assert(KITS.includes(kit), 'the kit is not in the list of kits');
+    assert(orders.length > 0, 'the list of orders is empty');
 
     const { scene } = create_kit_sources(kit, multipass);
 
@@ -69,8 +69,8 @@ function start(multipass: boolean): { linker: FakeLinker; programs: Programs } {
 describe.each<[string, boolean]>([
     ['a computer', false],
     ['a phone', true],
-])('programs are built ahead of the pages that need them on %s', (_, multipass) => {
-    test('nothing is ready until the browser is done', () => {
+])('Programs on %s', (_, multipass) => {
+    test('find_shared and find_kit return null until the programs are linked', () => {
         const { linker, programs } = start(multipass);
         programs.advance(true);
 
@@ -85,7 +85,7 @@ describe.each<[string, boolean]>([
         expect(programs.left).toBe(2);
     });
 
-    test('only what is wanted is built while the picture moves', () => {
+    test('advance(false) builds only the requested kit', () => {
         const { linker, programs } = start(multipass);
 
         for (let frame = 0; frame < 10; frame += 1) {
@@ -100,7 +100,7 @@ describe.each<[string, boolean]>([
         expect(early).toEqual([0, 0]);
     });
 
-    test('everything is built once, one kit after another, in the order of the pages', () => {
+    test('advance(true) builds each kit once, in the order of the pages', () => {
         const { linker, programs } = start(multipass);
         const waiting: number[] = [];
 
@@ -121,7 +121,7 @@ describe.each<[string, boolean]>([
         expect(KITS.every((kit) => programs.find_kit(kit) !== null)).toBeTrue();
     });
 
-    test('a page that somebody asks for goes first', () => {
+    test('a requested kit is built before the kit of an earlier page', () => {
         const { linker, programs } = start(multipass);
         linker.settle();
         programs.advance(false);
@@ -135,7 +135,7 @@ describe.each<[string, boolean]>([
         expect(count_orders(linker, KIT_WIDE, multipass)).toBe(1);
     });
 
-    test('the pages after the one that is shown go first', () => {
+    test('after look_from, the kits from that page on are built first', () => {
         const { linker, programs } = start(multipass);
         programs.look_from(PAGE_WIDE);
         const built: (Kit | undefined)[] = [];
@@ -153,7 +153,7 @@ describe.each<[string, boolean]>([
         expect(programs.left).toBe(1);
     });
 
-    test('the second rays have programs of their own where one for all is too large', () => {
+    test('bounce and fxaa are null unless multipass is true', () => {
         const { linker, programs } = start(multipass);
         linker.settle();
         programs.advance(false);
@@ -167,10 +167,10 @@ describe.each<[string, boolean]>([
     });
 });
 
-describe('a browser that stops for every program', () => {
+describe('Programs without parallel shader compilation', () => {
     test.each<[string, boolean, number]>([
-        ['a phone builds one after another, so that a tap waits for one at most', true, 1],
-        ['a computer builds a whole page at once', false, 2],
+        ['a phone links 1 program per frame', true, 1],
+        ['a computer links all programs of a page in 1 frame', false, 2],
     ])('%s', (_, multipass, most) => {
         const { linker, programs } = start(multipass);
         linker.busy = true;
@@ -191,7 +191,7 @@ describe('a browser that stops for every program', () => {
         expect(Math.max(...counts)).toBe(most);
     });
 
-    test('a page that is half built is finished at once when somebody asks for it', () => {
+    test('request orders the missing programs of a partly built kit once', () => {
         const { linker, programs } = start(true);
         linker.busy = true;
         linker.settle();

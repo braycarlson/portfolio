@@ -14,7 +14,7 @@
                 <div class="about-body">
                     <p class="body-text">
                         I was born in Saskatoon and raised across the
-                        Canadian prairies — Swift Current, Lacombe,
+                        Canadian prairies: Swift Current, Lacombe,
                         Edmonton, Lethbridge, and now Calgary. I spent
                         most of my early years in the small city of Lacombe,
                         doing manual labour. And when the pandemic put
@@ -26,7 +26,7 @@
                         Lethbridge and graduated with great distinction.
                         The pull toward programming was immediate.
                         My classmates counted the hours until they could get
-                        home to play video games. I played them too — and spent
+                        home to play video games. I played them too, and spent
                         the whole time wishing I were back at my desk writing
                         code. I would rather be creating than doing
                         just about anything else.

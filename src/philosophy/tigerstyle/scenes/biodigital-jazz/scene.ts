@@ -138,10 +138,10 @@ export class BiodigitalJazz implements Scene {
     private world = 0;
 
     private constructor(library: Library, cast: Cast, stage: Stage, company: Company) {
-        assert(library !== null, 'live ink comes from the library');
-        assert(cast.layout.groups.length > 1, 'the sign is painted');
-        assert(stage.players.length > 0, 'nobody plays');
-        assert(company.casts.length > 0, 'nobody takes a bow');
+        assert(library !== null, 'the library is null');
+        assert(cast.layout.groups.length > 1, 'the cast has fewer than 2 groups');
+        assert(stage.players.length > 0, 'the stage has no players');
+        assert(company.casts.length > 0, 'the company has no casts');
 
         this.cast = cast;
         this.cat = new Cat(cast, library.ink('tail', { points: 28, strokes: 2 }, ['tail']));
@@ -153,7 +153,7 @@ export class BiodigitalJazz implements Scene {
     }
 
     public static async load(library: Library): Promise<BiodigitalJazz> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [cast, stage] = await Promise.all([
             library.load(cast_layout, cast_address),
@@ -164,8 +164,8 @@ export class BiodigitalJazz implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { cast, company, confetti, sign, stage, tune } = this;
         const bows = this.cue(now);
@@ -196,8 +196,8 @@ export class BiodigitalJazz implements Scene {
     }
 
     private bow(spent: number, lit: number): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(lit >= 0, 'the light level is negative');
 
         const { cat, company, confetti, stage } = this;
         const revealed = smooth(1.1, 2, this.shown);
@@ -214,8 +214,8 @@ export class BiodigitalJazz implements Scene {
     }
 
     private cue({ step }: Now): boolean {
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(this.dark >= 0, 'nothing is brighter than lit');
+        assert(step >= 0, 'the step index is negative');
+        assert(this.dark >= 0, 'the darkness is negative');
 
         const goal = step === 2;
 
@@ -237,11 +237,11 @@ export class BiodigitalJazz implements Scene {
     }
 
     private light({ aspect, spent, started, step }: Now, lit: number): void {
-        assert(aspect > 0, 'the picture has no width');
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(aspect > 0, 'the aspect ratio is not positive');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
+        assert(lit >= 0, 'the light level is negative');
 
         const { cast, color, world } = this;
         const goes = this.bows !== (step === 2);
@@ -261,8 +261,8 @@ export class BiodigitalJazz implements Scene {
     }
 
     private perform(now: Now, lit: number): void {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(lit >= 0, 'the light level is negative');
 
         const { stage, tune } = this;
         stage.advance(now);
@@ -272,9 +272,9 @@ export class BiodigitalJazz implements Scene {
     }
 
     private read_clock({ since, step }: Now, bows: boolean): number {
-        assert(since >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(typeof bows === 'boolean', 'the band plays or bows');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
+        assert(typeof bows === 'boolean', 'the bows flag is not a boolean');
 
         if (bows) return step === 2 ? this.shown : 0;
 
@@ -282,8 +282,8 @@ export class BiodigitalJazz implements Scene {
     }
 
     private read_look(bows: boolean): Look {
-        assert(typeof bows === 'boolean', 'the band plays or bows');
-        assert(this.color >= 0, 'the color comes in from grey');
+        assert(typeof bows === 'boolean', 'the bows flag is not a boolean');
+        assert(this.color >= 0, 'the color level is negative');
 
         const bar = this.world / 4;
         const from = at(HAZES, Math.floor(bar) % HAZES.length);
@@ -313,11 +313,11 @@ export class BiodigitalJazz implements Scene {
     }
 
     private read_shine({ letter, place, share }: Lamp, bows: boolean, lit: number): Shine {
-        assert(letter < VOICES.length, 'every letter answers to a drum');
-        assert(place.length === 3, 'a lamp is somewhere');
-        assert(share >= 0, 'a lamp is somewhere along its letter');
-        assert(typeof bows === 'boolean', 'the band plays or bows');
-        assert(lit >= 0, 'nothing is darker than dark');
+        assert(letter < VOICES.length, 'the letter index is out of range');
+        assert(place.length === 3, 'the lamp position does not have 3 coordinates');
+        assert(share >= 0, 'the share is negative');
+        assert(typeof bows === 'boolean', 'the bows flag is not a boolean');
+        assert(lit >= 0, 'the light level is negative');
 
         if (bows) {
             const slammed = smooth(0, 0.05, this.shown - SLAM_FROM - letter * SLAM);

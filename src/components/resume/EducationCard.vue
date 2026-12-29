@@ -19,7 +19,7 @@
                             >University of Lethbridge</a>
                         </p>
                     </div>
-                    <span class="edu-date">2020 – 2024</span>
+                    <span class="edu-date">2020 - 2024</span>
                 </div>
                 <div class="edu-details">
                     <div class="edu-detail">
@@ -54,7 +54,7 @@
                             >Northern Alberta Institute of Technology</a>
                         </p>
                     </div>
-                    <span class="edu-date">2015 – 2017</span>
+                    <span class="edu-date">2015 - 2017</span>
                 </div>
             </div>
         </div>

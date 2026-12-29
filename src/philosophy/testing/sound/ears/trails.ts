@@ -36,10 +36,10 @@ export class Trails {
     private shrank = -Infinity;
 
     public follow(after: Seen, before: Seen): Strike[] {
-        assert(after.now.step === before.now.step, 'the trails belong to another step');
+        assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
         const [trails, old] = [find_drawn(after), find_drawn(before)];
-        assert(trails.length <= TRAILS_MOST, 'there are too many trails');
+        assert(trails.length <= TRAILS_MOST, 'the number of trails exceeds the maximum');
 
         return trails.flatMap((trail, index): Strike[] => {
             const last = old[index];
@@ -63,8 +63,8 @@ export class Trails {
     }
 
     private begin({ now }: Seen, pan: number): Strike[] {
-        assert(Math.abs(pan) <= 1, 'the trail is outside of the picture');
-        assert(now.time >= now.clock, 'the step is older than the scene');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(now.time >= now.clock, 'the scene time is less than the step time');
 
         if (now.time - this.began < GAP) return [];
 
@@ -76,8 +76,8 @@ export class Trails {
     }
 
     private shrink({ now }: Seen, pan: number): Strike[] {
-        assert(Math.abs(pan) <= 1, 'the trail is outside of the picture');
-        assert(now.time >= now.clock, 'the step is older than the scene');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(now.time >= now.clock, 'the scene time is less than the step time');
 
         const rested = now.time - this.shrank > RESTS;
         this.shrank = now.time;
@@ -92,8 +92,8 @@ export class Trails {
 }
 
 export function hear_runners(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'the trails belong to another step');
-    assert(MARKS.length === 2, 'a runner moves twice');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(MARKS.length === 2, 'the number of marks is not 2');
 
     return RUNNERS.flatMap(({ note, tint }) => {
         const [now, old] = [find_runner(after, tint), find_runner(before, tint)];
@@ -109,7 +109,7 @@ export function hear_runners(after: Seen, before: Seen): Strike[] {
 }
 
 export function watch_shimmer(after: Seen, before: Seen): Shimmer {
-    assert(after.now.step === before.now.step, 'the trails belong to another step');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
 
     const [trails, old] = [find_drawn(after), find_drawn(before)];
 
@@ -121,61 +121,61 @@ export function watch_shimmer(after: Seen, before: Seen): Shimmer {
 
     const sum = growing.reduce((all, trail) => all + pan_to(after, find_end(trail)), 0);
     const pan = sum / Math.max(growing.length, 1);
-    assert(Math.abs(pan) <= 1, 'the trails are outside of the picture');
+    assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
     return { count: growing.length, pan };
 }
 
 function find_drawn({ moment: { area, trails } }: Seen): Trail[] {
-    assert(area.length > 0, 'the trails are nowhere');
-    assert(trails.length <= TRAILS_MOST, 'there are too many trails');
+    assert(area.length > 0, 'the area name is empty');
+    assert(trails.length <= TRAILS_MOST, 'the number of trails exceeds the maximum');
 
     return area === BELLS ? [] : trails.filter((trail) => !is_runner(trail));
 }
 
 function find_end({ points }: Trail): number {
-    assert(points.length > 0, 'the trail has no length');
+    assert(points.length > 0, 'the trail has no points');
 
     const end = at(points, points.length - 1)[0];
-    assert(Number.isFinite(end), 'the trail leads nowhere');
+    assert(Number.isFinite(end), 'the end of the trail is not finite');
 
     return end;
 }
 
 function find_runner({ moment }: Seen, tint: Vector): Trail | undefined {
-    assert(tint.length === 3, 'a trail has a color');
-    assert(moment.trails.length <= TRAILS_MOST, 'there are too many trails');
+    assert(tint.length === 3, 'the tint does not have 3 channels');
+    assert(moment.trails.length <= TRAILS_MOST, 'the number of trails exceeds the maximum');
 
     return moment.trails.find((trail) => is_tinted(trail, tint));
 }
 
 function find_width({ points }: Trail): number {
-    assert(points.length > 0, 'the trail has no length');
+    assert(points.length > 0, 'the trail has no points');
 
     const sides = points.map(([x]) => x);
     const width = Math.max(...sides) - Math.min(...sides);
-    assert(width >= 0, 'the trail has no width');
+    assert(width >= 0, 'the width of the trail is negative');
 
     return width;
 }
 
 function is_red({ tint: [red, green, blue] }: Trail): boolean {
-    assert(Number.isFinite(red + green + blue), 'the trail has no color');
-    assert(REDDER > 1, 'red is redder than the rest');
+    assert(Number.isFinite(red + green + blue), 'the tint of the trail is not finite');
+    assert(REDDER > 1, 'the minimum ratio of the red channel is not greater than 1');
 
     return red > green * REDDER && red > blue * REDDER;
 }
 
 function is_runner(trail: Trail): boolean {
-    assert(RUNNERS.length === 2, 'two of them race');
-    assert(trail.tint.length === 3, 'a trail has a color');
+    assert(RUNNERS.length === 2, 'the number of runners is not 2');
+    assert(trail.tint.length === 3, 'the tint of the trail does not have 3 channels');
 
     return RUNNERS.some(({ tint }) => is_tinted(trail, tint));
 }
 
 function is_tinted({ tint }: Trail, color: Vector): boolean {
-    assert(tint.length === color.length, 'a trail has a color');
-    assert(color.every(Number.isFinite), 'the color is unknown');
+    assert(tint.length === color.length, 'the lengths of the tint and the color differ');
+    assert(color.every(Number.isFinite), 'a channel of the color is not finite');
 
     return tint.every((value, axis) => Math.abs(value - at(color, axis)) < 0.01);
 }

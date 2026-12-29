@@ -51,7 +51,7 @@ interface Body {
 type Seat = Pick<Now, 'aspect' | 'left'>;
 
 function collect(moment: Moment): number[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
 
     const { beams, contacts, halos, lamps, sprites, trails } = moment;
 
@@ -66,8 +66,8 @@ function collect(moment: Moment): number[] {
 }
 
 function find_actor(moment: Moment, sheet: SheetName): number {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
 
     const found = find_figures(moment.sprites, sheet);
     expect(found).toHaveLength(1);
@@ -76,8 +76,8 @@ function find_actor(moment: Moment, sheet: SheetName): number {
 }
 
 function find_bodies(moment: Moment): Body[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(BUGS.length > 0, 'no beetle was ever drawn');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(BUGS.length > 0, 'the list of beetle frames is empty');
 
     return moment.sprites.filter((sprite) => !is_face(sprite)).flatMap((sprite): Body[] => {
         const { frame, place, sheet } = sprite;
@@ -95,15 +95,15 @@ function find_bugs(): number[] {
     const shells = ['mite-', 'plum-', 'teal-'];
     const names = Object.entries(SHEETS.common.names);
     const bugs = names.filter(([name]) => shells.some((shell) => name.startsWith(shell)));
-    assert(bugs.length > shells.length, 'some of the beetles are missing');
+    assert(bugs.length > shells.length, 'there are not more beetle frames than shells');
 
     return bugs.map(([, frame]) => frame);
 }
 
 function find_cut(moment: Moment, before: Moment, screen: Seat): SheetName[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(before.sprites.length > 0, 'nobody was there');
-    assert(screen.aspect > 0, 'the picture has no width');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(before.sprites.length > 0, 'the previous list of sprites is empty');
+    assert(screen.aspect > 0, 'the aspect ratio is not positive');
 
     return PARTY.filter((name) => {
         const spot = find_actor(moment, name) - moment.camera.focus[0];
@@ -115,10 +115,10 @@ function find_cut(moment: Moment, before: Moment, screen: Seat): SheetName[] {
 }
 
 function find_shown(moment: Moment, sheet: SheetName, { aspect, left }: Seat): number {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(aspect > 0, 'the picture has no width');
-    assert(left >= 0, 'the words cover less than nothing');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(left >= 0, 'the share covered by the text is negative');
 
     const { matrix } = create_view(moment.camera, { aspect, center: [left, 0], lean: [0, 0] });
     const sprite = at(find_figures(moment.sprites, sheet), 0);
@@ -133,16 +133,16 @@ function find_shown(moment: Moment, sheet: SheetName, { aspect, left }: Seat): n
     }) as [number, number];
 
     const share = (Math.min(to, 1) - Math.max(from, 2 * left - 1)) / (to - from);
-    assert(share <= 1, 'more of the actor is seen than there is');
+    assert(share <= 1, 'the visible share is greater than 1');
 
     return share;
 }
 
 function find_touches(moment: Moment): string[] {
-    assert(moment.sprites.length > 0, 'nobody is there');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
 
     const bodies = find_bodies(moment);
-    assert(bodies.length >= PARTY.length, 'somebody is missing');
+    assert(bodies.length >= PARTY.length, 'there are fewer bodies than characters');
 
     return bodies.flatMap((one, index) => bodies.slice(index + 1).flatMap((other) => {
         const names = [one.name, other.name];
@@ -156,9 +156,9 @@ function find_touches(moment: Moment): string[] {
 }
 
 function list_missing({ set, sprites }: Moment, strips: ReadonlySet<number>): string[] {
-    assert(set.length > 0, 'the place is empty');
-    assert(sprites.length > 0, 'nobody is there');
-    assert(strips.size > 0, 'the scene loads nothing');
+    assert(set.length > 0, 'the set has no sprites');
+    assert(sprites.length > 0, 'the list of sprites is empty');
+    assert(strips.size > 0, 'the set of strips is empty');
 
     return [...set, ...sprites]
         .filter(({ frame, sheet }) => !strips.has(at(SHEETS[sheet].frames, frame).strip))
@@ -166,9 +166,9 @@ function list_missing({ set, sprites }: Moment, strips: ReadonlySet<number>): st
 }
 
 function* run(scene: Scene, step: number, seat: Seat, round: number): Generator<Moment> {
-    assert(step < scene.stills.length, 'the scene has fewer steps');
-    assert(round >= 0, 'the step was never shown before');
-    assert(seat.aspect > 0, 'the picture has no width');
+    assert(step < scene.stills.length, 'the step index is out of range');
+    assert(round >= 0, 'the round index is negative');
+    assert(seat.aspect > 0, 'the aspect ratio is not positive');
 
     const seconds = Math.min(at(scene.lasts, step), WATCHED);
 
@@ -177,7 +177,7 @@ function* run(scene: Scene, step: number, seat: Seat, round: number): Generator<
     }
 }
 
-test('every scene is on the list', () => {
+test('SCENES contains exactly the files of the scenes folder', () => {
     const files = readdirSync(FOLDER).filter((name) => name !== 'index.ts');
     const names = files.map((name) => name.slice(0, -'.ts'.length).split('_').join('-'));
     expect(names.toSorted()).toEqual(Object.keys(SCENES).toSorted());
@@ -192,13 +192,13 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         expect(scene.lasts).toHaveLength(scene.stills.length);
     });
 
-    test('shows a still that lies within its step', () => {
+    test('the still time of each step is less than the step duration', () => {
         for (const [step, still] of scene.stills.entries()) {
             expect(still).toBeLessThan(at(scene.lasts, step));
         }
     });
 
-    test('has all three in every picture, and nobody jumps', () => {
+    test('shows the 3 characters in each frame without jumps', () => {
         for (const step of steps) {
             for (const seat of SEATS) {
                 const last = new Map<SheetName, number>();
@@ -215,7 +215,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         }
     });
 
-    test('cuts off nobody who stands still, on any screen', () => {
+    test('no standing character is cut off by the edge of a screen', () => {
         for (const step of steps) {
             for (const screen of SCREENS) {
                 let before: Moment | null = null;
@@ -229,7 +229,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         }
     });
 
-    test('lets nobody walk through anybody', () => {
+    test('the characters do not walk through each other or through beetles', () => {
         for (const step of steps) {
             for (const seat of SEATS) {
                 const seconds = new Map<string, number>();
@@ -248,7 +248,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         }
     });
 
-    test('is as good when a step comes round again', () => {
+    test('a repeated step has finite values and no jumps', () => {
         for (const step of steps) {
             const last = new Map<SheetName, number>();
 
@@ -265,7 +265,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         }
     });
 
-    test('dashes the lines of beetles and no others', () => {
+    test('only the trails of beetles are dashed', () => {
         const trails = steps.flatMap((step) => (
             [...run(scene, step, at(SEATS, 1), 0)].flatMap(({ trails: lines }) => lines)
         ));
@@ -275,7 +275,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         expect(trails.every(({ dashed = false }) => dashed === by_beetles)).toBeTrue();
     });
 
-    test('draws only what the sheets have, from numbers that exist', () => {
+    test('all values are finite and there are at most 8 lamps', () => {
         for (const step of steps) {
             for (const moment of run(scene, step, at(SEATS, 1), 0)) {
                 expect(collect(moment).every(Number.isFinite)).toBeTrue();
@@ -284,7 +284,7 @@ describe.each(ROWS)('the scene $id', ({ id, scene }) => {
         }
     });
 
-    test('loads its place and every drawing it ever shows', () => {
+    test('find_need returns the area and the strips of all drawn sprites', () => {
         const need = find_need(id);
         const strips = new Set(need.strips);
         expect(need.area).toBe(scene.area);

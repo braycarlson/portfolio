@@ -18,7 +18,7 @@ export const LAGOON: readonly Sprite[] = Object.freeze(build_lagoon());
 
 function build_lagoon(): Sprite[] {
     const plants = plant_caves(47, CLEAR).filter(({ place }) => place[2] < EDGE);
-    assert(plants.length > 0, 'nothing grows by the water');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return sort_deep([...plants, ...string_up(ROPE)]);
 }

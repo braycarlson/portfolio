@@ -10,7 +10,7 @@ import walls_props from './shaders/walls.props.glsl?raw';
 import type { Kit } from './kit';
 
 export function create_walls_kit(wall_total: number): Kit {
-    assert(wall_total > 0, 'a kit with walls has at least one');
+    assert(wall_total > 0, 'the number of walls is not positive');
 
     return Object.freeze({
         constants: { wall_total },
@@ -20,7 +20,7 @@ export function create_walls_kit(wall_total: number): Kit {
 }
 
 export function create_walls_cube_kit(wall_total: number): Kit {
-    assert(wall_total > 0, 'a kit with walls has at least one');
+    assert(wall_total > 0, 'the number of walls is not positive');
 
     return Object.freeze({
         constants: { wall_total },

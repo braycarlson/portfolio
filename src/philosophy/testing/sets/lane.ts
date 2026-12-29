@@ -29,7 +29,7 @@ function build_lane(): Sprite[] {
         Math.abs(place[2]) > YARD || Math.abs(place[2]) < 268
     ));
 
-    assert(plants.length > 0, 'nothing grows along the lane');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return [...plants, ...built].sort((left, right) => left.place[2] - right.place[2]);
 }

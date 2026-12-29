@@ -40,7 +40,7 @@ afterAll(async () => {
 });
 
 describe('the home page', () => {
-    test('arrives with its text in place', async () => {
+    test('the built page contains its text', async () => {
         const page = await read('index.html');
 
         expect(page).toContain('Brayden');
@@ -48,7 +48,7 @@ describe('the home page', () => {
         expect(page).toContain('data-path="/"');
     });
 
-    test('links to every philosophy page', async () => {
+    test('the built page links to each philosophy page', async () => {
         const page = await read('index.html');
 
         for (const { href, name } of STORIES) {
@@ -60,7 +60,7 @@ describe('the home page', () => {
         }
     });
 
-    test('has the place that every philosophy page leads back to', async () => {
+    test('the built page contains the element that the stories link back to', async () => {
         const page = await read('index.html');
         const [address, id] = HOME.split('#');
 
@@ -68,7 +68,7 @@ describe('the home page', () => {
         expect(page).toContain(`id="${id}"`);
     });
 
-    test('arrives without the email address', async () => {
+    test('the markup does not contain the email address', async () => {
         const page = await read('index.html');
         const markup = page.slice(page.indexOf('<div id="app"'));
 
@@ -76,7 +76,7 @@ describe('the home page', () => {
         expect(markup).not.toContain('@');
     });
 
-    test('has no file that spells the email address out', async () => {
+    test('the built files do not contain the email address', async () => {
         const names = await readdir(path.join(workspace, 'dist'), { recursive: true });
         const texts = names.filter((name) => TEXT_EXTENSIONS.includes(path.extname(name)));
 

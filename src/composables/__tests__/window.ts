@@ -17,7 +17,7 @@ export function close_window(): void {
 }
 
 export function open_window(read_storage: () => StorageLike): void {
-    assert(typeof read_storage === 'function', 'the storage is read or refused');
+    assert(typeof read_storage === 'function', 'the read_storage callback is not a function');
 
     const opened = Object.defineProperties(new EventTarget(), {
         'cancelAnimationFrame': { value: find_nothing },

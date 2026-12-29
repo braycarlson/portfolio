@@ -39,7 +39,7 @@ interface Laid {
 }
 
 function create_laid(index: number): Laid {
-    assert(index >= 0, 'the strokes are counted from zero');
+    assert(index >= 0, 'the stroke index is negative');
 
     const [width, facing, eye] = [index / 40 + 0.05, at(WAYS, index), at(WAYS, index + 1)];
     const plain = { group: index % 2, seed: index * 0.37, tone: index % TONES, width };
@@ -50,15 +50,15 @@ function create_laid(index: number): Laid {
         : { ...plain, eye, taper: TAPER };
 
     function swell(share: number): number {
-        assert(share >= 0, 'a stroke starts at its first point');
-        assert(share <= 1, 'a stroke ends at its last point');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
 
         return 1 + share * index;
     }
 
     function walk(share: number): Vector {
-        assert(share >= 0, 'a stroke starts at its first point');
-        assert(share <= 1, 'a stroke ends at its last point');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
 
         return follow(points, share);
     }
@@ -67,7 +67,7 @@ function create_laid(index: number): Laid {
 }
 
 function find_sag(ink: Ink): number {
-    assert(ink.lines.length > 0, 'the ink has no strokes');
+    assert(ink.lines.length > 0, 'the ink has no line data');
 
     const { painted } = ink;
     const { points, points_far = points } = ink.size;
@@ -91,7 +91,7 @@ function find_sag(ink: Ink): number {
 }
 
 function find_widest({ painted }: Ink): number {
-    assert(painted.length % INK_FIELDS === 0, 'a point of the ink is missing values');
+    assert(painted.length % INK_FIELDS === 0, 'the length of the painted data is incorrect');
 
     let widest = 0;
 
@@ -103,8 +103,8 @@ function find_widest({ painted }: Ink): number {
 }
 
 function measure(places: readonly Vector[], last: number): number {
-    assert(last < places.length, 'the stroke is not that long');
-    assert(places.length > 1, 'a stroke leads from one place to another');
+    assert(last < places.length, 'the index of the last point is out of range');
+    assert(places.length > 1, 'the stroke has fewer than 2 points');
 
     return places.slice(1, last + 1).reduce((sum, place, index) => (
         sum + distance(at(places, index), place)
@@ -112,8 +112,8 @@ function measure(places: readonly Vector[], last: number): number {
 }
 
 function read_place(painted: Float32Array, point: number): Vector {
-    assert(painted.length > point * INK_FIELDS, 'the ink has no such point');
-    assert(point >= 0, 'the points are counted from zero');
+    assert(painted.length > point * INK_FIELDS, 'the point index is out of range');
+    assert(point >= 0, 'the point index is negative');
 
     const first = point * INK_FIELDS;
 
@@ -122,8 +122,8 @@ function read_place(painted: Float32Array, point: number): Vector {
 
 afterAll(() => { mock.restore(); });
 
-describe('a stroke of live ink', () => {
-    test('lies along its path, faces its way, and swells and tapers as it was told', () => {
+describe('Ink', () => {
+    test('lay writes the path, the direction and the width of a stroke', () => {
         const ink = new Ink(create_gpu(), { points: POINTS, strokes: STROKES }, GROUPS);
         const strokes = Array.from({ length: STROKES }, (_, index) => create_laid(index));
 
@@ -165,7 +165,7 @@ describe('a stroke of live ink', () => {
         }
     });
 
-    test('is as long as it is painted, and gone when it is wiped', () => {
+    test('painted contains the strokes since the last clear', () => {
         const ink = new Ink(create_gpu(), { points: POINTS, strokes: STROKES }, GROUPS);
         const random = create_random(313);
 
@@ -186,14 +186,14 @@ describe('a stroke of live ink', () => {
     });
 });
 
-describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (id, steps) => {
-    test('has no ink that shows its columns up close or its missing points from afar', async () => {
+describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('page %s', (id, steps) => {
+    test('each ink has enough columns for its width and enough far points', async () => {
         const scene = await load_scene(id, create_library());
         const inks = new Set<Ink>();
         let started = 0;
 
         function look(ink: Ink): void {
-            assert(ink.size.strokes > 0, 'there is no ink');
+            assert(ink.size.strokes > 0, 'the maximum number of strokes is not positive');
 
             inks.add(ink);
 

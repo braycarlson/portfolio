@@ -40,7 +40,7 @@ export interface Stretch extends Computer {
 }
 
 export function count_changes(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
+    assert(frames.length > 0, 'the list of frames is empty');
 
     return frames.filter(({ detail }, index) => {
         const before = frames[index - 1];
@@ -50,64 +50,64 @@ export function count_changes(frames: readonly Frame[]): number {
 }
 
 export function draw({ fixed, whole }: Computer, detail: number): number {
-    assert(fixed <= 1, 'the fixed part is a share of the whole');
-    assert(whole > 0, 'drawing takes time');
-    assert(detail > 0, 'there is nothing to draw');
+    assert(fixed <= 1, 'the fixed share of the drawing time is greater than 1');
+    assert(whole > 0, 'the drawing time is not positive');
+    assert(detail > 0, 'the detail level is not positive');
 
     return whole * (fixed + (1 - fixed) * detail * detail);
 }
 
 export function find_late(frames: readonly Frame[], refresh: number): number {
-    assert(frames.length > 0, 'there are no frames');
-    assert(refresh > 0, 'the screen shows nothing');
+    assert(frames.length > 0, 'the list of frames is empty');
+    assert(refresh > 0, 'the refresh interval is not positive');
 
     const late = frames.filter(({ stall }) => stall > 1.5 * refresh).length / frames.length;
-    assert(late <= 1, 'more frames are late than there are');
+    assert(late <= 1, 'the share of late frames is greater than 1');
 
     return late;
 }
 
 export function find_mean(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
+    assert(frames.length > 0, 'the list of frames is empty');
 
     return frames.reduce((sum, { stall }) => sum + stall, 0) / frames.length;
 }
 
 export function find_middle(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
+    assert(frames.length > 0, 'the list of frames is empty');
 
     const details = frames.map(({ detail }) => detail).sort((left, right) => left - right);
     const middle = details[details.length >> 1];
-    assert(middle !== undefined, 'there is no frame in the middle');
+    assert(middle !== undefined, 'the median detail is undefined');
 
     return middle;
 }
 
 export function find_price({ fixed, whole }: Computer): Price {
-    assert(fixed <= 1, 'the fixed part is a share of the whole');
-    assert(whole > 0, 'drawing takes time');
+    assert(fixed <= 1, 'the fixed share of the drawing time is greater than 1');
+    assert(whole > 0, 'the drawing time is not positive');
 
     return { fixed: whole * fixed, whole: whole * (1 - fixed) };
 }
 
 export function find_sharp(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
+    assert(frames.length > 0, 'the list of frames is empty');
 
     return frames.filter(({ detail }) => detail === 1).length / frames.length;
 }
 
 export function never_time(): number {
-    throw new Error('Nobody times a slow phone while it plays.');
+    throw new Error('The time was read during playback.');
 }
 
 export function play(
     stretches: readonly Stretch[],
     { handheld = false, price, top = 1 }: Player = {},
 ): readonly Frame[] {
-    assert(stretches.length > 0, 'there is nothing to play');
-    assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
-    assert(top > 0, 'the picture has no detail');
-    assert(price?.fixed !== Infinity, 'the picture is never done');
+    assert(stretches.length > 0, 'the list of stretches is empty');
+    assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
+    assert(top > 0, 'the maximum detail level is not positive');
+    assert(price?.fixed !== Infinity, 'the fixed time is not finite');
 
     const random = create_random(stretches.length);
     const frames: Frame[] = [];
@@ -119,7 +119,7 @@ export function play(
     let until = 0;
 
     const pace = new Pace(top, handheld, () => {
-        assert(current !== undefined, 'nothing is drawn yet');
+        assert(current !== undefined, 'the current stretch is undefined');
 
         const spent = draw(current, pace.detail);
         blocked += spent;
@@ -159,8 +159,8 @@ export function play(
 }
 
 export function since(frames: readonly Frame[], seconds: number): readonly Frame[] {
-    assert(frames.length > 0, 'there are no frames');
-    assert(seconds >= 0, 'time starts at zero');
+    assert(frames.length > 0, 'the list of frames is empty');
+    assert(seconds >= 0, 'the number of seconds is negative');
 
     return frames.filter(({ now }) => now > seconds * 1000);
 }

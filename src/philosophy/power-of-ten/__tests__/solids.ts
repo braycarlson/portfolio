@@ -61,7 +61,7 @@ export interface Solid {
 }
 
 function axes_of(turn: Quaternion): Axes {
-    assert(turn.every(Number.isFinite), 'a turn needs a quaternion');
+    assert(turn.every(Number.isFinite), 'a component of the quaternion is not finite');
 
     return [
         turn_vector([1, 0, 0], turn),
@@ -71,14 +71,14 @@ function axes_of(turn: Quaternion): Axes {
 }
 
 function is_list(value: UniformValue | undefined): value is ArrayLike<number> {
-    assert(value !== null, 'a picture is described by numbers');
+    assert(value !== null, 'the uniform value is null');
 
     return typeof value === 'object' ? 'length' in value : false;
 }
 
 function rows_of(values: Uniforms, name: string): readonly Row[] {
-    assert(values !== null, 'the picture is not described');
-    assert(name.startsWith('u'), 'the shaders have no such number');
+    assert(values !== null, 'the list of values is null');
+    assert(name.startsWith('u'), 'the uniform name does not start with u');
 
     const list = values[name];
 
@@ -99,9 +99,9 @@ class Block implements Solid {
     public readonly name: string;
 
     constructor(name: string, shape: Shape, bore: Bore | null = null) {
-        assert(name.length > 0, 'a block needs a name');
-        assert(is_vector(shape.center, shape.halves), 'a block has a place and a size');
-        assert(bore === null || bore.radius >= 0, 'a hole can not be smaller than nothing');
+        assert(name.length > 0, 'the block name is empty');
+        assert(is_vector(shape.center, shape.halves), 'the center or size is not a valid vector');
+        assert(bore === null || bore.radius >= 0, 'the radius of the bore is negative');
 
         this.bore = bore;
         this.name = name;
@@ -109,10 +109,10 @@ class Block implements Solid {
     }
 
     private gap_inside(own: Vector, { along, radius, spots }: Bore): number | null {
-        assert(is_vector(own), 'a block is some way from a spot');
-        assert(along < 2, 'a hole goes through a wall or a deck');
-        assert(radius >= 0, 'a hole can not be smaller than nothing');
-        assert(spots.length > 0, 'a hole is somewhere');
+        assert(is_vector(own), 'the local position is not a valid vector');
+        assert(along < 2, 'the axis of the bore is out of range');
+        assert(radius >= 0, 'the radius of the bore is negative');
+        assert(spots.length > 0, 'the bore has no positions');
 
         const beside = [own[1 - along] ?? 0, own[2]] as const;
         const fars = spots.map((spot) => Math.hypot(beside[0] - spot[0], beside[1] - spot[1]));
@@ -122,7 +122,7 @@ class Block implements Solid {
 
         const above = Math.max(Math.abs(own[along]) - this.shape.halves[along], 0);
         const gap = Math.hypot(radius - far, above);
-        assert(Number.isFinite(gap), 'the edge of the hole is out of reach');
+        assert(Number.isFinite(gap), 'the distance to the bore is not finite');
 
         return gap;
     }
@@ -140,7 +140,7 @@ class Block implements Solid {
     }
 
     public gap_to(spot: Vector): number {
-        assert(is_vector(spot), 'a block is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const { axes, center, halves } = this.shape;
         const offset = subtract(spot, center);
@@ -153,7 +153,7 @@ class Block implements Solid {
         const over = [x ?? 0, y ?? 0, z ?? 0] as const;
         const outside = Math.hypot(...over.map((part) => Math.max(part, 0)));
         const gap = outside + Math.min(Math.max(...over), 0);
-        assert(Number.isFinite(gap), 'the block is out of reach');
+        assert(Number.isFinite(gap), 'the distance to the block is not finite');
 
         return gap;
     }
@@ -166,19 +166,19 @@ class Bowl implements Solid {
     public readonly name = 'bowl';
 
     constructor(center: Vector) {
-        assert(is_vector(center), 'the bowl stands somewhere');
+        assert(is_vector(center), 'the center of the bowl is not a valid vector');
 
         this.center = center;
     }
 
     public gap_to(spot: Vector): number {
-        assert(is_vector(spot), 'the bowl is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const own = subtract(spot, this.center);
         const rim = Math.hypot(Math.hypot(own[0], own[2]) - glass_radius, own[1]);
         const shell = Math.abs(length(own) - glass_radius);
         const gap = (own[1] > 0 ? rim : shell) - glass_thick;
-        assert(Number.isFinite(gap), 'the bowl is out of reach');
+        assert(Number.isFinite(gap), 'the distance to the bowl is not finite');
 
         return gap;
     }
@@ -191,8 +191,8 @@ class Disc implements Solid {
     public readonly name = 'mirror';
 
     constructor(center: Vector, face: Vector) {
-        assert(is_vector(center), 'a mirror stands somewhere');
-        assert(Math.abs(length(face) - 1) < 0.001, 'a mirror faces some way');
+        assert(is_vector(center), 'the center of the mirror is not a valid vector');
+        assert(Math.abs(length(face) - 1) < 0.001, 'the mirror direction is not a unit vector');
 
         this.center = center;
         this.face = face;
@@ -212,21 +212,21 @@ class Disc implements Solid {
     }
 
     public gap_to(spot: Vector): number {
-        assert(is_vector(spot), 'a mirror is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const own = subtract(spot, this.center);
         const above = dot(own, this.face);
         const beside = length(subtract(own, scale(this.face, above)));
         const past = Math.max(beside - MIRROR_SIZE - MIRROR_FRAME, 0);
         const gap = Math.hypot(past, Math.max(Math.abs(above) - MIRROR_THICK, 0));
-        assert(Number.isFinite(gap), 'the mirror is out of reach');
+        assert(Number.isFinite(gap), 'the distance to the mirror is not finite');
 
         return gap;
     }
 }
 
 function find_halves(values: Uniforms): readonly Solid[] {
-    assert(values !== null, 'the picture is not described');
+    assert(values !== null, 'the list of values is null');
 
     const turns = rows_of(values, 'u_half_turns');
 
@@ -241,7 +241,7 @@ function find_halves(values: Uniforms): readonly Solid[] {
 }
 
 function find_mirrors(values: Uniforms): readonly Solid[] {
-    assert(values !== null, 'the picture is not described');
+    assert(values !== null, 'the list of values is null');
 
     const faces = rows_of(values, 'u_mirror_faces');
     const stands = rows_of(values, 'u_mirror_stands');
@@ -261,7 +261,7 @@ function find_mirrors(values: Uniforms): readonly Solid[] {
 }
 
 function find_raft(values: Uniforms): readonly Solid[] {
-    assert(values !== null, 'the picture is not described');
+    assert(values !== null, 'the list of values is null');
 
     const basis = values['u_raft_basis'];
     const [place] = rows_of(values, 'u_raft');
@@ -286,7 +286,7 @@ function find_raft(values: Uniforms): readonly Solid[] {
 }
 
 function find_stones({ stones }: World): readonly Solid[] {
-    assert(stones.count <= MEASURES.stone_total, 'there are too many stones');
+    assert(stones.count <= MEASURES.stone_total, 'the number of stones exceeds the capacity');
 
     return Array.from({ length: stones.count }, (_, index) => stones.slab(index))
         .filter(({ center }) => center[1] > STONE_SUNK)
@@ -296,7 +296,7 @@ function find_stones({ stones }: World): readonly Solid[] {
 }
 
 export function find_walls(values: Uniforms): readonly Solid[] {
-    assert(values !== null, 'the picture is not described');
+    assert(values !== null, 'the list of values is null');
 
     const sizes = rows_of(values, 'u_wall_sizes');
 
@@ -316,7 +316,7 @@ export function find_walls(values: Uniforms): readonly Solid[] {
 }
 
 export function find_props(values: Uniforms): readonly Solid[] {
-    assert(values !== null, 'the picture is not described');
+    assert(values !== null, 'the list of values is null');
 
     return [
         ...find_halves(values),
@@ -327,8 +327,8 @@ export function find_props(values: Uniforms): readonly Solid[] {
 }
 
 export function find_solids(world: World, values: Uniforms): readonly Solid[] {
-    assert(world.movers.length > 0, 'nobody is there to hit anything');
-    assert(values !== null, 'the picture is not described');
+    assert(world.movers.length > 0, 'the world has no movers');
+    assert(values !== null, 'the list of values is null');
 
     const { sunk, whole } = world.glass;
     const [x, y, z] = glass_center;

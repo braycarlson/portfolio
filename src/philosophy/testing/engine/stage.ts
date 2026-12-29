@@ -95,10 +95,10 @@ export class Stage {
     private readonly trails: Copies;
 
     constructor(gpu: Gpu, programs: Programs, atlas: Atlas, scenery: Scenery) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(atlas.colors !== atlas.reliefs, 'the relief is a picture of its own');
-        assert(programs.sprite.slots.length > 0, 'the sprites have no program');
-        assert(scenery.leaves.size[0] > 0, 'the leaves have no size');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(atlas.colors !== atlas.reliefs, 'the color and relief textures are the same');
+        assert(programs.sprite.slots.length > 0, 'the sprite program has no uniforms');
+        assert(scenery.leaves.size[0] > 0, 'the width of the leaves texture is not positive');
 
         this.atlas = atlas;
         this.beams = gpu.create_copies(BEAMS_MOST, 2);
@@ -112,18 +112,18 @@ export class Stage {
     }
 
     public draw(moment: Moment, seen: Seen, pictures: Pictures = this.fit()): void {
-        assert(moment.time >= 0, 'time ran backwards');
-        assert(seen.shut <= 1, 'the eye is more than closed');
-        assert(pictures.scene.width > 0, 'the picture has no width');
+        assert(moment.time >= 0, 'the scene time is negative');
+        assert(seen.shut <= 1, 'the fade to black is greater than 1');
+        assert(pictures.scene.width > 0, 'the picture width is not positive');
 
         this.paint(moment, seen, pictures);
         this.develop(moment, pictures, seen, null);
     }
 
     public keep(moment: Moment, seen: Seen, pictures: Pictures = this.fit()): void {
-        assert(moment.time >= 0, 'time ran backwards');
-        assert(seen.stay === 0, 'the picture before this one is still there');
-        assert(pictures.scene.width > 0, 'the picture has no width');
+        assert(moment.time >= 0, 'the scene time is negative');
+        assert(seen.stay === 0, 'the share of the previous picture is not 0');
+        assert(pictures.scene.width > 0, 'the picture width is not positive');
 
         this.paint(moment, seen, pictures);
         this.develop(moment, pictures, seen, pictures.before);
@@ -131,7 +131,7 @@ export class Stage {
 
     public finish(): void {
         const { gl } = this.gpu;
-        assert(!gl.isContextLost(), 'the drawing context is lost');
+        assert(!gl.isContextLost(), 'the WebGL context is lost');
 
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     }
@@ -140,8 +140,8 @@ export class Stage {
         moments: readonly Moment[],
         run: (pass: () => void) => Promise<void>,
     ): Promise<void> {
-        assert(moments.length > 0, 'there is nothing to rehearse');
-        assert(typeof run === 'function', 'nobody runs the rehearsal');
+        assert(moments.length > 0, 'the list of moments is empty');
+        assert(typeof run === 'function', 'the run callback is not a function');
 
         const pictures = create_pictures(this.gpu, TINY);
 
@@ -160,8 +160,8 @@ export class Stage {
     }
 
     private blend(source: number, target: number, draw: () => void): void {
-        assert(source >= 0, 'the new color has a share');
-        assert(target >= 0, 'the old color has a share');
+        assert(source >= 0, 'the source blend factor is negative');
+        assert(target >= 0, 'the destination blend factor is negative');
 
         const { gl } = this.gpu;
         gl.enable(gl.BLEND);
@@ -176,13 +176,13 @@ export class Stage {
         { shut, stay }: Seen,
         target: Picture | null,
     ): void {
-        assert(mood.exposure > 0, 'the picture stays black');
-        assert(blooms.length > 1, 'the light spreads in steps');
-        assert(before.width === scene.width, 'the two pictures differ in width');
-        assert(veil.width < scene.width, 'the plants in front are drawn small');
-        assert(shut >= 0, 'the eye is more than open');
-        assert(stay <= 1, 'the picture before this one is too strong');
-        assert(target === null || stay === 0, 'a picture is not drawn from itself');
+        assert(mood.exposure > 0, 'the exposure is not positive');
+        assert(blooms.length > 1, 'the number of bloom pictures is less than 2');
+        assert(before.width === scene.width, 'the previous picture and the scene differ in width');
+        assert(veil.width < scene.width, 'the veil is not narrower than the scene');
+        assert(shut >= 0, 'the fade to black is negative');
+        assert(stay <= 1, 'the share of the previous picture is greater than 1');
+        assert(target === null || stay === 0, 'the share is not 0 although a target is given');
 
         const { gpu, programs } = this;
         const { gl } = gpu;
@@ -223,9 +223,9 @@ export class Stage {
         layers: readonly Layer[],
         shared: Uniforms,
     ): void {
-        assert(name.length > 0, 'the sprites have no program');
-        assert(layers.length > 0, 'there is nobody to draw');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(name.length > 0, 'the program name is empty');
+        assert(layers.length > 0, 'the list of layers is empty');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { atlas, gpu, programs } = this;
 
@@ -241,10 +241,10 @@ export class Stage {
     }
 
     private draw_far(moment: Moment, { far, shades }: Pictures, shared: Uniforms): void {
-        assert(moment.mood.fog.length === 4, 'the mist has a color and a density');
-        assert(far.depth !== null, 'the distance has no depth');
-        assert(shades.width > 0, 'the shadows have no width');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(moment.mood.fog.length === 4, 'the fog does not have 4 values');
+        assert(far.depth !== null, 'the depth texture is null');
+        assert(shades.width > 0, 'the width of the shadow picture is not positive');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { crowd, gpu, programs } = this;
         const { gl } = gpu;
@@ -274,8 +274,8 @@ export class Stage {
     }
 
     private draw_fore({ fore, veil }: Pictures, shared: Uniforms): void {
-        assert(fore.width === veil.width, 'the two pictures differ in width');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(fore.width === veil.width, 'the foreground and the veil differ in width');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { crowd, gpu, programs } = this;
         const { gl } = gpu;
@@ -302,16 +302,16 @@ export class Stage {
     }
 
     private draw_near(moment: Moment, pictures: Pictures, shared: Uniforms): void {
-        assert(moment.sprites.length > 0, 'nobody is there');
-        assert(pictures.scene.depth !== null, 'the scene has no depth');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(moment.sprites.length > 0, 'the list of sprites is empty');
+        assert(pictures.scene.depth !== null, 'the depth texture of the scene is null');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { crowd, gpu, programs } = this;
         const { far, scene, shades, soft } = pictures;
         const { gl } = gpu;
         const { mood, sharp, water } = moment;
         const front = water?.front ? BAND_WET : BAND_FRONT;
-        assert(far.depth !== null, 'the distance has no depth');
+        assert(far.depth !== null, 'the depth texture is null');
 
         const here = {
             ...shared,
@@ -358,13 +358,13 @@ export class Stage {
     }
 
     private draw_lights(moment: Moment, { far, scene }: Pictures, shared: Uniforms): void {
-        assert(moment.beams.length <= BEAMS_MOST, 'there are too many beams');
-        assert(moment.halos.length <= HALOS_MOST, 'there are too many halos');
-        assert(moment.motes.length <= SWARMS_MOST, 'there are too many swarms');
-        assert(moment.trails.length <= TRAILS_MOST, 'there are too many trails');
-        assert(far.depth !== null, 'the distance has no depth');
-        assert(scene.depth !== null, 'the scene has no depth');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(moment.beams.length <= BEAMS_MOST, 'the number of beams exceeds the maximum');
+        assert(moment.halos.length <= HALOS_MOST, 'the number of halos exceeds the maximum');
+        assert(moment.motes.length <= SWARMS_MOST, 'the number of swarms exceeds the maximum');
+        assert(moment.trails.length <= TRAILS_MOST, 'the number of trails exceeds the maximum');
+        assert(far.depth !== null, 'the depth texture is null');
+        assert(scene.depth !== null, 'the depth texture of the scene is null');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { gpu, programs } = this;
         const { gl } = gpu;
@@ -409,9 +409,9 @@ export class Stage {
     }
 
     private draw_motes(motes: Motes, shared: Uniforms): void {
-        assert(motes.count > 0, 'a swarm has at least one light');
-        assert(motes.count <= MOTES_MOST, 'the swarm is too big');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(motes.count > 0, 'the number of motes is not positive');
+        assert(motes.count <= MOTES_MOST, 'the number of motes exceeds the maximum');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { gpu, programs } = this;
         const { count, drift = [0, 0, 0], high, long = 0, low } = motes;
@@ -431,10 +431,10 @@ export class Stage {
     }
 
     private draw_pass(pass: typeof PASSES[number], { moment, pictures, shared }: Shot): void {
-        assert(PASSES.includes(pass), 'the picture is not made that way');
-        assert(moment.sprites.length > 0, 'nobody is there');
-        assert(pictures.scene.width > 0, 'the picture has no width');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(PASSES.includes(pass), 'the render pass is unknown');
+        assert(moment.sprites.length > 0, 'the list of sprites is empty');
+        assert(pictures.scene.width > 0, 'the picture width is not positive');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         switch (pass) {
             case 'behind':
@@ -450,7 +450,7 @@ export class Stage {
                 this.draw_lights(moment, pictures, shared);
                 break;
             default:
-                throw new Error(`There is no pass called ${String(pass)}.`);
+                throw new Error(`The pass ${String(pass)} does not exist.`);
         }
     }
 
@@ -459,11 +459,11 @@ export class Stage {
         shades: Picture,
         shared: Uniforms,
     ): void {
-        assert(contacts.length <= CONTACTS_MOST, 'there are too many contacts');
-        assert(lamps.length <= LAMPS_MOST, 'the shaders know fewer lamps');
-        assert(mood.sun[1] > 0, 'the sun shines from below');
-        assert(shades.width > 0, 'the shadows have no width');
-        assert('u_view' in shared, 'nobody looks at the scene');
+        assert(contacts.length <= CONTACTS_MOST, 'the number of contacts exceeds the maximum');
+        assert(lamps.length <= LAMPS_MOST, 'the number of lamps exceeds the maximum');
+        assert(mood.sun[1] > 0, 'the sun is not above the horizon');
+        assert(shades.width > 0, 'the width of the shadow picture is not positive');
+        assert('u_view' in shared, 'the uniform u_view is missing');
 
         const { atlas, crowd, gpu, programs } = this;
         const { gl } = gpu;
@@ -512,7 +512,7 @@ export class Stage {
         const { gpu, pictures } = this;
         const { gl } = gpu;
         const size = { height: gl.canvas.height, width: gl.canvas.width };
-        assert(Math.min(size.width, size.height) > 0, 'the picture has no size');
+        assert(Math.min(size.width, size.height) > 0, 'the picture size is not positive');
 
         if (pictures) {
             if (is_same(pictures.scene, size)) return pictures;
@@ -527,9 +527,9 @@ export class Stage {
     }
 
     private look_at_land({ area, lane }: Moment, shades: Picture): Uniforms {
-        assert(area.length > 0, 'the scene is nowhere');
-        assert(Number.isFinite(lane), 'the path lies nowhere');
-        assert(shades.width > 0, 'the shadows have no width');
+        assert(area.length > 0, 'the area name is empty');
+        assert(Number.isFinite(lane), 'the position of the lane is not finite');
+        assert(shades.width > 0, 'the width of the shadow picture is not positive');
 
         const { curtain, ground, ground_relief } = this.scenery.find(area);
 
@@ -552,10 +552,10 @@ export class Stage {
         shared: Uniforms,
         level: number,
     ): void {
-        assert(name.length > 0, 'the water has no program');
-        assert(layers.length > 0, 'the water shows nobody');
-        assert('u_view' in shared, 'nobody looks at the scene');
-        assert(level >= 0, 'the picture can not be sharper than sharp');
+        assert(name.length > 0, 'the program name is empty');
+        assert(layers.length > 0, 'the list of layers is empty');
+        assert('u_view' in shared, 'the uniform u_view is missing');
+        assert(level >= 0, 'the level is negative');
 
         const { atlas, gpu, programs } = this;
         const { gl } = gpu;
@@ -578,9 +578,9 @@ export class Stage {
     }
 
     private paint(moment: Moment, seen: Seen, pictures: Pictures): void {
-        assert(moment.sprites.length > 0, 'nobody is there');
-        assert(seen.shut >= 0, 'the eye is more than open');
-        assert(pictures.scene.width > 0, 'the picture has no width');
+        assert(moment.sprites.length > 0, 'the list of sprites is empty');
+        assert(seen.shut >= 0, 'the fade to black is negative');
+        assert(pictures.scene.width > 0, 'the picture width is not positive');
 
         const shot = this.set_up(moment, seen, pictures);
 
@@ -588,9 +588,9 @@ export class Stage {
     }
 
     private send_marks({ beams, contacts, halos }: Moment): void {
-        assert(beams.length <= BEAMS_MOST, 'there are too many beams');
-        assert(contacts.length <= CONTACTS_MOST, 'there are too many contacts');
-        assert(halos.length <= HALOS_MOST, 'there are too many halos');
+        assert(beams.length <= BEAMS_MOST, 'the number of beams exceeds the maximum');
+        assert(contacts.length <= CONTACTS_MOST, 'the number of contacts exceeds the maximum');
+        assert(halos.length <= HALOS_MOST, 'the number of halos exceeds the maximum');
 
         const { gpu } = this;
 
@@ -608,7 +608,7 @@ export class Stage {
     }
 
     private send_trails(trails: readonly Trail[]): number {
-        assert(trails.length <= TRAILS_MOST, 'there are too many trails');
+        assert(trails.length <= TRAILS_MOST, 'the number of trails exceeds the maximum');
 
         const { stride, values } = this.trails;
         let count = 0;
@@ -620,7 +620,7 @@ export class Stage {
             for (let index = 1; index < points.length; index += 1) {
                 const [from, to] = [at(points, index - 1), at(points, index)];
                 const ends = [index === 1 ? 1 : 0, index === points.length - 1 ? 1 : 0];
-                assert(count < TRAILS_MOST, 'the trails are too long');
+                assert(count < TRAILS_MOST, 'the number of trail segments exceeds the maximum');
 
                 values.set([
                     ...from,
@@ -640,16 +640,16 @@ export class Stage {
         }
 
         this.gpu.send_copies(this.trails, count);
-        assert(count <= TRAILS_MOST, 'the trails are too long');
+        assert(count <= TRAILS_MOST, 'the number of trail segments exceeds the maximum');
 
         return count;
     }
 
     private set_up(moment: Moment, seen: Seen, pictures: Pictures): Shot {
-        assert(moment.way >= 0, 'they walked backwards');
-        assert(moment.lamps.length <= LAMPS_MOST, 'the shaders know fewer lamps');
-        assert(Math.abs(seen.center[0]) < 2, 'the middle lies outside of the picture');
-        assert(pictures.scene.height > 0, 'the picture has no height');
+        assert(moment.way >= 0, 'the distance is negative');
+        assert(moment.lamps.length <= LAMPS_MOST, 'the number of lamps exceeds the maximum');
+        assert(Math.abs(seen.center[0]) < 2, 'the x coordinate of the view center is out of range');
+        assert(pictures.scene.height > 0, 'the picture height is not positive');
 
         const { height, width } = pictures.scene;
         const { center, lean } = seen;
@@ -662,18 +662,18 @@ export class Stage {
     }
 
     private share(moment: Moment, { eye, matrix, slant }: View): Uniforms {
-        assert(moment.time >= 0, 'time ran backwards');
+        assert(moment.time >= 0, 'the scene time is negative');
 
         const { lamps, mood, time, way } = moment;
         const { water } = moment;
         const { clear, deep, low = 0, shine, waves } = water ?? DRY;
         const [middle, half] = water?.canal ?? DRY_CANAL;
-        assert(lamps.length <= LAMPS_MOST, 'the shaders know fewer lamps');
-        assert(mood.fog_reach[0] > 0, 'the mist begins behind the eye');
-        assert(way >= 0, 'they walked backwards');
-        assert(eye[1] > 0, 'the eye is below the ground');
-        assert(slant[1] > 0, 'the eye looks up');
-        assert(matrix.length === 16, 'the view is incomplete');
+        assert(lamps.length <= LAMPS_MOST, 'the number of lamps exceeds the maximum');
+        assert(mood.fog_reach[0] > 0, 'the start distance of the fog is not positive');
+        assert(way >= 0, 'the distance is negative');
+        assert(eye[1] > 0, 'the camera is not above the ground');
+        assert(slant[1] > 0, 'the sine of the camera pitch is not positive');
+        assert(matrix.length === 16, 'the view matrix does not have 16 elements');
 
         this.lamp_places.fill(0);
         this.lamp_tints.fill(0);
@@ -708,8 +708,8 @@ export class Stage {
     }
 
     private soften({ far, known, soft }: Pictures): void {
-        assert(far.depth !== null, 'the distance has no depth');
-        assert(known.width === soft.width, 'the two pictures differ in width');
+        assert(far.depth !== null, 'the depth texture is null');
+        assert(known.width === soft.width, 'the input and the output of the blur differ in width');
 
         const { gpu, programs } = this;
         gpu.draw_anew(known);
@@ -728,9 +728,9 @@ export class Stage {
     }
 
     private write_lamp(index: number, { place, reach, tint }: Lamp): void {
-        assert(index < LAMPS_MOST, 'the shaders know fewer lamps');
-        assert(is_vector(place, tint), 'a lamp has a place and a color');
-        assert(reach > 0, 'a lamp reaches somewhere');
+        assert(index < LAMPS_MOST, 'the lamp index is out of range');
+        assert(is_vector(place, tint), 'the position or color of the lamp is not a valid vector');
+        assert(reach > 0, 'the reach of the lamp is not positive');
 
         this.lamp_places.set([...place, reach], index * 4);
         this.lamp_tints.set(tint, index * 3);
@@ -738,10 +738,10 @@ export class Stage {
 }
 
 function find_reach({ focus, tall }: Camera, aspect: number, center: Pair): Pair {
-    assert(is_vector(focus), 'the camera looks at nothing');
-    assert(tall > 0, 'the picture has no height');
-    assert(aspect > 0, 'the picture has no width');
-    assert(Math.abs(center[0]) < 2, 'the middle lies outside of the picture');
+    assert(is_vector(focus), 'the camera focus is not a valid vector');
+    assert(tall > 0, 'the view height of the camera is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(Math.abs(center[0]) < 2, 'the x coordinate of the view center is out of range');
 
     const half = tall / 2 * aspect;
 
@@ -749,27 +749,27 @@ function find_reach({ focus, tall }: Camera, aspect: number, center: Pair): Pair
 }
 
 function write_beam(values: Float32Array, index: number, beam: Beam): void {
-    assert(values.length > index * 8, 'there are too many beams');
-    assert(index >= 0, 'the beams are counted from zero');
-    assert(beam.wide > 0, 'a beam has a width');
+    assert(values.length > index * 8, 'the buffer is too small for the beam');
+    assert(index >= 0, 'the beam index is negative');
+    assert(beam.wide > 0, 'the width of the beam is not positive');
 
     const { place, seed, strands, strength, tall, wide } = beam;
     values.set([...place, wide, tall, strength, strands, seed], index * 8);
 }
 
 function write_contact(values: Float32Array, index: number, contact: Contact): void {
-    assert(values.length > index * 4, 'there are too many contacts');
-    assert(index >= 0, 'the contacts are counted from zero');
-    assert(contact.share >= 0, 'a shadow is never negative');
+    assert(values.length > index * 4, 'the buffer is too small for the contact');
+    assert(index >= 0, 'the contact index is negative');
+    assert(contact.share >= 0, 'the strength of the contact shadow is negative');
 
     const { place, share, wide } = contact;
     values.set([place[0], place[1], wide, share], index * 4);
 }
 
 function write_halo(values: Float32Array, index: number, halo: Halo): void {
-    assert(values.length > index * 8, 'there are too many halos');
-    assert(index >= 0, 'the halos are counted from zero');
-    assert(halo.power >= 0, 'a halo is never dark');
+    assert(values.length > index * 8, 'the buffer is too small for the halo');
+    assert(index >= 0, 'the halo index is negative');
+    assert(halo.power >= 0, 'the power of the halo is negative');
 
     const { place, power, size, tint } = halo;
     values.set([...place, size, ...tint, power], index * 8);

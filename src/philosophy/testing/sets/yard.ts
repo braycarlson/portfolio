@@ -27,7 +27,7 @@ export const YARD: readonly Sprite[] = Object.freeze(build_yard());
 
 function build_yard(): Sprite[] {
     const plants = plant_quay(131, CLEAR);
-    assert(at(plants, 0).sheet === 'town', 'something strange grows on the quay');
+    assert(at(plants, 0).sheet === 'town', 'the sheet of the first plant is not town');
 
     return sort_deep([...plants, ...build('town', THINGS), ...string_up(ROPE)]);
 }

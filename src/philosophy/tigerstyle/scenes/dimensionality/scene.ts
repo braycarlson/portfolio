@@ -135,10 +135,10 @@ export class Dimensionality implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, trumpeter: Trumpeter, strands: Ink, dots: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody to listen');
-        assert(trumpeter !== null, 'there is nobody to play');
-        assert(strands !== null, 'the trumpet makes no sound');
-        assert(dots !== null, 'the answers have no marks');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(trumpeter !== null, 'the trumpeter is null');
+        assert(strands !== null, 'the ink of the strands is null');
+        assert(dots !== null, 'the ink of the dots is null');
 
         this.cast = cast;
         this.dots = dots;
@@ -148,7 +148,7 @@ export class Dimensionality implements Scene {
     }
 
     public static async load(library: Library): Promise<Dimensionality> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [cast, trumpeter] = await Promise.all([
             library.load(layout, address),
@@ -162,8 +162,8 @@ export class Dimensionality implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.step = now.step;
@@ -202,10 +202,10 @@ export class Dimensionality implements Scene {
     }
 
     private advance({ spent, started, step }: Now, { known }: Valves): void {
-        assert(known.length === VALVES, 'a trumpet has three valves');
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step === this.step, 'the scene is a step behind');
+        assert(known.length === VALVES, 'the number of valves is incorrect');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step === this.step, 'the step differs from the current step');
 
         const { splits } = this;
         splits.first = bob(splits.first, at(known, 0), 8, spent, 0.5);
@@ -220,8 +220,8 @@ export class Dimensionality implements Scene {
     }
 
     private paint({ late, row: played }: Valves): void {
-        assert(late >= 0, 'a note sounds after it is played');
-        assert(played < ROWS, 'three valves make eight answers');
+        assert(late >= 0, 'the time since the note is negative');
+        assert(played < ROWS, 'the row index is out of range');
 
         const { out, place } = this.trumpeter.read_bell();
         const { first, second, third } = this.splits;
@@ -262,8 +262,8 @@ export class Dimensionality implements Scene {
     }
 
     private paint_dots(sound: Sound, row: number): void {
-        assert(row < ROWS, 'three valves make eight answers');
-        assert(sound.known.length === VALVES, 'a trumpet has three valves');
+        assert(row < ROWS, 'the row index is out of range');
+        assert(sound.known.length === VALVES, 'the number of valves is incorrect');
 
         const shown = smooth(FAN_LONG - 1.5, FAN_LONG - 0.2, this.reach)
             * (1 - smooth(FAN_LONG + 0.5, FAN_LONG + 2, this.reach));
@@ -337,8 +337,8 @@ export class Dimensionality implements Scene {
     }
 
     private play_trumpet({ started }: Now, { down }: Valves): void {
-        assert(started >= 0, 'the scene never opened');
-        assert(down.length === VALVES, 'a trumpet has three valves');
+        assert(started >= 0, 'the scene time is negative');
+        assert(down.length === VALVES, 'the number of valves is incorrect');
 
         const { cast } = this.trumpeter;
         cast.dye(LOOK.tones);
@@ -356,9 +356,9 @@ export class Dimensionality implements Scene {
     }
 
     private read_elbow(listener: Figure, hand: number, middle: number): Arm {
-        assert(listener !== null, 'an elbow belongs to somebody');
-        assert(Math.abs(hand) === 1, 'a hand is left or right');
-        assert(Number.isFinite(middle), 'a listener sits somewhere');
+        assert(listener !== null, 'the listener is null');
+        assert(Math.abs(hand) === 1, 'the hand sign is not 1 or -1');
+        assert(Number.isFinite(middle), 'the position of the listener is not finite');
 
         return {
             curls: CURLS_LOOSE,
@@ -372,7 +372,7 @@ export class Dimensionality implements Scene {
     }
 
     private show({ started }: Now): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const wide = Math.max(this.near, this.tangle);
         this.cast.level('title', { grown: smooth(0.4, 3.0, started), light: 1 });
@@ -384,8 +384,8 @@ export class Dimensionality implements Scene {
 }
 
 function read_glance(slot: number): Pair {
-    assert(Number.isFinite(slot), 'a glance has its time');
-    assert(slot > -GLANCES.length, 'time ran backwards');
+    assert(Number.isFinite(slot), 'the glance slot is not finite');
+    assert(slot > -GLANCES.length, 'the glance slot is out of range');
 
     const count = GLANCES.length;
     const turn = Math.floor(slot);

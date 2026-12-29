@@ -26,7 +26,7 @@ const cast = await library.load(layout, address);
 afterAll(() => { mock.restore(); });
 
 function list_bars(group: string): readonly Bar[] {
-    assert(group.length > 0, 'the paint has a name');
+    assert(group.length > 0, 'the group name is empty');
 
     const bars = cast.read_strokes(group).map(({ lines }) => {
         const places = Array.from({ length: lines.length / FIELDS }, (_, index): Vector => [
@@ -48,13 +48,13 @@ function list_bars(group: string): readonly Bar[] {
             to: Math.max(...alongs),
         };
     });
-    assert(bars.length > 0, 'something is painted');
+    assert(bars.length > 0, 'the group has no strokes');
 
     return bars;
 }
 
 function list_letters(bars: readonly Bar[]): readonly Bar[] {
-    assert(bars.length >= LETTERS, 'every letter has a stroke');
+    assert(bars.length >= LETTERS, 'there are fewer than 4 strokes');
 
     const letters: Bar[] = [];
 
@@ -70,8 +70,8 @@ function list_letters(bars: readonly Bar[]): readonly Bar[] {
 }
 
 function join(one: Bar, other: Bar): Bar {
-    assert(one.to >= one.from, 'a stroke has a length');
-    assert(other.to >= other.from, 'a stroke has a length');
+    assert(one.to >= one.from, 'the first stroke ends before its start');
+    assert(other.to >= other.from, 'the second stroke ends before its start');
 
     return {
         deep: (one.deep + other.deep) / 2,
@@ -82,19 +82,19 @@ function join(one: Bar, other: Bar): Bar {
     };
 }
 
-describe('the sign over the wide road', () => {
+describe('the sign above the wide road', () => {
     const frame = list_bars('frame');
     const letters = list_letters(list_bars('wide'));
     const posts = frame.filter(({ from, high, low, to }) => high - low > 30 && to - from < 1);
     const rails = frame.filter(({ from, high, low, to }) => high - low < 1 && to - from > 200);
 
-    test('has four letters, two rails and a row of posts', () => {
+    test('has 4 letters, 2 rails and more than 8 posts', () => {
         expect(letters).toHaveLength(LETTERS);
         expect(rails).toHaveLength(2);
         expect(posts.length).toBeGreaterThan(8);
     });
 
-    test('every post stands on the ground and carries both rails', () => {
+    test('the posts start at the ground and reach above both rails', () => {
         for (const { deep, high, low } of posts) {
             expect(Math.abs(low)).toBeLessThan(0.2);
 
@@ -105,7 +105,7 @@ describe('the sign over the wide road', () => {
         }
     });
 
-    test('every letter hangs on both rails, off the ground', () => {
+    test('the letters cross both rails and do not touch the ground', () => {
         for (const { deep, from, high, low, to } of letters) {
             expect(low).toBeGreaterThan(5);
 
@@ -120,7 +120,7 @@ describe('the sign over the wide road', () => {
         }
     });
 
-    test('posts stand under the whole sign without a wide gap', () => {
+    test('the row of posts extends beyond the letters with gaps of less than 30 units', () => {
         const places = posts.map(({ from }) => from).toSorted((one, other) => one - other);
         const gaps = places.slice(1).map((place, index) => place - at(places, index));
 
@@ -129,7 +129,7 @@ describe('the sign over the wide road', () => {
         expect(Math.max(...gaps)).toBeLessThan(30);
     });
 
-    test('is painted in front of the city and behind the letters', () => {
+    test('the frame is drawn after the city and before the letters', () => {
         const order = ['city', 'frame', 'wide'].map((group) => layout.groups.indexOf(group));
 
         expect(order).toEqual(order.toSorted((one, other) => one - other));

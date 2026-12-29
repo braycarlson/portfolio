@@ -68,15 +68,15 @@ export const FIREFLIES = Object.freeze<Motes>({
 });
 
 export function open_view(plants: readonly Sprite[], [left, right]: Pair): readonly Sprite[] {
-    assert(plants.length > 0, 'nothing is in the way');
-    assert(right > left, 'the view has no width');
+    assert(plants.length > 0, 'the list of plants is empty');
+    assert(right > left, 'the x range of the view is empty');
 
     return plants.filter(({ place: [x, , z] }) => z < FRONT || x < left || x > right);
 }
 
 export function plant_woods(seed: number, clear = 0): readonly Sprite[] {
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(clear >= 0, 'the clearing has no width');
+    assert(seed >= 0, 'the seed is negative');
+    assert(clear >= 0, 'the width of the clearing is negative');
 
     return Object.freeze(plant_garden({ area: 'forest', clear, rows: ROWS, seed }));
 }

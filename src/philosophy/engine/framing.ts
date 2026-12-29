@@ -20,8 +20,10 @@ const EVERYWHERE = Object.freeze({
 
 const FIT_STEPS = 24;
 const GUTTER = 28;
+const MARGIN_SPARE = 32;
 const ROOM_MIN = 80;
 const ROOMY = 700;
+const SIDE_SPARE = 800;
 const STEP_BACK = 1.02;
 const STEPS_BACK = 16;
 const STONE_HALF = MEASURES.stone_half;
@@ -145,8 +147,8 @@ interface Sky {
 }
 
 export function axes_at(yaw: number, pitch: number): Axes {
-    assert(Number.isFinite(yaw), 'a yaw is an angle in degrees');
-    assert(Math.abs(pitch) < 90, 'the camera can not look straight up or down');
+    assert(Number.isFinite(yaw), 'the yaw is not finite');
+    assert(Math.abs(pitch) < 90, 'the pitch is not between -90 and 90 degrees');
 
     const turn = yaw * Math.PI / 180;
     const dip = pitch * Math.PI / 180;
@@ -158,17 +160,17 @@ export function axes_at(yaw: number, pitch: number): Axes {
 }
 
 export function tall_at(fov: number): number {
-    assert(fov > 0, 'a field of view is a positive angle');
+    assert(fov > 0, 'the field of view is not positive');
 
     const tall = Math.tan(fov * Math.PI / 360);
-    assert(tall > 0, 'the field of view is too wide');
+    assert(tall > 0, 'the view height is not positive');
 
     return tall;
 }
 
 function angle_of({ landscape, portrait }: Framing, aspect: number): Angle {
-    assert(is_vector(landscape.target, portrait.target), 'the camera looks at a spot');
-    assert(aspect > 0, 'the picture has no width');
+    assert(is_vector(landscape.target, portrait.target), 'a camera target is not a valid vector');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     return aspect > 1 ? landscape : portrait;
 }
@@ -177,9 +179,9 @@ function anchors_in(
     { path, wall }: { readonly path: readonly Vector[]; readonly wall: readonly Vector[] },
     { path_room, wall_room }: Rooms,
 ): readonly Anchor[] {
-    assert(path.length + wall.length > 0, 'the camera needs something to look at');
-    assert(path_room.left < path_room.right, 'the path has no room');
-    assert(wall_room.left < wall_room.right, 'the wall has no room');
+    assert(path.length + wall.length > 0, 'the path and the wall are empty');
+    assert(path_room.left < path_room.right, 'the room for the path has no width');
+    assert(wall_room.left < wall_room.right, 'the room for the wall has no width');
 
     return [
         ...path.map((point) => ({ leaves: false, point, room: path_room })),
@@ -188,9 +190,9 @@ function anchors_in(
 }
 
 function clear_of(sky: Sky, { left, top }: Reach): readonly (readonly Anchor[])[] {
-    assert(sky.beside_header > -1, 'the header ends inside the page');
-    assert(is_vector(left), 'whatever stands clear has a left side');
-    assert(is_vector(top), 'whatever stands clear has a top');
+    assert(sky.beside_header > -1, 'the right side of the header is outside of the page');
+    assert(is_vector(left), 'the leftmost point is not a valid vector');
+    assert(is_vector(top), 'the topmost point is not a valid vector');
 
     return [
         [{ leaves: false, point: top, room: { ...EVERYWHERE, high: sky.under_header } }],
@@ -202,9 +204,9 @@ function clear_of(sky: Sky, { left, top }: Reach): readonly (readonly Anchor[])[
 }
 
 function lead_in({ edge, floor, stones }: Approach, gone: number): readonly Anchor[] {
-    assert(edge >= -1, 'whatever leaves the picture leaves it by its left side');
-    assert(floor < 1, 'the stones have no room to stand in');
-    assert(gone <= stones.length, 'there are not that many stones to leave out');
+    assert(edge >= -1, 'the left edge is outside of the picture');
+    assert(floor < 1, 'the floor is not below the top of the picture');
+    assert(gone <= stones.length, 'the number of stones outside of the picture exceeds the total');
 
     const outside = stones.slice(0, gone).map(({ x, z }) => ({
         leaves: true,
@@ -222,9 +224,9 @@ function lead_in({ edge, floor, stones }: Approach, gone: number): readonly Anch
 }
 
 function see_from(angle: Angle, aspect: number, anchors: readonly Anchor[]): readonly Seen[] {
-    assert(is_vector(angle.target), 'the camera looks at a spot');
-    assert(aspect > 0, 'the picture has no width');
-    assert(anchors.length > 0, 'the camera needs something to look at');
+    assert(is_vector(angle.target), 'the camera target is not a valid vector');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(anchors.length > 0, 'the list of anchors is empty');
 
     const { forward, right, up } = axes_at(angle.yaw, angle.pitch);
     const tall = tall_at(angle.fov);
@@ -244,8 +246,8 @@ function see_from(angle: Angle, aspect: number, anchors: readonly Anchor[]): rea
 }
 
 function slack_at(seen: readonly Seen[], distance: number): Room | null {
-    assert(seen.length > 0, 'the camera needs something to look at');
-    assert(distance > 0, 'the camera stands back from what it looks at');
+    assert(seen.length > 0, 'the list of anchors is empty');
+    assert(distance > 0, 'the camera distance is not positive');
 
     const ahead = seen.filter(({ depth }) => depth + distance >= DEPTH_MIN);
     const behind = seen.filter(({ depth }) => depth + distance < DEPTH_MIN);
@@ -265,9 +267,9 @@ function slack_at(seen: readonly Seen[], distance: number): Room | null {
 }
 
 function fit_lens(angle: Angle, aspect: number, anchors: readonly Anchor[]): Lens | null {
-    assert(aspect > 0, 'the picture has no width');
-    assert(anchors.length > 0, 'the camera needs something to look at');
-    assert(is_vector(angle.target), 'the camera looks at a spot');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(anchors.length > 0, 'the list of anchors is empty');
+    assert(is_vector(angle.target), 'the camera target is not a valid vector');
 
     const seen = see_from(angle, aspect, anchors);
     const kept = seen.filter(({ leaves }) => !leaves);
@@ -299,8 +301,8 @@ function fit_lens(angle: Angle, aspect: number, anchors: readonly Anchor[]): Len
 }
 
 function room_in({ height, width }: Layout, box: Box): Room {
-    assert(Math.min(height, width) > 0, 'the page has no size');
-    assert(box.left < box.right, 'the room has no width');
+    assert(Math.min(height, width) > 0, 'the page size is not positive');
+    assert(box.left < box.right, 'the box has no width');
 
     return {
         high: 1 - 2 * box.top / height,
@@ -311,17 +313,17 @@ function room_in({ height, width }: Layout, box: Box): Room {
 }
 
 function side_of({ width }: Layout): number {
-    assert(width > 0, 'the page has no width');
+    assert(width > 0, 'the page width is not positive');
 
     const side = Math.max(20, width * 0.04);
-    assert(side < width / 2, 'the page has no room between its margins');
+    assert(side < width / 2, 'the margin is not less than half of the page width');
 
     return side;
 }
 
 function approach_in({ approach = [] }: Framing, layout: Layout): Approach {
-    assert(approach.every(({ x, z }) => Number.isFinite(x + z)), 'a stone lies at a spot');
-    assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
+    assert(approach.every(({ x, z }) => Number.isFinite(x + z)), 'a stone position is not finite');
+    assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
 
     const { controls_top, header, height, script, width } = layout;
     const beside = script.left > header.left + GUTTER;
@@ -335,9 +337,9 @@ function approach_in({ approach = [] }: Framing, layout: Layout): Approach {
 }
 
 function sky_in({ bar_bottom, header, height, width }: Layout): Sky {
-    assert(Math.min(height, width) > 0, 'the page has no size');
-    assert(header.left < width / 2, 'the page has no room between its margins');
-    assert(bar_bottom < height, 'the bar is past the end of the page');
+    assert(Math.min(height, width) > 0, 'the page size is not positive');
+    assert(header.left < width / 2, 'the header does not start in the left half of the page');
+    assert(bar_bottom < height, 'the bottom of the bar is outside of the page');
 
     return {
         beside_bar: 1 - 2 * header.left / width,
@@ -348,11 +350,11 @@ function sky_in({ bar_bottom, header, height, width }: Layout): Sky {
 }
 
 function rooms_in(layout: Layout): readonly Room[] {
-    assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
+    assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
 
     const { bar_bottom, controls_top, header, height, script, width } = layout;
     const side = side_of(layout);
-    const bottom = script.top - 16;
+    const bottom = Math.min(height, script.top) - 16;
     const right = width - side;
     const above = Math.max(height * 0.05, bar_bottom + BAR_GAP);
     const under = header.bottom + Math.max(20, height * 0.035);
@@ -371,10 +373,10 @@ function rooms_in(layout: Layout): readonly Room[] {
 }
 
 function views_in(framing: Framing, layout: Layout, rooms: Rooms): readonly View[] {
-    assert(framing.path.length > 0, 'the picture has nothing in it');
-    assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
-    assert(rooms.path_room.left < rooms.path_room.right, 'the path has no room');
-    assert(rooms.wall_room.left < rooms.wall_room.right, 'the wall has no room');
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
+    assert(rooms.path_room.left < rooms.path_room.right, 'the room for the path has no width');
+    assert(rooms.wall_room.left < rooms.wall_room.right, 'the room for the wall has no width');
 
     const aspect = layout.width / layout.height;
     const angle = angle_of(framing, aspect);
@@ -390,9 +392,9 @@ function views_in(framing: Framing, layout: Layout, rooms: Rooms): readonly View
 }
 
 function cost_of({ lens }: View, { path, wall }: Framing, { height, width }: Layout): number {
-    assert(lens.distance > 0, 'the camera stands back from what it looks at');
-    assert(path.length + wall.length > 0, 'the picture has nothing in it');
-    assert(Math.min(height, width) > 0, 'the page has no size');
+    assert(lens.distance > 0, 'the camera distance is not positive');
+    assert(path.length + wall.length > 0, 'the path and the wall are empty');
+    assert(Math.min(height, width) > 0, 'the page size is not positive');
 
     const aspect = width / height;
     const pull = 2 * Math.min(1, height / ROOMY, width / ROOMY);
@@ -404,30 +406,29 @@ function cost_of({ lens }: View, { path, wall }: Framing, { height, width }: Lay
 
     const middle = (Math.min(...across) + Math.max(...across)) / 2;
     const cost = lens.distance * (1 + (pull * middle) ** 2);
-    assert(Number.isFinite(cost), 'part of the picture is behind the camera');
+    assert(Number.isFinite(cost), 'the cost of the view is not finite');
 
     return cost;
 }
 
-function clear_page({ height, width }: Layout): Layout {
-    assert(height > 0, 'the page has no height');
-    assert(width > 0, 'the page has no width');
-
-    const side = width * 0.04;
+function clear_page(margin: number, [width, height]: Pair): Layout {
+    assert(margin >= EDGE_MARGIN, 'the page margin is too small');
+    assert(margin < width / 2, 'the page margin is not less than half of the page width');
+    assert(height > 0, 'the page height is not positive');
 
     return {
         bar_bottom: 0,
         controls_top: height,
-        header: { bottom: 0, left: side, right: side, top: 0 },
+        header: { bottom: 0, left: margin, right: margin, top: 0 },
         height,
-        script: { bottom: height, left: side, right: width - side, top: height },
+        script: { bottom: height, left: margin, right: width - margin, top: height },
         width,
     };
 }
 
 function search_view(framing: Framing, layout: Layout): View | null {
-    assert(framing.path.length > 0, 'the picture has nothing in it');
-    assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
 
     const aspect = layout.width / layout.height;
     const angle = angle_of(framing, aspect);
@@ -461,19 +462,36 @@ function search_view(framing: Framing, layout: Layout): View | null {
     return best;
 }
 
+function find_view_spare(framing: Framing, { height, width }: Layout): View {
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(Math.min(width, height) > 0, 'the page size is not positive');
+
+    const view = search_view(framing, clear_page(MARGIN_SPARE, [SIDE_SPARE, SIDE_SPARE]));
+    assert(view !== null, 'no view fits on the page');
+
+    const [across, along] = view.lens.shift;
+
+    return { ...view, lens: { ...view.lens, shift: [across * height / width, along] } };
+}
+
 export function find_view(framing: Framing, layout: Layout): View {
-    assert(framing.path.length > 0, 'the picture has nothing in it');
-    assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
 
-    const view = search_view(framing, layout) ?? search_view(framing, clear_page(layout));
-    assert(view !== null, 'the picture does not fit on the page');
+    const { header, height, width } = layout;
+    const { left } = header;
 
-    return view;
+    if (left < EDGE_MARGIN) return find_view_spare(framing, layout);
+    if (left >= width / 2) return find_view_spare(framing, layout);
+
+    return search_view(framing, layout)
+        ?? search_view(framing, clear_page(left, [width, height]))
+        ?? find_view_spare(framing, layout);
 }
 
 function limits_at(spots: readonly Flat[], zoom: number): Room | null {
-    assert(spots.length > 0, 'a close up has nothing around it');
-    assert(zoom >= 1, 'a close up is never further away');
+    assert(spots.length > 0, 'the list of anchors is empty');
+    assert(zoom >= 1, 'the zoom is less than 1');
 
     const limits = {
         high: Math.min(...spots.map(({ room, y }) => room.high - y * zoom)),
@@ -488,8 +506,8 @@ function limits_at(spots: readonly Flat[], zoom: number): Room | null {
 }
 
 function find_zoom(spots: readonly Flat[], zoom_max: number): number {
-    assert(spots.length > 0, 'a close up has nothing around it');
-    assert(zoom_max >= 1, 'a close up is never further away');
+    assert(spots.length > 0, 'the list of anchors is empty');
+    assert(zoom_max >= 1, 'the maximum zoom is less than 1');
 
     let zoom = 1;
     let limit = zoom_max;
@@ -513,10 +531,10 @@ function zoom_to(
     aspect: number,
     around: readonly Anchor[],
 ): Lens | null {
-    assert(view.lens.distance > 0, 'the camera stands back from what it looks at');
-    assert(wanted.zoom_max >= 1, 'a close up is never further away');
-    assert(aspect > 0, 'the picture has no width');
-    assert(around.every(({ point }) => is_vector(point)), 'an anchor holds a spot');
+    assert(view.lens.distance > 0, 'the camera distance is not positive');
+    assert(wanted.zoom_max >= 1, 'the maximum zoom is less than 1');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(around.every(({ point }) => is_vector(point)), 'an anchor point is not a valid vector');
 
     const { lens } = view;
     const about = { leaves: false, point: wanted.about, room: view.path_room };
@@ -531,7 +549,7 @@ function zoom_to(
             y: y / (depth + lens.distance),
         }));
 
-    assert(center !== undefined, 'a close up is about something');
+    assert(center !== undefined, 'the center of the close up is missing');
 
     const nearest = find_zoom(spots.filter(({ leaves }) => !leaves), wanted.zoom_max);
 
@@ -558,9 +576,9 @@ function zoom_to(
 }
 
 export function move_closer(view: View, wanted: CloseUp, aspect: number): Lens {
-    assert(view.lens.distance > 0, 'the camera stands back from what it looks at');
-    assert(wanted.zoom_max >= 1, 'a close up is never further away');
-    assert(aspect > 0, 'the picture has no width');
+    assert(view.lens.distance > 0, 'the camera distance is not positive');
+    assert(wanted.zoom_max >= 1, 'the maximum zoom is less than 1');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     const { approach, sky } = view;
     const reach = wanted.flights ? FLIGHT : BOWL;
@@ -581,9 +599,9 @@ export function move_closer(view: View, wanted: CloseUp, aspect: number): Lens {
 }
 
 export function eye_at({ distance, pitch, target, yaw }: Lens): Vector {
-    assert(distance > 0, 'the camera stands back from what it looks at');
-    assert(is_vector(target), 'the camera looks at a spot');
-    assert(Number.isFinite(pitch + yaw), 'the camera has an angle');
+    assert(distance > 0, 'the camera distance is not positive');
+    assert(is_vector(target), 'the camera target is not a valid vector');
+    assert(Number.isFinite(pitch + yaw), 'the pitch or the yaw is not finite');
 
     return add(target, scale(axes_at(yaw, pitch).forward, -distance));
 }

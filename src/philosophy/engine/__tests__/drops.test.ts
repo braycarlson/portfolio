@@ -19,7 +19,7 @@ interface Seen {
 }
 
 function look(drops: Drops): readonly Seen[] {
-    assert(drops.count <= DROP_TOTAL, 'there are too many drops');
+    assert(drops.count <= DROP_TOTAL, 'the number of drops exceeds the capacity');
 
     const packed = drops.pack();
 
@@ -31,7 +31,7 @@ function look(drops: Drops): readonly Seen[] {
 }
 
 function splash(pace: number): number {
-    assert(pace > 0, 'a ball falls down');
+    assert(pace > 0, 'the speed of the ball is not positive');
 
     const drops = new Drops();
     const pond = new Pond();
@@ -53,13 +53,13 @@ function splash(pace: number): number {
         height = next;
     }
 
-    assert(total >= 0, 'drops are thrown and never taken back');
+    assert(total >= 0, 'the number of drops is negative');
 
     return total;
 }
 
-describe('a drop', () => {
-    test('flies the way gravity asks for', () => {
+describe('Drops', () => {
+    test('a drop follows a parabola under gravity', () => {
         const drops = new Drops();
         const pond = new Pond();
         drops.trail(UP);
@@ -85,7 +85,7 @@ describe('a drop', () => {
         expect(Math.max(...strays)).toBeLessThan(1e-5);
     });
 
-    test('ends when it is back in the water', () => {
+    test('a drop is removed at the water level and causes a ripple', () => {
         const drops = new Drops();
         const pond = new Pond();
         drops.trail(UP);
@@ -104,7 +104,7 @@ describe('a drop', () => {
         expect(pond.count).toBeGreaterThan(0);
     });
 
-    test('is thrown by a fast ball, and more by a faster one', () => {
+    test('the number of drops increases with the speed of the ball', () => {
         const [slow, medium, fast, faster] = [2.5, 5, 8, 11].map(splash);
 
         expect(slow).toBe(0);
@@ -114,7 +114,7 @@ describe('a drop', () => {
         expect(faster).toBeLessThan(DROP_TOTAL);
     });
 
-    test('flies the same way each time a scene starts over', () => {
+    test('trail produces the same drops again after clear', () => {
         const drops = new Drops();
         drops.trail(UP);
 

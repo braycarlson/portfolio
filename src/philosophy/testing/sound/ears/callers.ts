@@ -20,7 +20,7 @@ export class Callers {
     private pushes = 0;
 
     public follow(seen: Seen): Strike[] {
-        assert(seen.now.clock >= 0, 'the step has not begun');
+        assert(seen.now.clock >= 0, 'the step time is negative');
 
         const x = find_caller(seen);
 
@@ -42,8 +42,8 @@ export class Callers {
     }
 
     private press(seen: Seen, x: number): Strike[] {
-        assert(seen.now.clock >= 0, 'the step has not begun');
-        assert(Number.isFinite(x), 'the beetle is nowhere');
+        assert(seen.now.clock >= 0, 'the step time is negative');
+        assert(Number.isFinite(x), 'the x coordinate of the beetle is not finite');
 
         this.far = Math.max(this.far, x);
         this.near = Math.min(this.near, x);
@@ -60,8 +60,8 @@ export class Callers {
     }
 
     private squeeze(seen: Seen): Strike[] {
-        assert(seen.now.time >= seen.now.clock, 'the step is older than the scene');
-        assert(this.pushes >= 0, 'they push less than never');
+        assert(seen.now.time >= seen.now.clock, 'the scene time is less than the step time');
+        assert(this.pushes >= 0, 'the number of pushes is negative');
 
         const { time } = seen.now;
 
@@ -82,8 +82,8 @@ export class Callers {
 }
 
 function count_wedged(seen: Seen): number {
-    assert(DOOR[1] > 0, 'the tiny door has no step');
-    assert(seen.now.clock >= 0, 'the step has not begun');
+    assert(DOOR[1] > 0, 'the y coordinate of the door is not positive');
+    assert(seen.now.clock >= 0, 'the step time is negative');
 
     if (seen.moment.area !== 'town') return 0;
 
@@ -95,14 +95,14 @@ function count_wedged(seen: Seen): number {
 }
 
 function find_caller(seen: Seen): number | null {
-    assert(seen.now.clock >= 0, 'the step has not begun');
+    assert(seen.now.clock >= 0, 'the step time is negative');
 
     const bars = find_things(seen, 'mountains', 'bars')[0];
 
     if (!bars) return null;
 
     const [gate, , deep] = bars.sprite.place;
-    assert(Number.isFinite(gate + deep), 'the bars stand nowhere');
+    assert(Number.isFinite(gate + deep), 'the position of the bars is not finite');
 
     const caller = find_beetles(seen).find(({ sprite: { place: [x, , z] } }) => (
         Math.abs(x - gate) < NEAR && z > deep

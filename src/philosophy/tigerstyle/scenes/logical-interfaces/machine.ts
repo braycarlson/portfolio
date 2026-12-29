@@ -89,8 +89,8 @@ export const NIGHTS: readonly Night[] = Object.freeze([
 ]);
 
 export function read_machine(step: number, clock: number): Machine {
-    assert(step < NIGHTS.length, 'the scene has no such step');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step < NIGHTS.length, 'the step index is out of range');
+    assert(clock >= 0, 'the clock is negative');
 
     const { long, songs } = at(NIGHTS, step);
     const time = clock % long;
@@ -116,8 +116,8 @@ export function read_machine(step: number, clock: number): Machine {
 }
 
 export function read_press(step: number, clock: number): Press {
-    assert(step < NIGHTS.length, 'the scene has no such step');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step < NIGHTS.length, 'the step index is out of range');
+    assert(clock >= 0, 'the clock is negative');
 
     const { long, songs } = at(NIGHTS, step);
     const time = clock % long;

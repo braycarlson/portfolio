@@ -92,10 +92,10 @@ class FakeGpu {
     private readonly sources: string[] = [];
 
     constructor({ busy, mobile, price, software = false }: Device) {
-        assert(typeof busy === 'boolean', 'a browser stops for a program or it does not');
-        assert(typeof mobile === 'boolean', 'the chip is made for phones or it is not');
-        assert(price >= 0, 'nobody is paid for a picture');
-        assert(typeof software === 'boolean', 'there is a graphics chip or there is none');
+        assert(typeof busy === 'boolean', 'the busy flag is not a boolean');
+        assert(typeof mobile === 'boolean', 'the mobile flag is not a boolean');
+        assert(price >= 0, 'the drawing time per megapixel is negative');
+        assert(typeof software === 'boolean', 'the software flag is not a boolean');
 
         this.busy = busy;
         this.mobile = mobile;
@@ -108,8 +108,8 @@ class FakeGpu {
     }
 
     private read_name(chip: object, name: string | symbol): unknown {
-        assert(Object.keys(chip).length === 0, 'the chip knows nothing on its own');
-        assert(typeof name === 'string', 'WebGL is asked by name');
+        assert(Object.keys(chip).length === 0, 'the target of the proxy is not empty');
+        assert(typeof name === 'string', 'the name is not a string');
 
         if (name === 'isContextLost') return this.is_lost.bind(this);
         return name === name.toUpperCase() ? 1 : create_nothing;
@@ -124,8 +124,8 @@ class FakeGpu {
     }
 
     public create_target(width: number, height: number, layers: readonly Layer[]): Target {
-        assert(Math.min(width, height) > 0, 'a target has at least one pixel');
-        assert(layers.length > 0, 'a target has at least one texture');
+        assert(Math.min(width, height) > 0, 'the target size is not positive');
+        assert(layers.length > 0, 'the list of layers is empty');
 
         this.created += 1;
 
@@ -133,27 +133,27 @@ class FakeGpu {
     }
 
     public create_view(target: Target, index: number): Target {
-        assert(target.buffer !== null, 'there is nothing to view');
-        assert(index >= 0, 'the textures are counted from zero');
+        assert(target.buffer !== null, 'the framebuffer of the target is null');
+        assert(index >= 0, 'the texture index is negative');
 
         return { ...target, buffer: {}, textures: [at(target.textures, index)] };
     }
 
     public drop_target({ textures }: Target): void {
-        assert(textures.length > 0, 'there is nothing to drop');
-        assert(this.dropped < this.created, 'a target is dropped twice');
+        assert(textures.length > 0, 'the target has no textures');
+        assert(this.dropped < this.created, 'all created targets are already dropped');
 
         this.dropped += 1;
     }
 
     public draw_into(target: Target | null): void {
-        assert(target?.textures.length !== 0, 'the target is empty');
+        assert(target?.textures.length !== 0, 'the target has no textures');
 
         this.into = target?.textures ?? [];
     }
 
     public finish(link: ProgramLink): Program {
-        assert(this.is_linked(link), 'the program is not built yet');
+        assert(this.is_linked(link), 'the program is not linked');
 
         const slot = { name: 'u_time', place: {}, sent: new Float32Array(), type: 1 };
 
@@ -161,8 +161,8 @@ class FakeGpu {
     }
 
     public is_linked({ handle }: ProgramLink): boolean {
-        assert(handle !== null, 'there is no program to ask about');
-        assert(!this.broken, 'the browser can not tell what is built');
+        assert(handle !== null, 'the program is null');
+        assert(!this.broken, 'the link status is not available');
 
         return Number(Reflect.get(handle, 'index')) < this.built;
     }
@@ -172,7 +172,7 @@ class FakeGpu {
     }
 
     public link({ fragment, vertex }: ProgramSource): ProgramLink {
-        assert(fragment !== vertex, 'one shader can not do the work of both');
+        assert(fragment !== vertex, 'the fragment shader and the vertex shader are the same');
 
         const index = this.sources.length;
         this.sources.push(`${vertex}\n${fragment}`);
@@ -190,7 +190,7 @@ class FakeGpu {
     }
 
     public async settle(): Promise<void> {
-        assert(this.spent >= 0, 'the clock ran backwards');
+        assert(this.spent >= 0, 'the elapsed time is negative');
     }
 
     public stall(): void {
@@ -198,7 +198,7 @@ class FakeGpu {
     }
 
     public use({ handle }: Program, values: Uniforms): void {
-        assert(handle !== null, 'there is no program to use');
+        assert(handle !== null, 'the program is null');
         assert(Object.keys(values).length > 0, 'the uniforms have no values');
 
         const source = at(this.sources, Number(Reflect.get(handle, 'index')));
@@ -207,14 +207,14 @@ class FakeGpu {
             source.includes(` ${name};`) ? this.into.some((texture) => texture === value) : false
         ));
 
-        assert(looped.length === 0, 'a program reads the texture that it draws into');
+        assert(looped.length === 0, 'the program reads and writes the same texture');
 
         const { u_kind: kind, u_pixel: pixel } = values;
 
         if (typeof kind === 'number') this.kinds.add(kind);
         if (this.into.length > 0) return;
 
-        assert(Array.isArray(pixel), 'the last step does not know the size of the picture');
+        assert(Array.isArray(pixel), 'the uniform u_pixel is not an array');
 
         const [width, height] = pixel.map((wide: number) => Math.round(2 / wide));
         this.sizes.push([Number(width), Number(height)]);
@@ -222,7 +222,7 @@ class FakeGpu {
     }
 
     public wait(): void {
-        assert(this.spent >= 0, 'the clock ran backwards');
+        assert(this.spent >= 0, 'the elapsed time is negative');
 
         this.marks.push(this.sizes.length);
     }
@@ -256,8 +256,8 @@ class FakeWindow {
     private shown = 0;
 
     constructor(pages: readonly number[], device: Device) {
-        assert(pages.length > 0, 'there is nothing to show');
-        assert(device.price >= 0, 'a picture takes time or none');
+        assert(pages.length > 0, 'the list of pages is empty');
+        assert(device.price >= 0, 'the drawing time per megapixel is negative');
 
         const { canvas, frames, seen } = this;
         const gpu = new FakeGpu(device);
@@ -298,7 +298,7 @@ class FakeWindow {
     }
 
     private complain(error: unknown): void {
-        assert(error !== undefined, 'something went wrong without a reason');
+        assert(error !== undefined, 'the error is undefined');
 
         if (!this.gpu.broken) throw error;
 
@@ -306,8 +306,8 @@ class FakeWindow {
     }
 
     private fade({ opacity }: Curtain, { duration }: { duration: number }): object {
-        assert(opacity.every((share) => share >= 0), 'nothing is darker than dark');
-        assert(!this.handheld || duration === 0, 'a canvas that is half seen slows a phone');
+        assert(opacity.every((share) => share >= 0), 'an opacity is negative');
+        assert(!this.handheld || duration === 0, 'the fade time on a handheld device is not 0');
 
         this.shown = at(opacity, 1);
         const rises = this.shown === 1 ? this.rising : false;
@@ -325,14 +325,14 @@ class FakeWindow {
     }
 
     public async draw(frames: number): Promise<number> {
-        assert(frames > 0, 'time does not stand still');
-        assert(this.weight >= 0, 'a picture takes time or none');
+        assert(frames > 0, 'the number of frames is not positive');
+        assert(this.weight >= 0, 'the frame time per megapixel is negative');
 
         const { canvas, gpu } = this;
         let total = 0;
 
         for (let count = 0; count < frames; count += 1) {
-            assert(this.frames.length === 1, 'the stage waits for one frame at a time');
+            assert(this.frames.length === 1, 'the number of requested animation frames is not 1');
 
             const before = gpu.sizes.length;
             const drawing = this.weight * canvas.width * canvas.height / MEGAPIXEL;
@@ -352,35 +352,35 @@ class FakeWindow {
             const sizes = drawn.map((size) => size.join());
             const whole = sizes.filter((size) => size === `${canvas.width},${canvas.height}`);
             const tried = sizes.length - whole.length;
-            assert(whole.length <= 1, 'a picture is drawn once in a frame');
-            assert(tried === 0 || this.shown === 0, 'somebody sees a picture that is only tried');
+            assert(whole.length <= 1, 'the picture is drawn more than once in a frame');
+            assert(tried === 0 || this.shown === 0, 'a trial picture is not hidden');
 
             this.tried += tried;
             total += whole.length;
         }
 
-        assert(total <= frames, 'a picture is drawn once in a frame');
+        assert(total <= frames, 'there are more pictures than frames');
 
         return total;
     }
 
     public hold_curtain(): void {
-        assert(!this.rising, 'the curtain is held already');
+        assert(!this.rising, 'hold_curtain was already called');
 
         this.rising = true;
     }
 
     public release_curtain(): void {
-        assert(this.rising, 'nobody holds the curtain');
-        assert(this.curtain.playState === 'running', 'the curtain does not rise');
+        assert(this.rising, 'hold_curtain was not called');
+        assert(this.curtain.playState === 'running', 'the curtain animation is not running');
 
         this.curtain.playState = 'finished';
         this.rising = false;
     }
 
     public resize([width, height]: Pair): void {
-        assert(Math.min(width, height) > 0, 'the window has a size');
-        assert(this.seen.length === 1, 'nobody watches the window');
+        assert(Math.min(width, height) >= 0, 'the window size is negative');
+        assert(this.seen.length === 1, 'the number of resize observers is not 1');
 
         this.canvas.clientHeight = height;
         this.canvas.clientWidth = width;
@@ -390,9 +390,9 @@ class FakeWindow {
 }
 
 function answer(query: string, { media, still }: Device): MediaQueryList {
-    assert(query.startsWith('('), 'nothing is asked');
-    assert(media.length === 2, 'a device hovers or not, and it points in some way');
-    assert(typeof still === 'boolean', 'things may move or they may not');
+    assert(query.startsWith('('), 'the media query does not start with a parenthesis');
+    assert(media.length === 2, 'the device does not have 2 media features');
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
     const wishes = still ? ['(prefers-reduced-motion: reduce)'] : [];
     const matches = answer_media(query, [...media, ...wishes]);
@@ -413,7 +413,7 @@ function read_layout(): Layout {
 }
 
 function run_now(draw: () => void): void {
-    assert(typeof draw === 'function', 'there is nothing to draw');
+    assert(typeof draw === 'function', 'the draw callback is not a function');
 
     draw();
 }
@@ -421,10 +421,10 @@ function run_now(draw: () => void): void {
 describe.each<[string, Device]>([
     ['a computer', COMPUTER],
     ['a phone', PHONE],
-])('a picture that stands still on %s', (_, device) => {
+])('a still picture on %s', (_, device) => {
     afterEach(close_browser);
 
-    test('is drawn once when the window changes', async () => {
+    test('is drawn once after a resize of the window', async () => {
         const window = new FakeWindow([PAGE], device);
         window.stage.show(find_source(PAGE), 0);
         const played = await window.draw(REST_FRAMES);
@@ -440,7 +440,7 @@ describe.each<[string, Device]>([
         expect(changed).toBe(1);
     });
 
-    test('is drawn once when nothing may move', async () => {
+    test('is drawn once with reduced motion', async () => {
         const window = new FakeWindow([PAGE], { ...device, still: true });
         window.stage.show(find_source(PAGE), 0);
         const drawn = await window.draw(REST_FRAMES);
@@ -451,12 +451,30 @@ describe.each<[string, Device]>([
     });
 });
 
+describe('a canvas without a size', () => {
+    afterEach(close_browser);
+
+    test('is drawn at the new size after a resize of the window', async () => {
+        const window = new FakeWindow([PAGE], COMPUTER);
+        window.stage.show(find_source(PAGE), 0);
+        await window.draw(REST_FRAMES);
+        window.resize([0, 0]);
+        await window.draw(REST_FRAMES);
+        window.resize(SMALLER);
+        const drawn = await window.draw(REST_FRAMES);
+        window.stage.dispose();
+
+        expect(drawn).toBeGreaterThan(REST_FRAMES / 2);
+        expect(window.gpu.sizes.at(-1)).toEqual(SMALLER);
+    });
+});
+
 describe('the first picture while the other programs are built', () => {
     afterEach(close_browser);
 
     test.each<[string, Device, Pair]>([
-        ['waits for them on a computer', COMPUTER, [1, 1]],
-        ['moves at once on a phone', PHONE, [REST_FRAMES / 2, REST_FRAMES]],
+        ['is not animated on a computer until the programs are linked', COMPUTER, [1, 1]],
+        ['is animated immediately on a phone', PHONE, [REST_FRAMES / 2, REST_FRAMES]],
     ])('%s', async (_, device, [least, most]) => {
         const window = new FakeWindow([PAGE, OTHER_PAGE], device);
         window.stage.show(find_source(PAGE), 0);
@@ -475,7 +493,7 @@ describe('the end of a scene', () => {
     afterEach(close_browser);
 
     async function play_out(window: FakeWindow): Promise<void> {
-        assert(window.ends === 0, 'the scene is over already');
+        assert(window.ends === 0, 'the scene has already ended');
 
         window.stage.seek(find_source(PAGE_SHORT), 0, LATE_SHARE);
 
@@ -485,10 +503,10 @@ describe('the end of a scene', () => {
             await window.draw(1);
         }
 
-        assert(window.ends === 1, 'the scene is never over');
+        assert(window.ends === 1, 'the scene did not end exactly once');
     }
 
-    test('is when a phone that stops for every program builds what is left', async () => {
+    test('starts the remaining builds on a phone with a blocking compiler', async () => {
         const window = new FakeWindow([PAGE_SHORT, OTHER_PAGE], { ...PHONE, busy: true });
         window.stage.show(find_source(PAGE_SHORT), 0);
         await window.draw(REST_FRAMES);
@@ -511,7 +529,7 @@ describe('the end of a scene', () => {
         expect(window.gpu.ordered).toBe(late);
     });
 
-    test('lets go of a visitor who goes on while the picture stands still', async () => {
+    test('a change of scene during the builds restarts the animation', async () => {
         const window = new FakeWindow([PAGE_SHORT, OTHER_PAGE], { ...PHONE, busy: true });
         window.stage.show(find_source(PAGE_SHORT), 0);
         await window.draw(REST_FRAMES);
@@ -529,9 +547,9 @@ describe('the end of a scene', () => {
     });
 
     test.each<[string, Device]>([
-        ['a computer that stops for every program', { ...COMPUTER, busy: true }],
-        ['a phone that builds beside the picture', PHONE],
-    ])('goes on moving on %s', async (_, device) => {
+        ['a computer that blocks while it links a program', { ...COMPUTER, busy: true }],
+        ['a phone that links programs in parallel', PHONE],
+    ])('does not stop the animation on %s', async (_, device) => {
         const window = new FakeWindow([PAGE_SHORT, OTHER_PAGE], device);
         window.stage.show(find_source(PAGE_SHORT), 0);
         await window.draw(REST_FRAMES);
@@ -547,8 +565,8 @@ describe('the textures of a picture', () => {
     afterEach(close_browser);
 
     test.each<[string, Device, boolean]>([
-        ['are kept for the last sizes on a phone', PHONE, true],
-        ['are made anew for every size on a computer', COMPUTER, false],
+        ['are reused for the last sizes on a phone', PHONE, true],
+        ['are created again for each size on a computer', COMPUTER, false],
     ])('%s', async (_, device, keeps) => {
         const window = new FakeWindow([PAGE], device);
         window.stage.show(find_source(PAGE), 0);
@@ -576,10 +594,10 @@ describe('the textures of a picture', () => {
     });
 });
 
-describe('a stage that can not go on while programs are built', () => {
+describe('a stage that fails during the build of the programs', () => {
     afterEach(close_browser);
 
-    test('starts over when the browser gives the graphics chip back', async () => {
+    test('reloads the page when the WebGL context is restored', async () => {
         const window = new FakeWindow([PAGE, OTHER_PAGE], PHONE);
         window.stage.show(find_source(PAGE), 0);
         window.gpu.stall();
@@ -594,7 +612,7 @@ describe('a stage that can not go on while programs are built', () => {
         expect([window.failures.length, window.reloads]).toEqual([0, 1]);
     });
 
-    test('says so when the graphics chip is still there', async () => {
+    test('reports the failure when the WebGL context is not lost', async () => {
         const window = new FakeWindow([PAGE, OTHER_PAGE], PHONE);
         window.stage.show(find_source(PAGE), 0);
         window.gpu.stall();
@@ -610,7 +628,7 @@ describe('a stage that can not go on while programs are built', () => {
 describe('the tiles of a picture', () => {
     afterEach(close_browser);
 
-    test('are drawn for every kind of ray, on computers and phones together', async () => {
+    test('use each value of TILE_KINDS on a computer or a phone', async () => {
         const kinds: number[] = [];
 
         for (const device of [COMPUTER, PHONE]) {
@@ -625,11 +643,11 @@ describe('the tiles of a picture', () => {
     });
 });
 
-describe('the first picture that anybody sees', () => {
+describe('the first visible picture', () => {
     afterEach(close_browser);
 
     test.each([25, 60, 100])(
-        'is as sharp as a phone can draw it in time, at %d ms for a megapixel',
+        'has a size that a phone can draw within 1 frame at %d ms per megapixel',
         async (price) => {
             const window = new FakeWindow([PAGE], { ...PHONE, price });
             window.stage.show(find_source(PAGE), 0);
@@ -646,15 +664,15 @@ describe('the first picture that anybody sees', () => {
     );
 
     test.each<[string, Device, boolean]>([
-        ['a phone that is fast', { ...PHONE, price: 5 }, true],
+        ['a fast phone', { ...PHONE, price: 5 }, true],
         ['a phone with an unknown chip', { ...PHONE, mobile: false }, true],
         ['a phone with a pen', { ...COMPUTER, media: DEVICES.tablet_pen }, true],
-        ['a phone that hovers', { ...COMPUTER, media: DEVICES.phone_hovering }, true],
+        ['a phone that supports hovering', { ...COMPUTER, media: DEVICES.phone_hovering }, true],
         ['a computer without a mouse', { ...COMPUTER, media: DEVICES.computer_bare }, false],
-        ['a laptop with the chip of a phone', { ...COMPUTER, mobile: true }, true],
-        ['a phone while nobody looks', { ...PHONE, hidden: true, price: 100 }, true],
-        ['a computer, which draws nothing only to try it', { ...COMPUTER, price: 100 }, false],
-    ])('has every pixel on %s', async (_, device, tries) => {
+        ['a laptop with a mobile chip', { ...COMPUTER, mobile: true }, true],
+        ['a phone in a hidden tab', { ...PHONE, hidden: true, price: 100 }, true],
+        ['a slow computer', { ...COMPUTER, price: 100 }, false],
+    ])('has the full resolution on %s', async (_, device, tries) => {
         const window = new FakeWindow([PAGE], device);
         window.stage.show(find_source(PAGE), 0);
         await window.draw(REST_FRAMES);
@@ -667,13 +685,13 @@ describe('the first picture that anybody sees', () => {
     });
 });
 
-describe('a picture that is slow while the curtain rises', () => {
+describe('the resolution of a slow picture', () => {
     afterEach(close_browser);
 
     test.each<[string, Device]>([
         ['a computer', { ...COMPUTER, price: SLOW_MS }],
         ['a phone', { ...PHONE, price: SLOW_MS }],
-    ])('loses detail at once on %s', async (_, device) => {
+    ])('is reduced while the curtain rises on %s', async (_, device) => {
         const window = new FakeWindow([PAGE], device);
         window.weight = SLOW_MS;
         window.hold_curtain();
@@ -691,7 +709,7 @@ describe('a picture that is slow while the curtain rises', () => {
     test.each<[string, Device]>([
         ['a computer', { ...COMPUTER, price: 1 }],
         ['a phone', { ...PHONE, price: 1 }],
-    ])('keeps every pixel on %s that something else holds up', async (_, device) => {
+    ])('is not reduced on %s if the slow frames have another cause', async (_, device) => {
         const window = new FakeWindow([PAGE], device);
         window.stage.show(find_source(PAGE), 0);
         await window.draw(REST_FRAMES);
@@ -704,7 +722,7 @@ describe('a picture that is slow while the curtain rises', () => {
         expect(window.canvas.width).toBe(LAYOUT.width);
     });
 
-    test('has one size on a computer without a graphics chip and is never timed', async () => {
+    test('is fixed on a computer without a graphics chip and no picture is timed', async () => {
         const device = { ...COMPUTER, price: 10 * SLOW_MS, software: true };
         const window = new FakeWindow([PAGE], device);
         window.weight = 10 * SLOW_MS;
@@ -719,7 +737,7 @@ describe('a picture that is slow while the curtain rises', () => {
         expect(width).toBe(Math.round(SOFTWARE_SHARE * LAYOUT.width));
     });
 
-    test('is as soon in time in a window that grew', async () => {
+    test('is reduced after the window is enlarged', async () => {
         const window = new FakeWindow([PAGE], { ...COMPUTER, price: SLOW_MS });
         window.stage.show(find_source(PAGE), 0);
         window.resize(SMALL);

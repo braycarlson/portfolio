@@ -23,9 +23,9 @@ export interface Bulb extends Light {
 }
 
 export function find_height({ knots, sag }: Garland, x: number): number {
-    assert(knots.length > 1, 'a rope has two ends');
-    assert(sag >= 0, 'a rope hangs down');
-    assert(Number.isFinite(x), 'the lantern hangs nowhere');
+    assert(knots.length > 1, 'the rope has fewer than 2 knots');
+    assert(sag >= 0, 'the sag of the rope is negative');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
 
     const next = knots.findIndex(([end]) => end >= x);
     const index = clamp(next < 0 ? knots.length - 1 : next, 1, knots.length - 1);
@@ -33,15 +33,15 @@ export function find_height({ knots, sag }: Garland, x: number): number {
     const share = clamp((x - from[0]) / (to[0] - from[0]), 0, 1);
 
     const height = from[1] + (to[1] - from[1]) * share - sag * 4 * share * (1 - share);
-    assert(height > 0, 'the rope lies on the ground');
+    assert(height > 0, 'the height of the rope is not positive');
 
     return height;
 }
 
 export function hang_on(garland: Garland, bulb: Bulb, time: number): Part {
-    assert(garland.knots.length > 1, 'a rope has two ends');
-    assert(bulb.share >= 0, 'light is never negative');
-    assert(time >= 0, 'time ran backwards');
+    assert(garland.knots.length > 1, 'the rope has fewer than 2 knots');
+    assert(bulb.share >= 0, 'the light level of the lantern is negative');
+    assert(time >= 0, 'the time is negative');
 
     const { x, ...lantern } = bulb;
     const y = Math.round(find_height(garland, x));
@@ -50,14 +50,14 @@ export function hang_on(garland: Garland, bulb: Bulb, time: number): Part {
 }
 
 export function string_up(garland: Garland): Sprite[] {
-    assert(garland.knots.length > 1, 'a rope has two ends');
-    assert(garland.sag >= 0, 'a rope hangs down');
+    assert(garland.knots.length > 1, 'the rope has fewer than 2 knots');
+    assert(garland.sag >= 0, 'the sag of the rope is negative');
 
     const { knots, z } = garland;
     const from = at(knots, 0)[0];
     const count = Math.round((at(knots, knots.length - 1)[0] - from) / PIECE);
-    assert(count > 0, 'the rope is too short');
-    assert(count <= PIECES_MOST, 'the rope is too long');
+    assert(count > 0, 'the number of rope pieces is not positive');
+    assert(count <= PIECES_MOST, 'the number of rope pieces exceeds the maximum');
 
     const heights = Array.from({ length: count + 1 }, (_, index) => (
         Math.round(find_height(garland, from + index * PIECE))
@@ -66,7 +66,7 @@ export function string_up(garland: Garland): Sprite[] {
     return Array.from({ length: count }, (_, index): Sprite => {
         const [left, right] = [at(heights, index), at(heights, index + 1)];
         const rise = right - left;
-        assert(Math.abs(rise) <= RISE_MOST, 'the rope is too steep');
+        assert(Math.abs(rise) <= RISE_MOST, 'the rise of a rope piece exceeds the maximum');
 
         return {
             cast: 0,

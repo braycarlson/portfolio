@@ -64,13 +64,13 @@ const skin = await load_skin(layout, address);
 afterAll(() => { mock.restore(); });
 
 function find_key(pitch: number): number {
-    assert(Number.isInteger(pitch), 'a piano plays the notes of the scale');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
 
     const [low, high] = [Math.min(pitch, MIDDLE), Math.max(pitch, MIDDLE)];
     const passed = Array.from({ length: high - low }, (_, step) => low + step).filter(is_white);
     const away = pitch > MIDDLE ? passed.length : -passed.length;
     const x = -(is_white(pitch) ? away : away - 0.5) * KEY_WIDE;
-    assert(Math.abs(x) < KEYS_WIDE / 2, 'the piano has no such key');
+    assert(Math.abs(x) < KEYS_WIDE / 2, 'the key is outside of the keyboard');
 
     return x;
 }
@@ -80,22 +80,22 @@ function create_traces(): readonly (readonly Trace[])[] {
 }
 
 function is_sounding({ late, long }: Heard, held: boolean): boolean {
-    assert(Number.isFinite(late), 'a note is heard at some time');
-    assert(long >= 0, 'a note lasts');
+    assert(Number.isFinite(late), 'the time since the start of the note is not finite');
+    assert(long >= 0, 'the duration of the note is negative');
 
     return late > -EARLY && (held || late < long + RELEASE);
 }
 
 function is_white(pitch: number): boolean {
-    assert(Number.isInteger(pitch), 'a piano plays the notes of the scale');
-    assert(pitch >= 0, 'a note is too low to be heard');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
+    assert(pitch >= 0, 'the pitch is negative');
 
     return WHITE.includes(pitch % 12);
 }
 
 function is_lower_arm(lead: string, side: Side): boolean {
-    assert(lead.length > 0, 'a bone has a name');
-    assert(side.length > 0, 'an arm is left or right');
+    assert(lead.length > 0, 'the bone name is empty');
+    assert(side.length > 0, 'the side is empty');
 
     return ['ForeArm', 'Hand', 'Twist'].some((part) => lead === side + part);
 }
@@ -105,9 +105,9 @@ function list_hops(
     cast: Cast,
     time: number,
 ): readonly string[] {
-    assert(traces.length === SIDES.length, 'a pianist has two hands');
-    assert(cast.layout.rigs !== undefined, 'nobody plays the piano');
-    assert(time >= 0, 'time ran backwards');
+    assert(traces.length === SIDES.length, 'the numbers of traces and hands differ');
+    assert(cast.layout.rigs !== undefined, 'the cast of the pianist has no rigs');
+    assert(time >= 0, 'the time is negative');
 
     return SIDES.flatMap((side, hand) => at(traces, hand).flatMap((trace, finger) => {
         const hop = find_leap(trace, read_tip(cast, '', side, finger));
@@ -117,7 +117,7 @@ function list_hops(
     }));
 }
 
-test('his arms bend only the way arms can, on every step of the page', async () => {
+test('the arm joints of the pianist remain within their limits on all steps', async () => {
     const scene = await load_scene('power-of-ten', library);
     const strains: string[] = [];
     let started = 0;
@@ -133,7 +133,7 @@ test('his arms bend only the way arms can, on every step of the page', async () 
     expect(strains).toEqual([]);
 }, LONG);
 
-test('his elbows are close to his body and never in it', async () => {
+test('the lower arms of the pianist do not touch the torso', async () => {
     const scene = await load_scene('power-of-ten', library);
     let started = 0;
 
@@ -151,8 +151,8 @@ test('his elbows are close to his body and never in it', async () => {
     }
 }, LONG);
 
-describe('his fingers never hop from one frame to the next', () => {
-    test('at his own piano', async () => {
+describe('the finger movement of the pianist', () => {
+    test('has no jumps on the power-of-ten page', async () => {
         const scene = await load_scene('power-of-ten', library);
         const hops: string[] = [];
         let started = 0;
@@ -170,10 +170,10 @@ describe('his fingers never hop from one frame to the next', () => {
     }, LONG);
 
     test.each([
-        ['with four colors', PLAYED.piano],
-        ['when he answers', ANSWERED.piano],
-        ['on the last page', PIANO],
-    ] as const)('in the band, %s', async (_, hands) => {
+        ['during the song on primary-colors', PLAYED.piano],
+        ['during the answers on primary-colors', ANSWERED.piano],
+        ['on biodigital-jazz', PIANO],
+    ] as const)('has no jumps in the band, %s', async (_, hands) => {
         const player = await Pianist.load(library);
         const hops: string[] = [];
         const traces = create_traces();
@@ -191,7 +191,7 @@ describe('his fingers never hop from one frame to the next', () => {
 describe.each(CONCERTS)('the piano on step $step of $page', (concert) => {
     const { cast: index, notes, page, step, top, voices } = concert;
 
-    test('is played on the keys that are heard and on no others', async () => {
+    test('the fingers press exactly the keys of the notes that are heard', async () => {
         const show = { frame: FRAME, notes, page, step, voices };
         const wrong: string[] = [];
         let struck = 0;

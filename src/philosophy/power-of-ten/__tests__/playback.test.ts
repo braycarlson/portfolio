@@ -19,26 +19,26 @@ const STONE_SUNK = -0.6;
 const TIMEOUT_MS = 60_000;
 
 function arrive(playback: Playback, budget: number): number {
-    assert(playback.seeking, 'the playback has nowhere to go');
-    assert(budget > 0, 'a chase takes time');
+    assert(playback.seeking, 'the playback is not seeking');
+    assert(budget > 0, 'the time budget is not positive');
 
     let calls = 0;
 
     while (playback.seeking) {
-        assert(calls < FRAMES_MAX, 'the playback never arrives');
+        assert(calls < FRAMES_MAX, 'the seek is not over after the maximum number of calls');
 
         playback.chase(budget);
         calls += 1;
     }
 
-    assert(calls > 0, 'the playback was there already');
+    assert(calls > 0, 'the number of calls is not positive');
 
     return calls;
 }
 
 function capture({ scene, step, world }: Playback): readonly number[] {
-    assert(scene.steps.length > step, 'the scene has no such step');
-    assert(world.movers.length > 0, 'the world is empty');
+    assert(scene.steps.length > step, 'the step index is out of range');
+    assert(world.movers.length > 0, 'the world has no movers');
 
     const { movers, stones } = world;
 
@@ -56,8 +56,8 @@ function capture({ scene, step, world }: Playback): readonly number[] {
 }
 
 function compare(shown: Playback, wanted: Playback, digits: number): void {
-    assert(shown !== wanted, 'a playback always shows what it shows');
-    assert(digits > 0, 'the two are compared to some digits');
+    assert(shown !== wanted, 'the 2 playbacks are the same object');
+    assert(digits > 0, 'the number of digits is not positive');
 
     const parts = capture(wanted);
     expect(capture(shown)).toHaveLength(parts.length);
@@ -72,7 +72,7 @@ function measure(): Layout {
 }
 
 function open(index: number): Playback {
-    assert(index < PAGES.length, 'there is no such page');
+    assert(index < PAGES.length, 'the page index is out of range');
 
     const { scene } = find_source(index);
 
@@ -80,8 +80,8 @@ function open(index: number): Playback {
 }
 
 function pick_moment(index: number, random: Random): Moment {
-    assert(index < PAGES.length, 'there is no such page');
-    assert(typeof random === 'function', 'a moment is picked by chance');
+    assert(index < PAGES.length, 'the page index is out of range');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { seconds } = find_source(index).scene;
     const step = Math.floor(random() * seconds.length);
@@ -90,8 +90,8 @@ function pick_moment(index: number, random: Random): Moment {
 }
 
 function play(playback: Playback, seconds: number): void {
-    assert(!playback.seeking, 'the playback is on its way to another moment');
-    assert(seconds >= 0, 'time ran backwards');
+    assert(!playback.seeking, 'the playback is still seeking');
+    assert(seconds >= 0, 'the number of seconds is negative');
 
     let left = seconds;
 
@@ -101,11 +101,11 @@ function play(playback: Playback, seconds: number): void {
     }
 }
 
-describe.each(NAMED)('a jump to another moment of %s', (_, index) => {
+describe.each(NAMED)('a seek to a moment of %s', (_, index) => {
     const { seconds } = find_source(index).scene;
     const moment = pick_moment(index, create_random(71 + index));
 
-    test('shows what playing there shows', () => {
+    test('results in the same state as playback up to the moment', () => {
         const jumped = open(index);
         jumped.seek(moment);
         arrive(jumped, Infinity);
@@ -126,7 +126,7 @@ describe.each(NAMED)('a jump to another moment of %s', (_, index) => {
         compare(jumped, played, 6);
     }, TIMEOUT_MS);
 
-    test('shows the same whatever was shown before, and however slowly it gets there', () => {
+    test('does not depend on the earlier state or on the time budget', () => {
         const last = seconds.length - 1;
         const fresh = open(index);
         fresh.seek(moment);
@@ -150,7 +150,7 @@ describe.each(NAMED)('a jump to another moment of %s', (_, index) => {
         compare(used, fresh, 1);
     }, TIMEOUT_MS);
 
-    test('goes on from what is shown when it lies ahead', () => {
+    test('continues from the current state if the moment is later', () => {
         const [near, far] = [0.3, 0.7].map((share) => share * at(seconds, moment.step));
         const jumped = open(index);
         jumped.begin(moment.step);
@@ -166,8 +166,8 @@ describe.each(NAMED)('a jump to another moment of %s', (_, index) => {
     }, TIMEOUT_MS);
 });
 
-describe('the playback', () => {
-    test('counts every step from its start to its end', () => {
+describe('Playback', () => {
+    test('share increases from 0 to 1 during each step', () => {
         const playback = open(1);
         const { seconds } = find_source(1).scene;
 
@@ -186,7 +186,7 @@ describe('the playback', () => {
         }
     });
 
-    test('forgets a jump when another step is asked for', () => {
+    test('begin cancels a seek and starts the step', () => {
         const playback = open(1);
         playback.seek({ seconds: 5, step: 2 });
         playback.chase(SLICE_MS);

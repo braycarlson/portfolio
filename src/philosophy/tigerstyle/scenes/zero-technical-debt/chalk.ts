@@ -10,9 +10,9 @@ const LIFTED = 0.34;
 type Place = Pick<Tab, 'mark' | 'moved' | 'stroke'>;
 
 export function read_chalk({ mark, moved, stroke }: Place): Vector {
-    assert(mark < MARKS, 'the board has no room for so many marks');
-    assert(moved >= 0, 'the chalk only moves on');
-    assert(stroke >= 0, 'a mark is never shorter than nothing');
+    assert(mark < MARKS, 'the mark index is out of range');
+    assert(moved >= 0, 'the progress of the chalk is negative');
+    assert(stroke >= 0, 'the drawn share of the mark is negative');
 
     if (moved === 0) return read_mark(mark, stroke);
 
@@ -23,8 +23,8 @@ export function read_chalk({ mark, moved, stroke }: Place): Vector {
 }
 
 export function read_mark(index: number, share: number): Vector {
-    assert(index < MARKS, 'the board has no room for so many marks');
-    assert(Number.isFinite(share), 'a mark is followed by a share');
+    assert(index < MARKS, 'the mark index is out of range');
+    assert(Number.isFinite(share), 'the share is not finite');
 
     const [x = 0, kind = 0] = at(layout.marks, index);
     const { high, low, z } = layout.board;

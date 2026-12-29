@@ -32,12 +32,12 @@ export class Voice {
     private readonly source: AudioBufferSourceNode;
 
     constructor(context: BaseAudioContext, entry: Entry, { floor, hall }: Goal) {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(entry.clip.long > 0, 'a voice has something to say');
-        assert(entry.rate > 0, 'a voice moves forwards');
-        assert(entry.share >= 0, 'the voice begins before its loop');
-        assert(entry.share < 1, 'the voice begins after its loop');
-        assert(floor !== hall, 'the walls stand on the floor');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(entry.clip.long > 0, 'the duration of the clip is not positive');
+        assert(entry.rate > 0, 'the playback rate is not positive');
+        assert(entry.share >= 0, 'the start position in the loop is negative');
+        assert(entry.share < 1, 'the start position in the loop is not less than 1');
+        assert(floor !== hall, 'the floor and the hall are the same node');
 
         const { clip: { buffer, from, long }, level, loops, pan, rate, share } = entry;
         this.context = context;
@@ -70,13 +70,13 @@ export class Voice {
         this.source.onended = null;
         this.source.stop();
         this.finish();
-        assert(this.ended, 'the voice goes on');
+        assert(this.ended, 'the voice has not ended');
     }
 
     public move(level: number, pan: number, seconds: number): void {
-        assert(level >= 0, 'a voice is loud or silent');
-        assert(Math.abs(pan) <= 1, 'the voice comes from outside of the picture');
-        assert(seconds > 0, 'a voice is not switched, it is faded');
+        assert(level >= 0, 'the level is negative');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(seconds > 0, 'the fade time is not positive');
 
         if (this.ended) return;
 
@@ -94,7 +94,7 @@ export class Voice {
     }
 
     public stop(seconds: number): void {
-        assert(seconds > 0, 'a voice is not cut, it is faded');
+        assert(seconds > 0, 'the fade time is not positive');
 
         if (this.ended) return;
 
@@ -102,12 +102,12 @@ export class Voice {
         this.gain.gain.cancelScheduledValues(now);
         this.gain.gain.setTargetAtTime(0, now, seconds / SETTLES);
         this.source.stop(now + seconds * 1.5);
-        assert(!this.ended, 'the voice fades before it ends');
+        assert(!this.ended, 'the voice has already ended');
     }
 
     private enter(level: number, fade: number): void {
-        assert(fade >= 0, 'a voice comes in at once or slowly');
-        assert(level >= 0, 'a voice is loud or silent');
+        assert(fade >= 0, 'the fade time is negative');
+        assert(level >= 0, 'the level is negative');
 
         const { gain } = this.gain;
 
@@ -128,9 +128,9 @@ export class Voice {
     }
 
     private send(level: number, hall: AudioNode | null): AudioNode[] {
-        assert(hall !== this.pan, 'a voice stands inside of the walls');
-        assert(level >= 0, 'the walls hear a voice or they do not');
-        assert(level <= 1, 'the walls hear more than there is');
+        assert(hall !== this.pan, 'the hall and the panner are the same node');
+        assert(level >= 0, 'the reverb level is negative');
+        assert(level <= 1, 'the reverb level is greater than 1');
 
         if (hall === null) return [];
         if (level === 0) return [];

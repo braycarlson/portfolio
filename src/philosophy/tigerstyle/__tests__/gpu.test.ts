@@ -19,31 +19,31 @@ type Pick = <Value>(values: readonly Value[]) => Value;
 type Values = ReturnType<FakeGraphics['read']>;
 
 function ask_levels(height: number, width: number): readonly number[] {
-    assert(height > 0, 'a target has at least one pixel');
-    assert(width > 0, 'a target has at least one pixel');
+    assert(height > 0, 'the target height is not positive');
+    assert(width > 0, 'the target width is not positive');
 
     const asked: number[] = [];
 
     function store_texture(kind: number, levels: number): void {
-        assert(kind > 0, 'a texture is of some kind');
-        assert(Number.isInteger(levels), 'levels are counted');
+        assert(kind > 0, 'the texture kind is not positive');
+        assert(Number.isInteger(levels), 'the number of levels is not an integer');
 
         asked.push(levels);
     }
 
     create_gpu({ 'texStorage2D': store_texture }).create_target({ height, width }, LEVELS);
-    assert(asked.length === 1, 'a target has one texture');
+    assert(asked.length === 1, 'the target does not have exactly 1 texture');
 
     return asked;
 }
 
 function create_pick(seed: number): Pick {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
 
     const random = create_random(seed);
 
     function pick<Value>(values: readonly Value[]): Value {
-        assert(values.length > 0, 'there is nothing to pick from');
+        assert(values.length > 0, 'the list of values is empty');
 
         return at(values, Math.floor(random() * values.length));
     }
@@ -52,24 +52,24 @@ function create_pick(seed: number): Pick {
 }
 
 function count_halves(side: number): number {
-    assert(side > 0, 'a side has at least one pixel');
+    assert(side > 0, 'the side length is not positive');
 
     let count = 1;
 
     for (let left = side; left > 1; left = Math.floor(left / 2)) {
-        assert(count < 32, 'a side is halved without end');
+        assert(count < 32, 'the number of levels is not less than 32');
 
         count += 1;
     }
 
-    assert(count > 0, 'a picture is its own first level');
+    assert(count === 32 - Math.clz32(side), 'the number of levels is incorrect');
 
     return count;
 }
 
 function find_wrong(read: Values, given: Uniforms): readonly string[] {
-    assert(read.size > 0, 'the program reads nothing');
-    assert(Object.keys(given).length > 0, 'the program was given nothing');
+    assert(read.size > 0, 'the program has no uniforms');
+    assert(Object.keys(given).length > 0, 'the uniforms have no values');
 
     return [...read].filter(([name, value]) => {
         const found = Array.isArray(value) ? value.join() : value;
@@ -79,8 +79,8 @@ function find_wrong(read: Values, given: Uniforms): readonly string[] {
 }
 
 function link(gpu: Gpu, ...uniforms: readonly string[]): Program {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(uniforms.length > 0, 'a program has uniforms');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(uniforms.length > 0, 'the list of uniforms is empty');
 
     const lines = uniforms.map((uniform) => `uniform ${uniform};\n`).join('');
 
@@ -88,7 +88,7 @@ function link(gpu: Gpu, ...uniforms: readonly string[]): Program {
 }
 
 function read_given(value: UniformValue | undefined): object | string {
-    assert(value !== undefined, 'the program was given too little');
+    assert(value !== undefined, 'the value of the uniform is missing');
 
     if (typeof value === 'number') return String(Math.fround(value));
     if ('handle' in value) return value.handle;
@@ -111,8 +111,8 @@ function read_shadows(): readonly string[] {
     return [...new Set(names)];
 }
 
-describe('a target with smaller copies', () => {
-    test.each(SIDES.map((side) => [side]))('has as many as %i pixels can be halved', (side) => {
+describe('the mipmap levels of a target', () => {
+    test.each(SIDES.map((side) => [side]))('are complete for %i pixels, up to 8 levels', (side) => {
         const most = Math.min(LEVELS, count_halves(side));
 
         expect(ask_levels(1, side)).toEqual([most]);
@@ -120,8 +120,8 @@ describe('a target with smaller copies', () => {
     });
 });
 
-describe('a program', () => {
-    test('reads exactly what it was given last, whatever happened in between', () => {
+describe('Gpu.use', () => {
+    test('the program reads the values of the last call', () => {
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
         const { gl } = gpu;
@@ -168,7 +168,7 @@ describe('a program', () => {
         expect(wrong).toEqual([]);
     });
 
-    test('is never started without a value for each of its uniforms', () => {
+    test('throws when the value of a uniform is missing or not finite', () => {
         const gpu = new FakeGraphics().open();
         const program = link(gpu, 'float u_power', 'vec3 u_way');
 
@@ -177,8 +177,8 @@ describe('a program', () => {
     });
 });
 
-describe('an image that is drawn over', () => {
-    test('is lost until all of it is covered', () => {
+describe('Gpu.draw_over', () => {
+    test('invalidates the image until the target is drawn completely', () => {
         const gpu = new FakeGraphics().open();
         const target = gpu.create_target({ height: 9, width: 16 });
         const copy = gpu.create_target({ height: 9, width: 16 });
@@ -192,7 +192,7 @@ describe('an image that is drawn over', () => {
 
         gpu.draw_over(target);
 
-        expect(read).toThrow('thrown away');
+        expect(read).toThrow('was invalidated before it was read');
 
         gpu.draw_over(target);
         gpu.use(plain, { u_power: 1 });
@@ -202,25 +202,25 @@ describe('an image that is drawn over', () => {
     });
 });
 
-describe('the corners of several shapes', () => {
+describe('Gpu.fill_corners', () => {
     test.each([
         ['short', [Uint16Array.of(0, 1, 2), Uint16Array.of(5, 4, 3, 2, 1, 0), new Uint16Array()]],
         ['long', [Uint32Array.of(9, 70_000, 1), new Uint32Array(), Uint32Array.of(6, 7, 8)]],
-    ])('are found again in the one buffer that holds them, as %s numbers', (_, shapes) => {
+    ])('stores the lists of %s integers in one buffer', (_, shapes) => {
         const lists: (Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>)[] = shapes;
         const stored: Uint8Array[] = [];
 
         function create(kind: number, size: number): void {
-            assert(kind > 0, 'a buffer has a kind');
-            assert(size > 0, 'the buffer is empty');
+            assert(kind > 0, 'the buffer kind is not positive');
+            assert(size > 0, 'the buffer size is not positive');
 
             stored.push(new Uint8Array(size));
         }
 
         function store(kind: number, first: number, list: Uint16Array | Uint32Array): void {
-            assert(first >= 0, 'the bytes are counted from zero');
-            assert(kind > 0, 'a buffer has a kind');
-            assert(list.byteOffset === 0, 'the list is part of another one');
+            assert(first >= 0, 'the byte offset is negative');
+            assert(kind > 0, 'the buffer kind is not positive');
+            assert(list.byteOffset === 0, 'the byte offset of the list is not 0');
 
             at(stored, 0).set(new Uint8Array(list.buffer), first);
         }
@@ -243,12 +243,12 @@ describe('the corners of several shapes', () => {
     });
 });
 
-describe('the shadows of the lamp', () => {
-    test('are read by a graphics program', () => {
+describe('the shadow samplers of the shaders', () => {
+    test('the only shadow sampler is u_shade', () => {
         expect(read_shadows()).toEqual(['u_shade']);
     });
 
-    test('are read without a level, which Direct3D refuses in a vertex program', () => {
+    test('are sampled only with the function texture', () => {
         const refused: string[] = [];
         let reads = 0;
 

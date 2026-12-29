@@ -48,13 +48,13 @@ function list_moves(): (readonly [(typeof CATS)[number], Pick<Beat, 'film' | 'pa
             .map((move) => [sheet, move] as const)
     ));
 
-    assert(moves.length > Object.keys(MOVES).length, 'one cat has nothing to do');
+    assert(moves.length > Object.keys(MOVES).length, 'the list of moves is too short');
 
     return moves;
 }
 
 function draw_script(seed: number): Script {
-    assert(seed >= 0, 'the seed is not below zero');
+    assert(seed >= 0, 'the seed is negative');
 
     const random = create_random(seed);
     let x = (random() - 0.5) * 800;
@@ -77,8 +77,8 @@ function draw_script(seed: number): Script {
 }
 
 function list_runs({ beats, starts }: Script): Watched[] {
-    assert(beats.length > 0, 'the script is empty');
-    assert(starts.length > beats.length, 'the script has no end');
+    assert(beats.length > 0, 'the script has no beats');
+    assert(starts.length > beats.length, 'the script has no end time');
 
     return beats.flatMap((beat, index) => {
         const [from, to] = [at(starts, index), at(starts, index + 1)];
@@ -90,41 +90,41 @@ function list_runs({ beats, starts }: Script): Watched[] {
 }
 
 function find_shown(script: Script, name: string, from: number): number {
-    assert(script.starts.includes(from), 'nothing begins at this moment');
-    assert(name.length > 0, 'a film has a name');
-    assert(from >= 0, 'the script has not begun');
+    assert(script.starts.includes(from), 'the time is not the start of a beat');
+    assert(name.length > 0, 'the film name is empty');
+    assert(from >= 0, 'the start time is negative');
 
     for (let tick = 0; tick < SHOWN_MOST; tick += 1) {
         const time = from + CLOSE + tick * TICK;
-        assert(time > from, 'time stands still');
+        assert(time > from, 'the time is not after the start time');
 
         if (perform(script, time).film === name) return time;
     }
 
-    throw new Error(`${name} is shown too late`);
+    throw new Error(`${name} is not shown in time`);
 }
 
 function measure_feet(feet: readonly (readonly number[])[]): number {
-    assert(feet.length > 0, 'nobody has feet');
-    assert(feet.every((foot) => foot.length > 1), 'a foot has no width');
+    assert(feet.length > 0, 'the list of feet is empty');
+    assert(feet.every((foot) => foot.length > 1), 'a foot has fewer than 2 values');
 
     const ends = feet.flatMap((foot) => [at(foot, 0) - at(foot, 1), at(foot, 0) + at(foot, 1)]);
 
     const wide = Math.max(...ends) - Math.min(...ends);
-    assert(wide > 0, 'the feet take no room');
+    assert(wide > 0, 'the width of the feet is not positive');
 
     return wide;
 }
 
 function pick(names: readonly string[], random: Random): string {
-    assert(names.length > 0, 'there is nothing to choose from');
-    assert(typeof random === 'function', 'the choice is left to chance');
+    assert(names.length > 0, 'the list of names is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return at(names, Math.floor(random() * names.length));
 }
 
 describe('a script', () => {
-    test('never lets an animal jump from one place to another', () => {
+    test('the animal moves without jumps between frames', () => {
         for (let seed = 0; seed < SCRIPTS; seed += 1) {
             const script = draw_script(seed);
             const end = at(script.starts, script.beats.length);
@@ -139,7 +139,7 @@ describe('a script', () => {
         }
     });
 
-    test('goes on where the beat before it ended', () => {
+    test('each beat starts at the end position of the previous beat', () => {
         for (let seed = 0; seed < SCRIPTS; seed += 1) {
             const script = draw_script(seed);
 
@@ -155,7 +155,7 @@ describe('a script', () => {
         }
     });
 
-    test('covers in one leap what the film covers', () => {
+    test('a complete pounce has the distance and duration of the film', () => {
         const { seconds, stride } = find_film('ellie', 'pounce');
 
         const script = write_script('ellie', [0, 0], [
@@ -169,7 +169,7 @@ describe('a script', () => {
         expect(at(script.starts, 3)).toBeCloseTo(seconds.reduce((sum, one) => sum + one, 0), 6);
     });
 
-    test('strikes when the paws come down', () => {
+    test('find_strike returns the time when the paws land', () => {
         for (const sheet of CATS) {
             const { stride } = find_film(sheet, 'pounce');
             const script = write_script(sheet, [0, 0], [MOVES.lurk, MOVES.leap, MOVES.stand]);
@@ -184,7 +184,7 @@ describe('a script', () => {
         }
     });
 
-    test('has the parts that every move asks for, in one order without a gap or an overlap', () => {
+    test('the parts of each move exist and consecutive parts are contiguous', () => {
         for (const [sheet, { film: name, part }] of list_moves()) {
             const film = find_film(sheet, name);
             const [from, to] = find_span(film, part);
@@ -205,7 +205,7 @@ describe('a script', () => {
         }
     });
 
-    test('walks at the speed the feet were drawn for', () => {
+    test('the animal moves at the speed of the film in the middle of a run', () => {
         for (const film of GAITS) {
             const drawn = find_film('ellie', film);
             const speed = drawn.stride / count_seconds(drawn, [0, drawn.seconds.length]);
@@ -222,7 +222,7 @@ describe('a script', () => {
         }
     });
 
-    test('gets up to speed and slows down again, never faster than the film', () => {
+    test('a run accelerates and slows down without exceeding the speed of the film', () => {
         for (let seed = 0; seed < SCRIPTS; seed += 1) {
             const script = draw_script(seed);
 
@@ -248,7 +248,7 @@ describe('a script', () => {
         }
     });
 
-    test('lets no paw slip by more than a pixel or two while it stands', () => {
+    test('a paw slips at most 1.5 pixels per stance', () => {
         for (let seed = 0; seed < SCRIPTS; seed += 1) {
             const script = draw_script(seed);
 
@@ -272,7 +272,7 @@ describe('a script', () => {
         }
     });
 
-    test('sets off over a drawn step that slides by less than two pixels', () => {
+    test('the animal moves less than 2 pixels while the transition frames are shown', () => {
         const steps = Array.from({ length: SCRIPTS }, (_, seed) => {
             const script = draw_script(seed);
 
@@ -290,7 +290,7 @@ describe('a script', () => {
         expect(Math.max(...steps)).toBeLessThan(2);
     });
 
-    test('goes out of a run into the crouch without rising first', () => {
+    test('the frame height during a crouch is less than in the last frame of the run', () => {
         for (const cat of CATS) {
             for (const film of GAITS) {
                 const script = write_script(cat, [0, 0], [
@@ -315,7 +315,7 @@ describe('a script', () => {
         }
     });
 
-    test('knows when a place is passed', () => {
+    test('find_passage returns the time when a position is passed', () => {
         for (let seed = 0; seed < SCRIPTS; seed += 1) {
             const script = draw_script(seed);
 
@@ -330,7 +330,7 @@ describe('a script', () => {
         }
     });
 
-    test('stops with the legs under the body', () => {
+    test('a run ends with the feet close together', () => {
         for (const [sheet, name] of [
             ['angela', 'walk'],
             ['ellie', 'trot'],
@@ -358,7 +358,7 @@ describe('a script', () => {
         }
     });
 
-    test('starts and stops in the pictures closest to standing', () => {
+    test('a run starts and stops close to a rest frame of the film', () => {
         for (const [sheet, name] of [['ellie', 'trot'], ['mamas', 'walk']] as const) {
             const film = find_film(sheet, name);
             const length = count_seconds(film, [0, film.frames.length]);

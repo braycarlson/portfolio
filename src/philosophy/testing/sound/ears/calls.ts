@@ -20,8 +20,8 @@ export class Calls {
     private storms = false;
 
     public follow(seen: Seen, strikes: readonly Strike[]): Strike[] {
-        assert(seen.now.time >= seen.now.clock, 'the step is older than the scene');
-        assert(strikes.length <= seen.moment.sprites.length, 'there are too many sounds');
+        assert(seen.now.time >= seen.now.clock, 'the scene time is less than the step time');
+        assert(strikes.length <= seen.moment.sprites.length, 'there are more strikes than sprites');
 
         const { time } = seen.now;
         const storms = find_rain(seen) === 1;
@@ -44,8 +44,8 @@ export class Calls {
     }
 
     private waits(time: number): boolean {
-        assert(time >= this.next, 'nobody calls yet');
-        assert(PATIENT > QUIET, 'nobody waits for silence');
+        assert(time >= this.next, 'the scene time is before the next call');
+        assert(PATIENT > QUIET, 'the maximum wait is not longer than the required silence');
 
         if (this.storms) return false;
 

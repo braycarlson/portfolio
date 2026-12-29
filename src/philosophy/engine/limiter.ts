@@ -9,7 +9,7 @@ export class FrameLimiter {
     private readonly spacing: number;
 
     constructor(handheld: boolean) {
-        assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
+        assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
         this.spacing = handheld ? SPACING_MILLISECONDS_MIN : 0;
     }
@@ -23,7 +23,7 @@ export class FrameLimiter {
             now = await wait_for_frame();
         }
 
-        assert(Number.isFinite(now), 'the frame came at no time');
+        assert(Number.isFinite(now), 'the timestamp of the frame is not finite');
         this.last = now;
 
         return now;

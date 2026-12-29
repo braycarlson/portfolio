@@ -40,16 +40,16 @@ interface Played {
 }
 
 export function count_seconds(film: Film, [from, to]: Span): number {
-    assert(from >= 0, 'the pictures are counted from zero');
-    assert(to <= film.seconds.length, 'the film is shorter');
+    assert(from >= 0, 'the start of the frame range is negative');
+    assert(to <= film.seconds.length, 'the end of the frame range is out of bounds');
 
     return film.seconds.slice(from, to).reduce((sum, seconds) => sum + seconds, 0);
 }
 
 export function find_picture(film: Film, clock: number, [from, to]: Span, stays: boolean): number {
-    assert(from < to, 'the film is empty');
-    assert(to <= film.seconds.length, 'the film is shorter');
-    assert(clock >= 0, 'the film has not begun');
+    assert(from < to, 'the frame range is empty');
+    assert(to <= film.seconds.length, 'the end of the frame range is out of bounds');
+    assert(clock >= 0, 'the film time is negative');
 
     let left = stays ? clock : clock % count_seconds(film, [from, to]);
     let picture = from;
@@ -60,71 +60,71 @@ export function find_picture(film: Film, clock: number, [from, to]: Span, stays:
         if (left < 0) break;
     }
 
-    assert(picture < to, 'the film is over');
+    assert(picture < to, 'the frame index is out of range');
 
     return picture;
 }
 
 function cover(feet: Feet): Feet {
-    assert(feet.every((foot) => foot.length === 3), 'a foot has a place, a width, and a share');
+    assert(feet.every((foot) => foot.length === 3), 'a foot does not have 3 values');
 
     if (feet.length === 0) return [];
 
     const from = Math.min(...feet.map((foot) => at(foot, 0)));
     const to = Math.max(...feet.map((foot) => at(foot, 0)));
     const share = Math.max(...feet.map((foot) => at(foot, 2)));
-    assert(from <= to, 'the feet have no order');
+    assert(from <= to, 'the minimum foot position is greater than the maximum');
 
     return [[(from + to) / 2, (to - from) / 2 + BODY_MORE, share * BODY_SHARE]];
 }
 
 function find_shade(index: number, ledge: boolean): Shade {
-    assert(index >= 0, 'the shadows are counted from zero');
-    assert(Number.isInteger(index), 'half a shadow falls');
+    assert(index >= 0, 'the shadow index is negative');
+    assert(Number.isInteger(index), 'the shadow index is not an integer');
 
     if (ledge) return 'ledge';
     return index === 0 ? 'body' : 'foot';
 }
 
 export function find_speed(sheet: SheetName, name: string): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(name.length > 0, 'a film has a name');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(name.length > 0, 'the film name is empty');
 
     const film = find_film(sheet, name);
     const speed = film.stride / count_seconds(film, [0, film.seconds.length]);
-    assert(speed > 0, 'nobody moves in this film');
+    assert(speed > 0, 'the movement speed of the film is not positive');
 
     return speed;
 }
 
 export function find_span({ parts = {}, seconds }: Film, part?: string): Span {
-    assert(Object.values(parts).every((one) => one.length === 2), 'a part has two ends');
-    assert(seconds.length > 0, 'the film is empty');
-    assert(part !== '', 'a part has a name');
+    assert(Object.values(parts).every((one) => one.length === 2), 'a part does not have 2 values');
+    assert(seconds.length > 0, 'the film has no frame durations');
+    assert(part !== '', 'the part name is empty');
 
     if (part === undefined) return [0, seconds.length];
 
     const span = parts[part];
-    assert(span !== undefined, `no film has a part ${part}`);
+    assert(span !== undefined, `the film has no part named ${part}`);
 
     const [from, to] = [at(span, 0), at(span, 1)];
-    assert(from < to, 'this part of the film is empty');
-    assert(to <= seconds.length, 'the film is shorter');
+    assert(from < to, 'the frame range is empty');
+    assert(to <= seconds.length, 'the end of the frame range is out of bounds');
 
     return [from, to];
 }
 
 function find_spot([x, y, z]: Vector, side: number, spot: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'the actor stands nowhere');
-    assert(Math.abs(side) === 1, 'the actor faces one way or the other');
-    assert(spot.length === 2, 'a spot is given by two numbers');
+    assert(Number.isFinite(x + y + z), 'the position of the actor is not finite');
+    assert(Math.abs(side) === 1, 'the flip factor is not 1 or -1');
+    assert(spot.length === 2, 'the spot does not have 2 coordinates');
 
     return [x + at(spot, 0) * side, y + at(spot, 1), z];
 }
 
 export function play(role: Role): Played {
-    assert(role.film.length > 0, 'a film has a name');
-    assert(role.clock >= 0, 'the film has not begun');
+    assert(role.film.length > 0, 'the film name is empty');
+    assert(role.clock >= 0, 'the film time is negative');
 
     const { clock, deck, flip = false, glow = 0, ledge = false, lit = 1, place, sheet } = role;
     const film = find_film(sheet, role.film);
@@ -158,10 +158,10 @@ export function play(role: Role): Played {
 }
 
 export function darken({ place, wide }: Contact, high: number, shade: Shade): Sprite {
-    assert(high >= 0, 'the thing they stand on is below the ground');
-    assert(place.every(Number.isFinite), 'the shadow falls nowhere');
-    assert(wide > 0, 'the shadow has no width');
-    assert(shade.length > 0, 'the shadow has no name');
+    assert(high >= 0, 'the height of the shadow above the ground is negative');
+    assert(place.every(Number.isFinite), 'the position of the shadow is not finite');
+    assert(wide > 0, 'the width of the shadow is not positive');
+    assert(shade.length > 0, 'the shadow kind is empty');
 
     const { first, most, step } = SHADES;
     const size = Math.min(Math.max(Math.round((wide - first) / step), 0), most);
@@ -176,17 +176,17 @@ export function darken({ place, wide }: Contact, high: number, shade: Shade): Sp
 }
 
 function put_on(role: Role, head: readonly number[]): Sprite[] {
-    assert(role.place.every(Number.isFinite), 'the actor stands nowhere');
-    assert(head.length === 0 || head.length === 3, 'a head has a place and eyes');
+    assert(role.place.every(Number.isFinite), 'the position of the actor is not finite');
+    assert(head.length === 0 || head.length === 3, 'the head does not have 0 or 3 values');
 
     const { flip = false, lit = 1, look = '', place, sheet } = role;
 
     if (look.length === 0) return [];
     if (head.length === 0) return [];
-    assert(!flip, 'nobody has a face for the other side');
+    assert(!flip, 'the role sets both flip and look');
 
     const names = SHEETS[sheet].faces[look];
-    assert(names !== undefined, `nobody looks ${look}`);
+    assert(names !== undefined, `the sprite sheet has no faces for the look ${look}`);
 
     const frame = at(names, at(head, 2));
 
@@ -202,12 +202,12 @@ function put_on(role: Role, head: readonly number[]): Sprite[] {
 }
 
 export function walk_clock(sheet: SheetName, name: string, way: number): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(name.length > 0, 'a film has a name');
-    assert(way >= 0, 'the walk goes backwards');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(name.length > 0, 'the film name is empty');
+    assert(way >= 0, 'the distance is negative');
 
     const film = find_film(sheet, name);
-    assert(film.stride > 0, 'nobody moves in this film');
+    assert(film.stride > 0, 'the stride of the film is not positive');
 
     return way / film.stride * count_seconds(film, [0, film.seconds.length]);
 }

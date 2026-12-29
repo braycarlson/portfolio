@@ -7,7 +7,7 @@ import { NOTES, TONIC_HERTZ } from './tuning';
 import type { Random } from '@/philosophy/engine/random';
 
 export function render_crack(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two cracks are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0012,
@@ -31,7 +31,7 @@ export function render_crack(random: Random): Float32Array {
 }
 
 export function render_jam(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two blows are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bends: [
@@ -76,7 +76,7 @@ export function render_jam(random: Random): Float32Array {
 }
 
 export function render_lap(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two laps are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bubbles: [{
@@ -100,9 +100,9 @@ export function render_lap(random: Random): Float32Array {
 }
 
 export function render_note(random: Random, note: number): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
-    assert(note >= 0, 'the notes are counted from zero');
-    assert(note < NOTES.length, 'no stone plays that note');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(note >= 0, 'the note index is negative');
+    assert(note < NOTES.length, 'the note index is out of range');
 
     const hertz = TONIC_HERTZ * at(NOTES, note);
     const longer = (TONIC_HERTZ / hertz) ** 0.35;
@@ -133,7 +133,7 @@ export function render_note(random: Random, note: number): Float32Array {
 }
 
 export function render_snap(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two breaks are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0008,
@@ -168,7 +168,7 @@ export function render_snap(random: Random): Float32Array {
 }
 
 export function render_tap(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two taps are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0012,
@@ -183,7 +183,7 @@ export function render_tap(random: Random): Float32Array {
 }
 
 export function render_thud(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bends: [{ attack: 0.003, fade: 0.07, from: 98, gain: 0.5, glide: 0.04, to: 72 }],
@@ -212,7 +212,7 @@ export function render_thud(random: Random): Float32Array {
 }
 
 export function render_tock(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0008,
@@ -237,7 +237,7 @@ export function render_tock(random: Random): Float32Array {
 }
 
 export function render_touch(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         attack: 0.0008,

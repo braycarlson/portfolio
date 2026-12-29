@@ -8,7 +8,7 @@ import { FakeContext, fill_library, next_of, type FakeNode } from './audio';
 const DROP: Voice = Object.freeze({ gain: 0.5, index: 2, name: 'drop', pan: 0.3, rate: 1.2 });
 
 function reaches(from: FakeNode, goal: FakeNode): boolean {
-    assert(from.context === goal.context, 'both belong to the same picture');
+    assert(from.context === goal.context, 'the nodes have different contexts');
 
     const { nodes } = from.context;
     let reached: readonly FakeNode[] = [from];
@@ -27,13 +27,13 @@ function set_up() {
     const context = new FakeContext();
     const library = fill_library();
     const mixer = new Mixer(context as unknown as AudioContext, library);
-    assert(context.nodes.length > 0, 'the mixer has no parts');
+    assert(context.nodes.length > 0, 'the context has no nodes');
 
     return { context, library, mixer };
 }
 
-describe('the library', () => {
-    test('is complete with the last sound and gives back what it was given', () => {
+describe('Library', () => {
+    test('find returns the added samples of a sound', () => {
         const { library } = set_up();
 
         for (const [place, { index, name }] of SOUNDS.entries()) {
@@ -45,7 +45,7 @@ describe('the library', () => {
         }
     });
 
-    test('keeps both sides of the room together', () => {
+    test('combines both channels of the room in 1 buffer', () => {
         const { library } = set_up();
         const room = library.find({ index: 0, name: 'room' });
         const [left, right] = [0, 1].map((side) => at([...room.getChannelData(side)], 0));
@@ -55,8 +55,8 @@ describe('the library', () => {
     });
 });
 
-describe('the mixer', () => {
-    test('plays a voice at its level, pitch, and place, when it is told to', () => {
+describe('Mixer', () => {
+    test('play starts a voice with its gain, rate, pan and start time', () => {
         const { context, library, mixer } = set_up();
         mixer.play(DROP, 1.5);
         const source = at(context.find('source'), 0);
@@ -71,7 +71,7 @@ describe('the mixer', () => {
         expect(reaches(source, context.destination)).toBe(true);
     });
 
-    test('is silent until it is told to fade in', () => {
+    test('is silent before the first fade', () => {
         const { context, mixer } = set_up();
         const before = context.find('gain').filter(({ gain }) => gain.value === 0);
         mixer.fade(1, 0, 2);
@@ -81,7 +81,7 @@ describe('the mixer', () => {
         expect(after.length).toBe(0);
     });
 
-    test('never plays more of the same sound than the ear can tell apart', () => {
+    test('limits the number of simultaneous voices of a sound', () => {
         const { context, mixer } = set_up();
 
         for (let count = 0; count < 8; count += 1) mixer.play({ ...DROP, name: 'plunge' }, 1);
@@ -93,7 +93,7 @@ describe('the mixer', () => {
         expect(context.find('source').length).toBe(5);
     });
 
-    test('stops whatever still rings after a jump, and only that', () => {
+    test('cut stops only the voices that are already playing', () => {
         const { context, mixer } = set_up();
         mixer.play(DROP, 1);
         mixer.play(DROP, 1.002);
@@ -104,13 +104,13 @@ describe('the mixer', () => {
         expect(stops).toEqual([true, true, false]);
     });
 
-    test('builds the room in four parts that together are the whole room', () => {
+    test('furnish splits the room into 4 consecutive parts', () => {
         const { context, library, mixer } = set_up();
         const steps = Array.from({ length: 6 }, () => mixer.furnish());
         const whole = library.find({ index: 0, name: 'room' });
 
         const parts = context.find('convolver').map(({ buffer }) => {
-            assert(buffer !== null, 'a part of the room is empty');
+            assert(buffer !== null, 'the buffer of a convolver is null');
 
             return buffer;
         });
@@ -130,7 +130,7 @@ describe('the mixer', () => {
         }
     });
 
-    test('squeezes what is too loud instead of cutting it off', () => {
+    test('the shaper limits loud samples without clipping', () => {
         const { context } = set_up();
         const { curve } = at(context.find('shaper'), 0) as unknown as { curve: Float32Array };
         const middle = (curve.length - 1) / 2;

@@ -19,8 +19,8 @@ interface Fall {
 }
 
 function find_level(wake: Wake, far: number): number {
-    assert(wake.hole >= 0, 'the water is open or it is not');
-    assert(far > 0, 'the middle has no way round it');
+    assert(wake.hole >= 0, 'the radius of the hole is negative');
+    assert(far > 0, 'the distance from the center is not positive');
 
     const levels = Array.from({ length: 72 }, (_, index) => {
         const turn = 2 * Math.PI * index / 72;
@@ -30,14 +30,14 @@ function find_level(wake: Wake, far: number): number {
     });
 
     const level = levels.reduce((sum, height) => sum + height, 0) / levels.length;
-    assert(Number.isFinite(level), 'the water is out of range');
+    assert(Number.isFinite(level), 'the water level is not finite');
 
     return level;
 }
 
 function find_source(low: number, reach: number): number {
-    assert(low < BALL_SIZE, 'the ball never touches the water');
-    assert(reach > 0, 'there is no water that near');
+    assert(low < BALL_SIZE, 'the ball does not touch the water');
+    assert(reach > 0, 'the reach is not positive');
 
     const hole = Math.sqrt(Math.max(0, BALL_SIZE ** 2 - low ** 2));
     const home = Math.sqrt(reach ** 2 - hole ** 2);
@@ -51,14 +51,14 @@ function find_source(low: number, reach: number): number {
         volume += taken * (1 - depth / Math.hypot(home, depth));
     }
 
-    assert(volume > 0, 'a ball pushes water aside');
+    assert(volume > 0, 'the displaced volume is not positive');
 
     return volume;
 }
 
 function find_volume(wake: Wake, reach: number): number {
-    assert(wake.reach > 0, 'the water has not moved');
-    assert(reach > wake.hole, 'there is no water that near');
+    assert(wake.reach > 0, 'the reach of the wake is not positive');
+    assert(reach > wake.hole, 'the reach is not greater than the radius of the hole');
 
     const parts = Math.ceil((reach - wake.hole) / STRIDE);
     const wide = (reach - wake.hole) / parts;
@@ -69,15 +69,15 @@ function find_volume(wake: Wake, reach: number): number {
         volume += 2 * Math.PI * far * wide * find_level(wake, far);
     }
 
-    assert(Number.isFinite(volume), 'the water is out of range');
+    assert(Number.isFinite(volume), 'the volume of the wake is not finite');
 
     return volume;
 }
 
 function sink(low: number, { frame = FRAME, slant = 0 } = {}): Fall {
-    assert(low < BALL_SIZE, 'the ball never touches the water');
-    assert(frame > 0, 'a fall takes time');
-    assert(slant >= 0, 'the ball comes from the left');
+    assert(low < BALL_SIZE, 'the ball does not touch the water');
+    assert(frame > 0, 'the frame time is not positive');
+    assert(slant >= 0, 'the slant is negative');
 
     const pond = new Pond();
     const from = [0, BALL_SIZE, 0] as const;
@@ -99,7 +99,7 @@ function sink(low: number, { frame = FRAME, slant = 0 } = {}): Fall {
     return { levels, pond, wake };
 }
 
-describe('water that a ball falls into', () => {
+describe('the wake of a falling ball', () => {
     test.each([
         [0.5, 2],
         [0.5, 3.5],
@@ -109,14 +109,14 @@ describe('water that a ball falls into', () => {
         [-0.5, 3.5],
         [-1.2, 2],
         [-1.2, 3.5],
-    ])('is lifted by a ball at %d as a source there lifts it, up to %d away', (low, reach) => {
+    ])('the volume for a ball at %d matches the source model up to %d away', (low, reach) => {
         const { wake } = sink(low, { frame: TINY });
         const share = find_volume(wake, reach) / find_source(low, reach);
 
         expect(Math.abs(share - 1)).toBeLessThan(0.025);
     });
 
-    test('stands highest right at the ball', () => {
+    test('the level is highest at the edge of the hole', () => {
         const { wake } = sink(0.1);
         const levels = Array.from({ length: 40 }, (_, index) => {
             return find_level(wake, wake.hole + RIM + 0.05 * index);
@@ -127,7 +127,7 @@ describe('water that a ball falls into', () => {
         expect(Number(levels[39])).toBeLessThan(0.05);
     });
 
-    test('is as steep as its height changes', () => {
+    test('the stored slope is the derivative of the height', () => {
         const { pond, wake } = sink(-1.2);
         const last = WAKE_MEASURES.wake_columns - 1;
         const middle: number[] = [];
@@ -155,7 +155,7 @@ describe('water that a ball falls into', () => {
         expect(Math.max(...outside)).toBeLessThan(0.001);
     });
 
-    test('opens, closes over the ball, jumps up, and comes to rest', () => {
+    test('the level at the center falls, rises above 0 and returns to 0', () => {
         const { levels: first, pond, wake } = sink(-5);
 
         const later = Array.from({ length: 6 / FRAME }, () => {
@@ -175,7 +175,7 @@ describe('water that a ball falls into', () => {
         expect(Math.abs(Number(levels.at(-1)))).toBeLessThan(0.01);
     });
 
-    test('throws its first drop up once, when the middle comes up fastest', () => {
+    test('causes one spurt with a speed of more than 3', () => {
         const { pond, wake } = sink(-1.2);
         const spurts: number[] = [];
 
@@ -189,7 +189,7 @@ describe('water that a ball falls into', () => {
         expect(Number(spurts[0])).toBeGreaterThan(3);
     });
 
-    test('is pushed ahead of a slanting ball without any more water', () => {
+    test('a slanted fall raises the front more than the back at the same volume', () => {
         const straight = sink(0);
         const slanted = sink(0, { slant: 1 });
         const [x, z] = slanted.wake.center;
@@ -204,7 +204,7 @@ describe('water that a ball falls into', () => {
         expect(Math.abs(share - 1)).toBeLessThan(1e-6);
     });
 
-    test.each([4, 5, 6])('sends its waves past %d when deep water would', (far) => {
+    test.each([4, 5, 6])('the waves at %d follow the deep water dispersion relation', (far) => {
         const { pond, wake } = sink(-1.2, { frame: TINY });
         const turns: number[] = [];
         let before = find_level(wake, far);
@@ -225,7 +225,7 @@ describe('water that a ball falls into', () => {
         expect(Math.max(...gaps)).toBeLessThan(0.25);
     });
 
-    test('is still when something is only put down in it', () => {
+    test('a ball that does not move raises no water', () => {
         const pond = new Pond();
         const wake = pond.wake([0, 0, 0]);
         wake.follow([0, 0, 0], [0, 0, 0], BALL_SIZE);

@@ -25,18 +25,18 @@ export interface Bench {
 }
 
 export async function find_lasting_price(bench: Bench): Promise<Price> {
-    assert(typeof bench.draw === 'function', 'there is nothing to draw');
+    assert(typeof bench.draw === 'function', 'the draw callback is not a function');
 
     await warm_up(bench);
     const { fixed, whole } = await find_price(bench);
-    assert(fixed + whole >= 0, 'a picture was done before it was begun');
+    assert(fixed + whole >= 0, 'the drawing time is negative');
 
     return { fixed: CLOCK_RESERVE * fixed, whole: CLOCK_RESERVE * whole };
 }
 
 export async function find_price(bench: Bench): Promise<Price> {
-    assert(typeof bench.draw === 'function', 'there is nothing to draw');
-    assert(typeof bench.wait === 'function', 'nobody knows when a picture is done');
+    assert(typeof bench.draw === 'function', 'the draw callback is not a function');
+    assert(typeof bench.wait === 'function', 'the wait callback is not a function');
 
     const large = await time_picture(bench, DETAIL_LARGE);
     const most = large / DETAIL_LARGE ** 2;
@@ -50,8 +50,8 @@ export async function find_price(bench: Bench): Promise<Price> {
 }
 
 export function time_drawing(draw: () => void, finish: () => void): number {
-    assert(typeof draw === 'function', 'there is nothing to draw');
-    assert(typeof finish === 'function', 'nobody knows when a picture is done');
+    assert(typeof draw === 'function', 'the draw callback is not a function');
+    assert(typeof finish === 'function', 'the finish callback is not a function');
 
     finish();
     const begun = performance.now();
@@ -67,15 +67,15 @@ export function time_drawing(draw: () => void, finish: () => void): number {
         if (spent > 0) break;
     }
 
-    assert(spent >= 0, 'the clock ran backwards');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     return spent / count;
 }
 
 async function time_picture(bench: Bench, detail: number): Promise<number> {
-    assert(typeof bench.draw === 'function', 'there is nothing to draw');
-    assert(detail > 0, 'the picture has no detail');
-    assert(detail < 1, 'a whole picture takes too long to try');
+    assert(typeof bench.draw === 'function', 'the draw callback is not a function');
+    assert(detail > 0, 'the detail level is not positive');
+    assert(detail < 1, 'the detail level is not less than 1');
 
     await time_run(bench, detail, 1);
     const idle = await time_run(bench, detail, 0);
@@ -92,16 +92,16 @@ async function time_picture(bench: Bench, detail: number): Promise<number> {
         count = Math.min(PICTURES_MOST, Math.max(count + 1, Math.ceil(ENOUGH_MS / (price + 1))));
     }
 
-    assert(price >= 0, 'a picture was done before it was begun');
+    assert(price >= 0, 'the drawing time is negative');
 
     return price;
 }
 
 async function time_run(bench: Bench, detail: number, count: number): Promise<number> {
-    assert(typeof bench.wait === 'function', 'nobody knows when a picture is done');
-    assert(detail > 0, 'the picture has no detail');
-    assert(count >= 0, 'the pictures are counted');
-    assert(count <= WARM_PICTURES_MOST, 'there are too many pictures to try');
+    assert(typeof bench.wait === 'function', 'the wait callback is not a function');
+    assert(detail > 0, 'the detail level is not positive');
+    assert(count >= 0, 'the number of pictures is negative');
+    assert(count <= WARM_PICTURES_MOST, 'the number of pictures exceeds the limit');
 
     const begun = bench.read_clock();
 
@@ -110,14 +110,14 @@ async function time_run(bench: Bench, detail: number, count: number): Promise<nu
     await bench.wait();
 
     const spent = bench.read_clock() - begun;
-    assert(spent >= 0, 'the clock ran backwards');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     return spent;
 }
 
 async function warm_up(bench: Bench): Promise<void> {
-    assert(typeof bench.draw === 'function', 'there is nothing to draw');
-    assert(typeof bench.read_clock === 'function', 'nobody knows how long it took');
+    assert(typeof bench.draw === 'function', 'the draw callback is not a function');
+    assert(typeof bench.read_clock === 'function', 'the clock callback is not a function');
 
     const begun = bench.read_clock();
     let count = 2;

@@ -23,8 +23,8 @@ export class Cat {
     private looks: Pair = Object.freeze([0, 0] as const);
 
     constructor(cast: Cast, tail: Ink) {
-        assert(cast.layout.bones.includes('cat'), 'there is no cat');
-        assert(tail !== null, 'the tail is drawn with live ink');
+        assert(cast.layout.bones.includes('cat'), 'the cast has no bone called cat');
+        assert(tail !== null, 'the ink of the tail is null');
 
         this.cast = cast;
         this.tail = tail;
@@ -35,12 +35,12 @@ export class Cat {
     }
 
     public blink(time: number): number {
-        assert(time >= 0, 'time ran backwards');
+        assert(time >= 0, 'the time is negative');
 
         const late = time % 3.7;
         const shut = Math.exp(-(((late - 3.2) / 0.07) ** 2));
         const open = 1 - shut;
-        assert(open >= 0, 'an eye is never less than shut');
+        assert(open >= 0, 'the open share of the eyes is negative');
 
         this.cast.level('eyes', { wide: open });
         this.cast.level('pupils', { wide: open });
@@ -49,9 +49,9 @@ export class Cat {
     }
 
     public sit(place: Vector, looks_at: Vector, spent: number): void {
-        assert(place.length === 3, 'a cat sits on something');
-        assert(looks_at.length === 3, 'a cat looks at something');
-        assert(spent >= 0, 'time ran backwards');
+        assert(place.length === 3, 'the position of the cat does not have 3 coordinates');
+        assert(looks_at.length === 3, 'the gaze target does not have 3 coordinates');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const { cast } = this;
         const neck = add(place, NECK);
@@ -65,16 +65,16 @@ export class Cat {
     }
 
     public swing(time: number, { curled, hangs, light }: Tail): void {
-        assert(time >= 0, 'time ran backwards');
-        assert(curled >= 0, 'a tail hangs down or curls up');
-        assert(hangs >= 0, 'a tail hangs down or lies on the floor');
-        assert(light >= 0, 'nothing is darker than dark');
+        assert(time >= 0, 'the time is negative');
+        assert(curled >= 0, 'the curl of the tail is negative');
+        assert(hangs >= 0, 'the blend weight of the hanging pose is negative');
+        assert(light >= 0, 'the light level is negative');
 
         const { cast, tail } = this;
         const [x, y, z] = cast.read_spot('tail');
 
         function path(share: number): Vector {
-            assert(share >= 0, 'a tail starts at the cat');
+            assert(share >= 0, 'the share along the tail is negative');
 
             const down = smooth(0.12, 1, share);
             const swing = Math.sin(time * 1.9 - share * 2.6) * 0.75 * share * share;
@@ -104,11 +104,11 @@ export class Cat {
 }
 
 function clamp_angle(angle: number, most: number): number {
-    assert(Number.isFinite(angle), 'an angle is a number');
-    assert(most > 0, 'a neck turns both ways');
+    assert(Number.isFinite(angle), 'the angle is not finite');
+    assert(most > 0, 'the angle limit is not positive');
 
     const turned = Math.max(-most, Math.min(most, angle));
-    assert(Math.abs(turned) <= most, 'a neck turns only so far');
+    assert(Math.abs(turned) <= most, 'the clamped angle exceeds the limit');
 
     return turned;
 }

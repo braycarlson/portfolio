@@ -21,7 +21,7 @@ export interface Philosophy extends Walk {
 }
 
 export function use_philosophy(plain: Readonly<Ref<boolean>>): Philosophy {
-    assert(typeof plain.value === 'boolean', 'the page has pictures or only words');
+    assert(typeof plain.value === 'boolean', 'the plain flag is not a boolean');
 
     const walk = use_walk();
     const next = computed(() => find_next(SCENES, walk.place.value.page, POWER_OF_TEN));

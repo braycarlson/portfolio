@@ -53,32 +53,32 @@ interface Trial extends Tally {
 const TALLY_EMPTY: Tally = Object.freeze({ frames: 0, lost: 0 });
 
 function count_lost(stalls: readonly number[], goal: number): number {
-    assert(stalls.length > 0, 'there is no frame to judge');
-    assert(goal > 0, 'a frame takes time');
+    assert(stalls.length > 0, 'the list of stall times is empty');
+    assert(goal > 0, 'the target frame time is not positive');
 
     const spent = stalls.reduce((sum, stall) => sum + stall, 0);
     const lost = Math.max(0, (spent - Math.max(...stalls)) / goal - (stalls.length - 1));
-    assert(Number.isFinite(lost), 'a frame never ended');
+    assert(Number.isFinite(lost), 'the number of lost frames is not finite');
 
     return lost;
 }
 
 function find_level({ fixed, whole }: Price, room: number): number {
-    assert(fixed >= 0, 'a picture was done before it was begun');
-    assert(whole >= 0, 'a sharper picture is never done sooner');
-    assert(room > 0, 'no picture is that quick');
+    assert(fixed >= 0, 'the fixed time is negative');
+    assert(whole >= 0, 'the variable time is negative');
+    assert(room > 0, 'the time budget is not positive');
 
     const prices = LADDER.map((detail) => fixed + whole * detail ** 2);
     const most = Math.max(room, WORTH_SHARE * at(prices, LEVEL_LAST));
     const level = prices.findIndex((price) => price <= most);
-    assert(level >= 0, 'the softest picture is worth its price');
+    assert(level >= 0, 'no detail level has a drawing time within the limit');
 
     return level;
 }
 
 function sum_up(stalls: readonly number[], goal: number): Sample {
-    assert(stalls.length >= FRAMES_MIN, 'there are too few frames to judge');
-    assert(goal > 0, 'a frame takes time');
+    assert(stalls.length >= FRAMES_MIN, 'the sample has too few frames');
+    assert(goal > 0, 'the target frame time is not positive');
 
     const sorted = [...stalls].sort((left, right) => left - right);
     const frames = stalls.length;
@@ -113,8 +113,8 @@ export class ComputerPace {
     private warm = WARM_FRAMES;
 
     constructor(top: number, time: () => number) {
-        assert(top > 0, 'the picture has no detail');
-        assert(typeof time === 'function', 'nobody knows how long a picture takes');
+        assert(top > 0, 'the maximum detail level is not positive');
+        assert(typeof time === 'function', 'the timing callback is not a function');
 
         this.time = time;
         this.top = top;
@@ -127,14 +127,14 @@ export class ComputerPace {
     private back_off(): number {
         const { respite } = this;
         this.respite = Math.min(RESPITE_MAX, 2 * respite);
-        assert(respite <= this.respite, 'the next try comes sooner');
+        assert(respite <= this.respite, 'the new backoff time is less than the previous one');
 
         return respite;
     }
 
     private examine({ low, mean }: Sample): boolean {
-        assert(low > 0, 'the quickest frames took no time');
-        assert(mean > 0, 'a frame takes time');
+        assert(low > 0, 'the frame time of the fast frames is not positive');
+        assert(mean > 0, 'the mean frame time is not positive');
 
         if (this.level === LEVEL_LAST) return false;
         if (this.asked) if (this.refused > 0) return false;
@@ -154,8 +154,8 @@ export class ComputerPace {
     }
 
     private judge(sample: Sample): void {
-        assert(sample.frames >= FRAMES_MIN, 'there are too few frames to judge');
-        assert(sample.spent > 0, 'the frames took no time');
+        assert(sample.frames >= FRAMES_MIN, 'the sample has too few frames');
+        assert(sample.spent > 0, 'the elapsed time of the sample is not positive');
 
         const { frames, lost, low, spent } = sample;
         this.guarded = Math.max(0, this.guarded - spent);
@@ -179,8 +179,8 @@ export class ComputerPace {
     }
 
     private measure(level: number): number {
-        assert(level >= 0, 'the picture can not be sharper than sharp');
-        assert(level <= LEVEL_LAST, 'the picture can not lose more detail');
+        assert(level >= 0, 'the level is negative');
+        assert(level <= LEVEL_LAST, 'the level is greater than the last level');
 
         const kept = this.level;
         let price = Infinity;
@@ -198,22 +198,22 @@ export class ComputerPace {
         }
 
         this.level = kept;
-        assert(price >= 0, 'a picture was done before it was begun');
+        assert(price >= 0, 'the drawing time is negative');
 
         return price;
     }
 
     private refuse(span: number, low: number): void {
-        assert(span > 0, 'nothing is refused');
-        assert(low > 0, 'the quickest frames took no time');
+        assert(span > 0, 'the backoff time is not positive');
+        assert(low > 0, 'the frame time of the fast frames is not positive');
 
         this.interval = low < INTERVAL_MAX ? low : this.interval;
         this.refused = Math.max(this.refused, span);
     }
 
     private settle(level: number): void {
-        assert(level >= 0, 'the picture can not be sharper than sharp');
-        assert(level <= LEVEL_LAST, 'the picture can not lose more detail');
+        assert(level >= 0, 'the level is negative');
+        assert(level <= LEVEL_LAST, 'the level is greater than the last level');
 
         this.calm = 0;
         this.late = 0;
@@ -225,8 +225,8 @@ export class ComputerPace {
     }
 
     private sharpen(spent: number): void {
-        assert(spent > 0, 'the frames took no time');
-        assert(this.trial === null, 'a try is not over yet');
+        assert(spent > 0, 'the elapsed time is not positive');
+        assert(this.trial === null, 'a trial is still running');
 
         if (this.level === 0) return;
 
@@ -249,8 +249,8 @@ export class ComputerPace {
     }
 
     private soften(price: number): boolean {
-        assert(price > this.goal, 'the picture is done in time');
-        assert(this.level < LEVEL_LAST, 'the picture can not lose more detail');
+        assert(price > this.goal, 'the drawing time does not exceed the target frame time');
+        assert(this.level < LEVEL_LAST, 'the level is already the last level');
 
         const { level } = this;
         const area = at(LADDER, level) ** 2;
@@ -272,8 +272,8 @@ export class ComputerPace {
     }
 
     private test(price: number): boolean {
-        assert(price > 0, 'the picture took no time');
-        assert(this.trial === null, 'a try is not over yet');
+        assert(price > 0, 'the drawing time is not positive');
+        assert(this.trial === null, 'a trial is still running');
 
         if (this.late < SAMPLES_LATE) return false;
         if (this.refused > 0) if (price <= CLEARED_SHARE * this.cleared) return false;
@@ -286,8 +286,8 @@ export class ComputerPace {
     }
 
     private weigh(trial: Trial, sample: Sample): void {
-        assert(trial.level < this.level, 'nothing is on trial');
-        assert(sample.spent > 0, 'the frames took no time');
+        assert(trial.level < this.level, 'the level is not greater than before the trial');
+        assert(sample.spent > 0, 'the elapsed time of the sample is not positive');
 
         const frames = trial.frames + sample.frames;
         const lost = trial.lost + sample.lost;
@@ -317,13 +317,13 @@ export class ComputerPace {
 
     public get detail(): number {
         const detail = this.top * at(LADDER, this.level);
-        assert(detail > 0, 'the picture has no detail');
+        assert(detail > 0, 'the detail level is not positive');
 
         return detail;
     }
 
     public change(): void {
-        assert(this.quickest > 0, 'the quickest frames took no time');
+        assert(this.quickest > 0, 'the shortest frame time is not positive');
 
         this.rest();
         this.asked = false;
@@ -336,7 +336,7 @@ export class ComputerPace {
     }
 
     public note(stall: number): void {
-        assert(stall >= 0, 'a frame takes time');
+        assert(stall >= 0, 'the stall time is negative');
 
         if (this.warm > 0) {
             this.warm -= 1 + Math.floor(stall / 500);
@@ -370,7 +370,7 @@ export class ComputerPace {
     }
 
     public skip(): void {
-        assert(this.warm <= WARM_FRAMES, 'the frames that do not count have no end');
+        assert(this.warm <= WARM_FRAMES, 'the number of warmup frames exceeds the limit');
 
         this.warm = Math.max(this.warm, WARM_FRAMES_WORK);
     }

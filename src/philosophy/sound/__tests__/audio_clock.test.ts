@@ -8,7 +8,7 @@ const FRAME = 1 / 144;
 const START = 3.2;
 
 function read_often(total: number): readonly number[] {
-    assert(total > 0, 'a clock is read at least once');
+    assert(total > 0, 'the number of reads is not positive');
 
     const clock = new AudioClock();
 
@@ -19,8 +19,8 @@ function read_often(total: number): readonly number[] {
     });
 }
 
-describe('the audio clock', () => {
-    test('is even although the time it reads goes in steps', () => {
+describe('AudioClock', () => {
+    test('returns a time that increases evenly if the audio time changes in blocks', () => {
         const strays = read_often(400).slice(60);
         const spread = Math.max(...strays) - Math.min(...strays);
 
@@ -28,7 +28,7 @@ describe('the audio clock', () => {
         expect(Math.max(...strays)).toBeLessThan(1e-9);
     });
 
-    test('never runs backwards and is never behind what is already heard', () => {
+    test('returns a time that does not decrease and is not less than the audio time', () => {
         const clock = new AudioClock();
         let last = 0;
 
@@ -43,7 +43,7 @@ describe('the audio clock', () => {
         }
     });
 
-    test('is right again soon after the sound was asleep', () => {
+    test('returns the audio time again after the context was suspended', () => {
         const clock = new AudioClock();
         clock.read(5, 100);
 

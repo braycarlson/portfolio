@@ -50,8 +50,8 @@ export interface Speech {
 }
 
 export function count_letters({ times }: Speech, clock: number): number {
-    assert(times.length > 0, 'nobody says nothing');
-    assert(Number.isFinite(clock), 'the clock has stopped');
+    assert(times.length > 0, 'the list of letter times is empty');
+    assert(Number.isFinite(clock), 'the speech time is not finite');
 
     const next = times.findIndex((time) => time > clock);
 
@@ -59,8 +59,8 @@ export function count_letters({ times }: Speech, clock: number): number {
 }
 
 export function find_lids(time: number): Lids {
-    assert(Number.isFinite(time), 'the clock has stopped');
-    assert(time >= 0, 'nobody blinks before the start');
+    assert(Number.isFinite(time), 'the time is not finite');
+    assert(time >= 0, 'the time is negative');
 
     const turn = Math.floor(time / BLINKS_EVERY);
     const starts = turn * BLINKS_EVERY + create_random(turn)() * (BLINKS_EVERY - LIDS_TIME);
@@ -73,9 +73,9 @@ export function find_lids(time: number): Lids {
 }
 
 export function find_mouth({ end, mouths }: Speech, clock: number): Mouth {
-    assert(end > 0, 'the speech is over before it begins');
-    assert(mouths.length > 0, 'nobody says nothing');
-    assert(Number.isFinite(clock), 'the clock has stopped');
+    assert(end > 0, 'the duration of the speech is not positive');
+    assert(mouths.length > 0, 'the list of mouth shapes is empty');
+    assert(Number.isFinite(clock), 'the speech time is not finite');
 
     if (clock < 0) return 'smile';
     if (clock >= end) return 'smile';
@@ -88,7 +88,7 @@ export function find_mouth({ end, mouths }: Speech, clock: number): Mouth {
 }
 
 function find_shape(letters: string): Mouth {
-    assert(letters.length <= LETTERS_MAX, 'nobody says so much at once');
+    assert(letters.length <= LETTERS_MAX, 'the number of letters exceeds the maximum');
 
     const vowel = letters.toLowerCase().split('').find((letter) => letter in VOWELS) ?? '';
 
@@ -96,15 +96,15 @@ function find_shape(letters: string): Mouth {
 }
 
 function is_far(before: Mouth, now: Mouth): boolean {
-    assert(before in JAWS, 'he has no such mouth');
-    assert(now in JAWS, 'he has no such mouth');
+    assert(before in JAWS, 'the previous mouth shape is unknown');
+    assert(now in JAWS, 'the current mouth shape is unknown');
 
     return Math.abs(JAWS[now] - JAWS[before]) > 1;
 }
 
 export function plan_speech(words: string): Speech {
-    assert(words.length > 0, 'nobody says nothing');
-    assert(words.length <= LETTERS_MAX, 'the speech never ends');
+    assert(words.length > 0, 'the text of the speech is empty');
+    assert(words.length <= LETTERS_MAX, 'the number of letters exceeds the maximum');
 
     const times = time_letters(words);
     const beats = split_beats(words, times);
@@ -119,8 +119,8 @@ export function plan_speech(words: string): Speech {
 }
 
 export function share_letters(lines: readonly string[], letters: number): readonly number[] {
-    assert(lines.length > 0, 'there is nothing to share');
-    assert(letters >= 0, 'less than nothing is said');
+    assert(lines.length > 0, 'the list of lines is empty');
+    assert(letters >= 0, 'the number of letters is negative');
 
     let left = letters;
 
@@ -133,10 +133,10 @@ export function share_letters(lines: readonly string[], letters: number): readon
 }
 
 function split_beats(words: string, times: readonly number[]): readonly string[] {
-    assert(words.length === times.length, 'a letter has no time');
+    assert(words.length === times.length, 'the numbers of letters and times differ');
 
     const count = Math.floor(at(times, times.length - 1) / BEAT) + 1;
-    assert(count > 0, 'the speech is over before it begins');
+    assert(count > 0, 'the number of beats is not positive');
 
     const beats = Array.from({ length: count }, () => '');
 
@@ -148,7 +148,7 @@ function split_beats(words: string, times: readonly number[]): readonly string[]
 }
 
 function time_letters(words: string): readonly number[] {
-    assert(words.length > 0, 'nobody says nothing');
+    assert(words.length > 0, 'the text of the speech is empty');
 
     const times: number[] = [];
     let clock = 0;
@@ -159,7 +159,7 @@ function time_letters(words: string): readonly number[] {
         clock += LETTER + (rest ?? 0);
     }
 
-    assert(times.length === words.length, 'a letter has no time');
+    assert(times.length === words.length, 'the numbers of letters and times differ');
 
     return times;
 }

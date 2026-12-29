@@ -27,16 +27,16 @@ export interface Sound {
 }
 
 export function is_pressed(row: number, valve: number): boolean {
-    assert(row < ROWS, 'three valves make eight answers');
-    assert(valve < VALVES, 'a trumpet has three valves');
+    assert(row < ROWS, 'the row index is out of range');
+    assert(valve < VALVES, 'the valve index is out of range');
 
     return (row >> (VALVES - 1 - valve) & 1) === 1;
 }
 
 export function read_row(sound: Sound, row: number, far: number): number {
-    assert(row < ROWS, 'three valves make eight answers');
-    assert(sound.known.length === VALVES, 'a trumpet has three valves');
-    assert(far >= 0, 'the sound starts at the bell');
+    assert(row < ROWS, 'the row index is out of range');
+    assert(sound.known.length === VALVES, 'the number of valves is incorrect');
+    assert(far >= 0, 'the distance from the bell is negative');
 
     let high = 0;
 
@@ -46,27 +46,27 @@ export function read_row(sound: Sound, row: number, far: number): number {
         high += side * split.high * at(sound.known, valve) * parted;
     }
 
-    assert(Number.isFinite(high), 'the branches part by a distance');
+    assert(Number.isFinite(high), 'the height of the branch is not finite');
 
     return high;
 }
 
 export function read_middle(sound: Sound, far: number): number {
-    assert(is_vector(sound.bell), 'the sound starts at the bell');
-    assert(far >= 0, 'the sound starts at the bell');
+    assert(is_vector(sound.bell), 'the bell position is not a valid vector');
+    assert(far >= 0, 'the distance from the bell is negative');
 
     const { bell, drop, slope } = sound;
     const rise = slope * 3.4 * (1 - Math.exp(-far / 3.4));
     const high = bell[1] + rise - drop * smooth(0.6, 8.6, far);
-    assert(Number.isFinite(high), 'the sound is somewhere');
+    assert(Number.isFinite(high), 'the height of the sound is not finite');
 
     return high;
 }
 
 export function read_strand(sound: Sound, row: number, far: number): Vector {
-    assert(row < ROWS, 'three valves make eight answers');
-    assert(sound.tangle >= 0, 'the sound is tangled or it is not');
-    assert(far >= 0, 'the sound starts at the bell');
+    assert(row < ROWS, 'the row index is out of range');
+    assert(sound.tangle >= 0, 'the tangle is negative');
+    assert(far >= 0, 'the distance from the bell is negative');
 
     const { bell, tangle, time } = sound;
     const beside = (ROWS / 2 - 0.5 - row) * STRAND_GAP;

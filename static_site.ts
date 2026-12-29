@@ -38,7 +38,7 @@ async function compress(directory: string): Promise<void> {
 
     const names = await readdir(directory, { recursive: true });
     const targets = names.filter((name) => COMPRESSED_EXTENSIONS.includes(path.extname(name)));
-    assert(targets.length > 0, `compress found nothing to compress in ${directory}`);
+    assert(targets.length > 0, `compress found no files in ${directory}`);
 
     await Promise.all(targets.map(async (name) => {
         const file = path.join(directory, name);

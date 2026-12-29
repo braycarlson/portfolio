@@ -23,21 +23,21 @@ afterAll(() => {
 });
 
 function is_resting(heard: readonly Heard[]): boolean {
-    assert(heard.every(({ long }) => long > 0), 'a note is sung for a while');
+    assert(heard.every(({ long }) => long > 0), 'the duration of a note is not positive');
 
     return heard.every(({ late, long }) => late < -REST || late > long + REST);
 }
 
 function is_sung({ late, long, loud }: Heard): boolean {
-    assert(Number.isFinite(late), 'a note is heard at some time');
-    assert(long > 0, 'a note is sung for a while');
-    assert(loud >= 0, 'nobody sings quieter than nothing');
+    assert(Number.isFinite(late), 'the time since the start of the note is not finite');
+    assert(long > 0, 'the duration of the note is not positive');
+    assert(loud >= 0, 'the loudness is negative');
 
     return loud > 0.6 && late > 0.06 && late < long - 0.02;
 }
 
-describe.each([0, 1, 2])('the singer on step %d of her page', (step) => {
-    test('opens her mouth for every note and shuts it in the rests', async () => {
+describe.each([0, 1, 2])('the singer on step %d of the page', (step) => {
+    test('the mouth is open during the notes and closed during the rests', async () => {
         const show = {
             frame: FRAME,
             notes: song,
@@ -50,14 +50,14 @@ describe.each([0, 1, 2])('the singer on step %d of her page', (step) => {
         await attend(library, show, (picture, heard) => {
             const cast = read_cast(picture, 0);
             const [head, jaw] = ['Head', 'jaw'].map((bone) => read_fixed(cast, bone, VECTOR_ZERO));
-            assert(head !== undefined, 'a singer has a head');
-            assert(jaw !== undefined, 'a singer has a jaw');
+            assert(head !== undefined, 'the position of the head is missing');
+            assert(jaw !== undefined, 'the position of the jaw is missing');
 
             const open = distance(head, jaw);
 
             if (heard.some(is_sung)) sung.push(open);
             else if (is_resting(heard)) rested.push(open);
-            else assert(open >= 0, 'the lips never cross');
+            else assert(Number.isFinite(open), 'the opening of the mouth is not finite');
         });
 
         expect(sung.length).toBeGreaterThan(100);

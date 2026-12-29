@@ -23,8 +23,8 @@ function listen(): { readonly calls: string[]; readonly surface: EventTarget } {
 }
 
 function press(surface: EventTarget, sides: Readonly<Record<string, unknown>>): Event {
-    assert(surface !== null, 'the key is pressed nowhere');
-    assert('key' in sides, 'a key has a name');
+    assert(surface !== null, 'the surface is null');
+    assert('key' in sides, 'the event properties have no key');
 
     const event = new Event('keydown', { cancelable: true });
 
@@ -37,19 +37,19 @@ function press(surface: EventTarget, sides: Readonly<Record<string, unknown>>): 
     return event;
 }
 
-describe('the keys of a story', () => {
+describe('use_shortcuts', () => {
     test.each([
         ['Escape', 'leave'],
         ['m', 'toggle_sound'],
         ['M', 'toggle_sound'],
-    ])('%s does one thing, once', (key, wanted) => {
+    ])('%s calls its callback once', (key, wanted) => {
         const { calls, surface } = listen();
         press(surface, { key });
 
         expect(calls).toEqual([wanted]);
     });
 
-    test('every other key is left to the page', () => {
+    test('ignores other keys and does not prevent their default action', () => {
         const { calls, surface } = listen();
 
         for (const key of ['Enter', ' ', 'ArrowRight', 'Tab', 'n', 'Esc', 'F5']) {
@@ -59,7 +59,7 @@ describe('the keys of a story', () => {
         expect(calls).toEqual([]);
     });
 
-    test.each(MODIFIERS)('a key with %s is left to the browser', (modifier) => {
+    test.each(MODIFIERS)('ignores a key event with %s', (modifier) => {
         const { calls, surface } = listen();
 
         for (const key of ['Escape', 'm']) press(surface, { key, [modifier]: true });

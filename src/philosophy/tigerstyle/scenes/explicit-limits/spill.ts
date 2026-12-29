@@ -45,10 +45,10 @@ const RUNS: readonly Run[] = Object.freeze([
 const UPWARD: Vector = normalize([0, 1, 0.28]);
 
 export function paint_spill(ink: Ink, { drained, spent, time }: Spill): void {
-    assert(ink !== null, 'there is nothing to spill');
-    assert(drained >= 0, 'nothing drains before the glass is gone');
-    assert(spent >= 0, 'a spill starts before it runs');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(drained >= 0, 'the drain time is negative');
+    assert(spent >= 0, 'the spill time is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     if (spent <= 0) return;
 
@@ -80,11 +80,11 @@ export function paint_spill(ink: Ink, { drained, spent, time }: Spill): void {
 }
 
 function follow(run: number, { angle, far }: Run, crooked: number, index: number): Vector {
-    assert(run >= 0, 'nothing runs uphill');
-    assert(Number.isFinite(angle), 'a drip starts somewhere on the rim');
-    assert(far > 0, 'a drip runs somewhere');
-    assert(Number.isFinite(crooked), 'a drip wanders a little');
-    assert(index >= 0, 'the drips are counted from zero');
+    assert(run >= 0, 'the distance along the drip is negative');
+    assert(Number.isFinite(angle), 'the angle of the drip is not finite');
+    assert(far > 0, 'the length of the drip is not positive');
+    assert(Number.isFinite(crooked), 'the offset of the drip is not finite');
+    assert(index >= 0, 'the drip index is negative');
 
     const radians = angle * Math.PI / 180;
     const wander = (0.10 * Math.sin(run * 1.1 + index * 2.3) + crooked) * smooth(0, 3, run);
@@ -116,10 +116,10 @@ function follow(run: number, { angle, far }: Run, crooked: number, index: number
 }
 
 function paint_drops(ink: Ink, run: Run, index: number, time: number): void {
-    assert(ink !== null, 'there is nothing to spill');
-    assert(run.far > 0, 'a drip runs somewhere');
-    assert(index >= 0, 'the drips are counted from zero');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(ink !== null, 'the ink is null');
+    assert(run.far > 0, 'the length of the drip is not positive');
+    assert(index >= 0, 'the drip index is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const x = follow(16, run, 0, index)[0];
 
@@ -138,9 +138,9 @@ function paint_drops(ink: Ink, run: Run, index: number, time: number): void {
 }
 
 function paint_puddle(ink: Ink, spent: number, drained: number): void {
-    assert(ink !== null, 'there is nothing to spill');
-    assert(spent >= 0, 'a spill starts before it runs');
-    assert(drained >= 0, 'nothing drains before the glass is gone');
+    assert(ink !== null, 'the ink is null');
+    assert(spent >= 0, 'the spill time is negative');
+    assert(drained >= 0, 'the drain time is negative');
 
     for (let ring = 0; ring < RINGS; ring += 1) {
         const ebbed = smooth(0.08 + ring * 0.03, 0.5 + ring * 0.05, drained);
@@ -174,11 +174,11 @@ function paint_puddle(ink: Ink, spent: number, drained: number): void {
 }
 
 function read_drained(drained: number): number {
-    assert(drained >= 0, 'nothing drains before the glass is gone');
+    assert(drained >= 0, 'the drain time is negative');
 
     const fallen = GLASS_TALL * Math.min(1, drained / FALL_LONG) ** 2;
     const from = fallen + DRAIN_PACE * Math.max(0, drained - FALL_LONG);
-    assert(from >= 0, 'nothing runs uphill');
+    assert(from >= 0, 'the drained distance is negative');
 
     return from;
 }

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 import { Pace } from '../engine/pace';
 
-describe('the pace of the work', () => {
+describe('Pace', () => {
     beforeEach(() => {
         vi.stubGlobal('requestAnimationFrame', (frame: () => void) => setTimeout(frame, 1));
     });
 
     afterEach(() => { vi.unstubAllGlobals(); });
 
-    test('tells once that there was work', async () => {
+    test('take_work returns true once after work has run', async () => {
         const pace = new Pace();
         const before = pace.take_work();
         await pace.run(() => 1);
@@ -18,7 +18,7 @@ describe('the pace of the work', () => {
         expect(pace.take_work()).toBe(false);
     });
 
-    test('tells nothing of work that has not begun', async () => {
+    test('take_work returns false before the work starts', async () => {
         const pace = new Pace();
         const made = pace.run(() => 2);
 

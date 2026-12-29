@@ -12,9 +12,9 @@ export class Pace {
     private readonly top: number;
 
     constructor(top: number, handheld: boolean, time: () => number) {
-        assert(top > 0, 'the picture has no detail');
-        assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
-        assert(typeof time === 'function', 'nobody knows how long a picture takes');
+        assert(top > 0, 'the maximum detail level is not positive');
+        assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
+        assert(typeof time === 'function', 'the timing callback is not a function');
 
         this.rules = handheld ? new HandheldPace(top) : new ComputerPace(top, time);
         this.time = time;
@@ -23,7 +23,7 @@ export class Pace {
 
     public get detail(): number {
         const { detail } = this.rules;
-        assert(detail <= this.top, 'the picture has more detail than it may have');
+        assert(detail <= this.top, 'the detail level is greater than the maximum');
 
         return detail;
     }
@@ -33,8 +33,8 @@ export class Pace {
     }
 
     public expect(price: Price): void {
-        assert(price.fixed >= 0, 'a picture is never made before it is begun');
-        assert(price.whole >= 0, 'a sharper picture is never made sooner');
+        assert(price.fixed >= 0, 'the fixed time is negative');
+        assert(price.whole >= 0, 'the variable time is negative');
 
         const { rules, time, top } = this;
 
@@ -53,13 +53,13 @@ export class Pace {
     }
 
     public note(stall: number): void {
-        assert(stall >= 0, 'a frame takes time');
+        assert(stall >= 0, 'the stall time is negative');
 
         this.rules.note(stall);
     }
 
     public resize(pixels: number): void {
-        assert(pixels > 0, 'the picture has no size');
+        assert(pixels > 0, 'the number of pixels is not positive');
 
         if (pixels === this.pixels) return;
 

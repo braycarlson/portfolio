@@ -20,25 +20,25 @@ const NOTE_NUMBERS = Object.freeze(NOTES.map((_, note) => note));
 const RENDERED = Object.freeze(SOUNDS.map((sound) => render_sound(sound)));
 
 function name_of({ index, name }: SoundId): string {
-    assert(index >= 0, 'the sounds are counted from zero');
-    assert(name.length > 0, 'a sound has a name');
+    assert(index >= 0, 'the sound index is negative');
+    assert(name.length > 0, 'the sound name is empty');
 
     return `${name} ${index}`;
 }
 
 function read({ index, name }: SoundId): Float32Array {
-    assert(index >= 0, 'the sounds are counted from zero');
-    assert(name.length > 0, 'a sound has a name');
+    assert(index >= 0, 'the sound index is negative');
+    assert(name.length > 0, 'the sound name is empty');
 
     const place = SOUNDS.findIndex((sound) => sound.name === name) + index;
     const samples = RENDERED[place];
-    assert(samples !== undefined, 'the sound was not rendered');
+    assert(samples !== undefined, 'the sound is not rendered');
 
     return samples;
 }
 
-describe('a sound', () => {
-    test.each(NAMED)('%s stays inside its range and leans neither up nor down', (_, sound) => {
+describe('a rendered sound', () => {
+    test.each(NAMED)('%s has a peak below 0.95 and no DC offset', (_, sound) => {
         const samples = read(sound);
         const mean = samples.reduce((sum, sample) => sum + sample, 0) / samples.length;
 
@@ -47,7 +47,7 @@ describe('a sound', () => {
         expect(Math.abs(mean)).toBeLessThan(1e-3);
     });
 
-    test('is as loud as the catalog says', () => {
+    test('has the loudness from the catalog', () => {
         for (const sound of SOUNDS) {
             const { loudness } = describe_sound(sound.name);
 
@@ -57,7 +57,7 @@ describe('a sound', () => {
         }
     });
 
-    test('starts and ends in silence', () => {
+    test('starts and ends with silence', () => {
         for (const sound of HITS) {
             const samples = read(sound);
 
@@ -66,7 +66,7 @@ describe('a sound', () => {
         }
     });
 
-    test('goes round without a click when it is a loop', () => {
+    test('a loop has no discontinuity at its seam', () => {
         for (const name of LOOPS) {
             const samples = read({ index: 0, name });
             const steps = samples.slice(1).map((sample, index) => sample - (samples[index] ?? 0));
@@ -76,13 +76,13 @@ describe('a sound', () => {
         }
     });
 
-    test('is the same each time the page is opened', () => {
+    test('is identical when it is rendered again', () => {
         for (const { index, name } of [at(HITS, 0), at(HITS, HITS.length - 1)]) {
             expect([...render_sound({ index, name })]).toEqual([...read({ index, name })]);
         }
     });
 
-    test('is never shrill, except for small pieces of glass, which are quiet', () => {
+    test('has little power between 2 and 5 kHz, except for the quiet shards', () => {
         for (const sound of HITS) {
             const share = share_of(measure_powers(read(sound)), 2000, 5000);
 
@@ -94,7 +94,7 @@ describe('a sound', () => {
         }
     });
 
-    test('fades away soon after it is made, so that nothing piles up', () => {
+    test('is quieter in its second half and lasts at most 6 seconds', () => {
         for (const sound of HITS) {
             const samples = read(sound);
             const half = Math.floor(samples.length / 2);
@@ -107,7 +107,7 @@ describe('a sound', () => {
 });
 
 describe('a note', () => {
-    test.each(NOTE_NUMBERS)('number %d is in tune', (note) => {
+    test.each(NOTE_NUMBERS)('number %d is within 5 cents of its pitch', (note) => {
         const wanted = TONIC_HERTZ * at(NOTES, note);
         const powers = measure_powers(read({ index: note, name: 'note' }), PADDED);
         const pitch = find_pitch(powers, 0.7 * wanted, 1.4 * wanted);
@@ -115,7 +115,7 @@ describe('a note', () => {
         expect(Math.abs(1200 * Math.log2(pitch / wanted))).toBeLessThan(5);
     });
 
-    test('is in tune with the bowl that ends it', () => {
+    test('the bowl is within 3 cents of the octave above the tonic', () => {
         const powers = measure_powers(read({ index: 0, name: 'bowl' }), 2 * PADDED);
         const pitch = find_pitch(powers, 300, 700);
 

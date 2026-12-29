@@ -70,9 +70,9 @@ interface Part {
 }
 
 function create_cut(normal: Vector, place: number, rough: number, wide: number): Cut {
-    assert(is_vector(normal), 'a cut faces some way');
-    assert(Number.isFinite(place + rough), 'a cut has a place and a roughness');
-    assert(wide > 0, 'a cut has a width');
+    assert(is_vector(normal), 'the normal of the cut is not a valid vector');
+    assert(Number.isFinite(place + rough), 'the position or the roughness is not finite');
+    assert(wide > 0, 'the width of the cut is not positive');
 
     const size = distance(VECTOR_ZERO, normal);
 
@@ -92,8 +92,8 @@ const CUTS: readonly Cut[] = Object.freeze([
 ]);
 
 function place_probe(index: number): Vector {
-    assert(index >= 0, 'a probe has a place in the grid');
-    assert(index < PROBE_TOTAL, 'a probe lies past the end of the grid');
+    assert(index >= 0, 'the probe index is negative');
+    assert(index < PROBE_TOTAL, 'the probe index is out of range');
 
     const column = index % PROBE_SIDE;
     const row = Math.floor(index / PROBE_SIDE) % PROBE_SIDE;
@@ -107,7 +107,7 @@ function place_probe(index: number): Vector {
 }
 
 function mark_probes(slack: number): Marks {
-    assert(slack >= 0, 'a piece reaches at least up to its cuts');
+    assert(slack >= 0, 'the slack is negative');
 
     const above = new Uint16Array(PROBE_TOTAL);
     const below = new Uint16Array(PROBE_TOTAL);
@@ -132,13 +132,13 @@ function mark_probes(slack: number): Marks {
 }
 
 function bits_of(places: readonly number[]): number {
-    assert(places.length <= CUTS.length, 'there are more cuts than that');
+    assert(places.length <= CUTS.length, 'the number of places exceeds the number of cuts');
 
     return places.reduce((sum, place) => sum + 2 ** place, 0);
 }
 
 function box_around(spots: readonly Vector[]): Pick<Piece, 'half' | 'middle'> {
-    assert(spots.length > 0, 'the box holds nothing');
+    assert(spots.length > 0, 'the list of positions is empty');
 
     const first = at(spots, 0);
 
@@ -159,8 +159,8 @@ function box_around(spots: readonly Vector[]): Pick<Piece, 'half' | 'middle'> {
 }
 
 function spots_within(marks: Marks, [above, below]: Sides): readonly Vector[] {
-    assert(marks.above.length === marks.below.length, 'a probe lost one of its marks');
-    assert(above.length + below.length > 0, 'a piece lies on some side of a cut');
+    assert(marks.above.length === marks.below.length, 'the numbers of marks differ');
+    assert(above.length + below.length > 0, 'the piece has no cuts');
 
     const [high, low] = [bits_of(above), bits_of(below)];
     const spots: Vector[] = [];
@@ -175,9 +175,9 @@ function spots_within(marks: Marks, [above, below]: Sides): readonly Vector[] {
 }
 
 function create_piece(exact: Marks, loose: Marks, sides: Sides): Piece {
-    assert(exact.above.length === PROBE_TOTAL, 'a piece is cut from a cube');
-    assert(loose.above.length === PROBE_TOTAL, 'a piece is cut from a cube');
-    assert(sides.length === 2, 'a piece has the cuts below and above it');
+    assert(exact.above.length === PROBE_TOTAL, 'the number of exact marks is incorrect');
+    assert(loose.above.length === PROBE_TOTAL, 'the number of loose marks is incorrect');
+    assert(sides.length === 2, 'the piece does not have 2 sides');
 
     const [above, below] = sides;
     const inside = spots_within(exact, sides);
@@ -189,7 +189,7 @@ function create_piece(exact: Marks, loose: Marks, sides: Sides): Piece {
 }
 
 function create_pieces(sides: readonly Sides[]): readonly Piece[] {
-    assert(sides.length > 0, 'the cube breaks into pieces');
+    assert(sides.length > 0, 'the list of sides is empty');
 
     const exact = mark_probes(0);
     const loose = mark_probes(ROUGH + PROBE_CELL);
@@ -217,17 +217,17 @@ export const PIECE_TOTALS = Object.freeze({
 });
 
 function declare_list(kind: string, name: string, total: string, items: readonly string[]): string {
-    assert(kind.length > 0, 'a list has a type');
-    assert(name.length > 0, 'a list has a name');
-    assert(total.endsWith('_total'), 'the length of a list is a total');
-    assert(items.length > 0, 'the list is empty');
+    assert(kind.length > 0, 'the type name is empty');
+    assert(name.length > 0, 'the list name is empty');
+    assert(total.endsWith('_total'), 'the name of the total does not end with _total');
+    assert(items.length > 0, 'the list of items is empty');
 
     return `const ${kind} ${name}[${total}] = ${kind}[${total}](${items.join(', ')});`;
 }
 
 function spell(kind: string, values: readonly number[]): string {
-    assert(kind.startsWith('vec'), 'only a vector is spelled out');
-    assert(values.length > 0, 'a vector has parts');
+    assert(kind.startsWith('vec'), 'the type is not a vector type');
+    assert(values.length > 0, 'the list of values is empty');
 
     return `${kind}(${values.map((value) => value.toFixed(4)).join(', ')})`;
 }
@@ -278,7 +278,7 @@ export class BrokenCube {
     public readonly from: Vector;
 
     constructor(from: Vector) {
-        assert(is_vector(from), 'the cube breaks at a spot');
+        assert(is_vector(from), 'the start position is not a valid vector');
 
         const dice = create_random(23);
         this.from = from;
@@ -289,7 +289,7 @@ export class BrokenCube {
     }
 
     private crack(part: Part): void {
-        assert(!part.free, 'a loose piece has nothing left to crack from');
+        assert(!part.free, 'the piece is already loose');
 
         const share = 1 - Math.exp(-Math.max(part.clock, 0) / 0.035);
         const moved = add(add(this.from, part.home), scale(part.slip, share));
@@ -298,8 +298,8 @@ export class BrokenCube {
     }
 
     private create_part({ home, reach }: Piece, free: boolean, dice: () => number): Part {
-        assert(reach > 0, 'a piece has a size');
-        assert(is_vector(home), 'a piece has a place in the cube');
+        assert(reach > 0, 'the radius of the piece is not positive');
+        assert(is_vector(home), 'the home position is not a valid vector');
 
         const [x, y, z] = home;
         const corner = [CUBE_SIZE - x, Math.abs(y) - 0.7, Math.abs(z) - 0.7] as const;
@@ -337,9 +337,9 @@ export class BrokenCube {
     }
 
     private fall(part: Part, elapsed: number, pond: Pond): void {
-        assert(part.free, 'a stuck piece does not fall');
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'the pieces fall into water');
+        assert(part.free, 'the piece is not loose');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
 
         if (part.clock <= 0) return;
 
@@ -364,7 +364,7 @@ export class BrokenCube {
 
     public get jam(): number {
         const depth = JAM_DEPTH * (1 - Math.exp(-this.clock / 0.05));
-        assert(depth >= 0, 'the cube can not bounce out of the hole');
+        assert(depth >= 0, 'the jam depth is negative');
 
         return depth;
     }
@@ -381,8 +381,8 @@ export class BrokenCube {
     }
 
     public advance(elapsed: number, pond: Pond): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'the pieces fall into water');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
 
         this.clock += elapsed;
 
@@ -398,8 +398,8 @@ export class BrokenCube {
     }
 
     public bound(first: number): readonly Bound[] {
-        assert(first >= 0, 'a piece has a bit of its own');
-        assert(this.parts.length > 0, 'the cube broke into nothing');
+        assert(first >= 0, 'the bit index is negative');
+        assert(this.parts.length > 0, 'the list of parts is empty');
 
         return this.parts.map(({ spot, turn }, index) => {
             const { half, home, middle } = at(PIECES, index);

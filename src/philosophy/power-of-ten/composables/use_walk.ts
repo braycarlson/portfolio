@@ -43,7 +43,7 @@ function use_track(): Track {
     const now = computed<WalkState>(() => ({ ...state.value, calm: calm.value }));
 
     function become(next: WalkState): void {
-        assert(next.place.step >= 0, 'the steps are counted from zero');
+        assert(next.place.step >= 0, 'the step index is negative');
 
         const { page } = state.value.place;
         state.value = next;
@@ -68,25 +68,25 @@ export function use_walk(): Walk {
     }
 
     function hold(grabbed: boolean): void {
-        assert(typeof grabbed === 'boolean', 'the timeline is held or it is not');
+        assert(typeof grabbed === 'boolean', 'the grabbed flag is not a boolean');
 
         become({ ...now.value, grabbed });
     }
 
     function move(stride: number): void {
-        assert(Math.abs(stride) === 1, 'a move is one step forward or back');
+        assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
         become(move_step(now.value, stride, false));
     }
 
     function pick(step: number): void {
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(step >= 0, 'the step index is negative');
 
         become(pick_step(now.value, step));
     }
 
     function seek(step: number): void {
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(step >= 0, 'the step index is negative');
 
         become(seek_step(now.value, step));
     }
@@ -96,8 +96,8 @@ export function use_walk(): Walk {
     }
 
     function visit(page: number): void {
-        assert(page >= 0, 'the pages are counted from zero');
-        assert(page < PAGES.length, 'there is no such page');
+        assert(page >= 0, 'the page index is negative');
+        assert(page < PAGES.length, 'the page index is out of range');
 
         become(visit_place(now.value, { page, step: 0 }, true));
     }

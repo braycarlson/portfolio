@@ -20,15 +20,15 @@ export class Queue {
     private worked = false;
 
     constructor(rhythm: Rhythm) {
-        assert(typeof rhythm.read_clock === 'function', 'there is no clock');
-        assert(typeof rhythm.wait_for_frame === 'function', 'nobody counts the pictures');
+        assert(typeof rhythm.read_clock === 'function', 'the clock callback is not a function');
+        assert(typeof rhythm.wait_for_frame === 'function', 'the frame callback is not a function');
 
         this.rhythm = rhythm;
     }
 
     public async add<Made>(job: () => Made): Promise<Made> {
-        assert(typeof job === 'function', 'there is nothing to do');
-        assert(this.jobs.length < JOBS_MAX, 'the work is never done');
+        assert(typeof job === 'function', 'the job is not a function');
+        assert(this.jobs.length < JOBS_MAX, 'the number of jobs is not less than the maximum');
 
         const made = new Promise<Made>((resolve, reject) => {
             this.jobs.push(() => {
@@ -53,8 +53,8 @@ export class Queue {
     }
 
     private async run(): Promise<void> {
-        assert(!this.busy, 'the work is already being done');
-        assert(this.jobs.length > 0, 'there is nothing to do');
+        assert(!this.busy, 'the queue is already running');
+        assert(this.jobs.length > 0, 'the list of jobs is empty');
 
         const { rhythm } = this;
         this.busy = true;
@@ -67,15 +67,15 @@ export class Queue {
         }
 
         this.busy = false;
-        assert(this.jobs.length === 0, 'the work is never done');
+        assert(this.jobs.length === 0, 'the list of jobs is not empty');
     }
 
     private work(): void {
-        assert(this.jobs.length > 0, 'there is nothing to do');
+        assert(this.jobs.length > 0, 'the list of jobs is empty');
 
         const { rhythm } = this;
         const until = rhythm.read_clock() + (this.rushes ? BUDGET_RUSH_MS : BUDGET_MS);
-        assert(Number.isFinite(until), 'the clock has stopped');
+        assert(Number.isFinite(until), 'the deadline is not finite');
 
         this.worked = true;
 

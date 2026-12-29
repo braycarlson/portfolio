@@ -17,10 +17,10 @@ export function create_air(
     shape: AirShape,
     values: Uniforms = {},
 ): Texture {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(program.slots.length > 0, 'the air has nothing to blow');
-    assert(Math.min(shape.depth, shape.height, shape.width) > 0, 'there is no air');
-    assert(!('u_layer' in values), 'the air is drawn one layer after another');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(program.slots.length > 0, 'the program has no uniforms');
+    assert(Math.min(shape.depth, shape.height, shape.width) > 0, 'a texture size is not positive');
+    assert(!('u_layer' in values), 'the values already contain the uniform u_layer');
 
     const { gl } = gpu;
     const { depth, format, height, kind, width } = shape;

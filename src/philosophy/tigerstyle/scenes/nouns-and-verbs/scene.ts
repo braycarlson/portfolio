@@ -120,8 +120,8 @@ export class NounsAndVerbs implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, cat: Cat) {
-        assert(cast.layout.bones.length > 1, 'the stagehand has bones');
-        assert(cat !== null, 'a cat has moved in');
+        assert(cast.layout.bones.length > 1, 'the cast has fewer than 2 bones');
+        assert(cat !== null, 'the cat is null');
 
         this.cast = cast;
         this.cat = cat;
@@ -129,7 +129,7 @@ export class NounsAndVerbs implements Scene {
     }
 
     public static async load(library: Library): Promise<NounsAndVerbs> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(cast_layout, cast_address);
         const cat = new Cat(cast, library.ink('tail', { points: 28, strokes: 2 }, ['tail']));
@@ -138,8 +138,8 @@ export class NounsAndVerbs implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { cast, rack } = this;
         this.world += now.spent;
@@ -172,10 +172,10 @@ export class NounsAndVerbs implements Scene {
     }
 
     private paint({ since, started, step }: Now, flash: number): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(flash >= 0, 'nothing is darker than dark');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
+        assert(flash >= 0, 'the brightness of the flash is negative');
 
         const { beam, cast, lamp, rack } = this;
         const sorted = smooth(0.9, 1, rack.sorted);
@@ -209,9 +209,9 @@ export class NounsAndVerbs implements Scene {
     }
 
     private pull({ since, spent, step }: Now): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         const { cast } = this;
         const works = [false, since > 1, since > 0.3][step] ?? false;
@@ -229,8 +229,8 @@ export class NounsAndVerbs implements Scene {
     }
 
     private read_flash({ started, step }: Now): number {
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (step > 0) return 0;
 
@@ -246,7 +246,7 @@ export class NounsAndVerbs implements Scene {
     }
 
     private read_glows(flash: number): readonly Glow[] {
-        assert(flash >= 0, 'nothing is darker than dark');
+        assert(flash >= 0, 'the brightness of the flash is negative');
 
         const { beam, cast, lamp } = this;
         const drag = Math.max(0, Math.sin(this.world * 1.4)) ** 2 * (1 - 0.7 * lamp);
@@ -277,7 +277,7 @@ export class NounsAndVerbs implements Scene {
     }
 
     private read_look(flash: number): Look {
-        assert(flash >= 0, 'nothing is darker than dark');
+        assert(flash >= 0, 'the brightness of the flash is negative');
 
         const { beam, cast, lamp } = this;
 
@@ -289,8 +289,8 @@ export class NounsAndVerbs implements Scene {
     }
 
     private sit_cat({ spent, step }: Now): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         const { cast, cat, rack } = this;
         const goal = step === 0 ? cast.read_drawn('lens') : [-1, 15, 9] as const;
@@ -300,10 +300,10 @@ export class NounsAndVerbs implements Scene {
     }
 
     private switch_lights({ since, spent, started, step }: Now): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(spent >= 0, 'time ran backwards');
-        assert(started >= 0, 'the scene never opened');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (step === 0) {
             this.cold = true;

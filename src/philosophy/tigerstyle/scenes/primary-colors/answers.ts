@@ -42,11 +42,11 @@ export interface Reply {
 }
 
 export function read_leaving({ gone, heard, reach, written }: Reply, spent: number): Reply {
-    assert(gone <= 1, 'an answer is gone or it is not');
-    assert(heard >= 0, 'an answer is heard or it is not');
-    assert(reach >= 0, 'an answer only rises');
-    assert(written >= 0, 'an answer is written or it is not');
-    assert(spent >= 0, 'time ran backwards');
+    assert(gone <= 1, 'the fade of the answer is greater than 1');
+    assert(heard >= 0, 'the sound level of the answer is negative');
+    assert(reach >= 0, 'the reach of the answer is negative');
+    assert(written >= 0, 'the written share of the answer is negative');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     return {
         gone: Math.min(1, gone + spent / LEAVE_SECONDS),
@@ -58,8 +58,8 @@ export function read_leaving({ gone, heard, reach, written }: Reply, spent: numb
 }
 
 export function read_reply({ after }: Answer, clock: number): Reply {
-    assert(after > 0, 'nobody answers before the question');
-    assert(clock >= 0, 'time ran backwards');
+    assert(after > 0, 'the delay of the answer is not positive');
+    assert(clock >= 0, 'the clock is negative');
 
     const time = clock % ANSWER_LONG;
     const late = time - TAP_AT - after;
@@ -75,7 +75,7 @@ export function read_reply({ after }: Answer, clock: number): Reply {
 }
 
 export function read_tap(clock: number): number {
-    assert(clock >= 0, 'time ran backwards');
+    assert(clock >= 0, 'the clock is negative');
 
     const time = clock % ANSWER_LONG;
     const drops = smooth(TAP_AT - 0.12, TAP_AT, time);
@@ -83,15 +83,15 @@ export function read_tap(clock: number): number {
     const back = smooth(TAP_AT + 0.12, TAP_AT + 0.5, time);
     const rested = 1 - smooth(ANSWER_LONG - 0.7, ANSWER_LONG, time);
     const lifted = raised * 0.55 + back * rested * 0.16;
-    assert(lifted >= 0, 'the pen goes through the table');
+    assert(lifted >= 0, 'the pen height is negative');
 
     return lifted;
 }
 
 export function read_band(spot: number, share: number, time: number): Vector {
-    assert(Number.isFinite(spot), 'a sound rises somewhere');
-    assert(share >= 0, 'a sound goes one way');
-    assert(Number.isFinite(time), 'the time is not a number');
+    assert(Number.isFinite(spot), 'the position of the band is not finite');
+    assert(share >= 0, 'the share is negative');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const sway = Math.sin(share * 4 - time * 1.1 + spot * 0.05) * 0.45 * share;
     const lean = Math.sin(spot * 7.3) * 0.35 * share;

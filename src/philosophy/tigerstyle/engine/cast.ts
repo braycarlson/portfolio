@@ -106,9 +106,9 @@ export class Cast {
     private soft = 0;
 
     constructor(gpu: Gpu, layout: CastLayout, source: CastSource) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(layout.bones.length > 0, 'a cast has at least one bone');
-        assert(source.strokes.lines.length > 0, 'the cast is empty');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(layout.bones.length > 0, 'the list of bones is empty');
+        assert(source.strokes.lines.length > 0, 'the strokes have no points');
 
         const { bones, groups } = layout;
         this.gpu = gpu;
@@ -149,8 +149,8 @@ export class Cast {
     }
 
     public draw_body(program: Program, values: Uniforms, far: boolean): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert('u_view' in values, 'a body is drawn from a view');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert('u_view' in values, 'the uniform u_view is missing');
 
         const { gl } = this.gpu;
         const { count, first } = far ? this.body.far : this.body.near;
@@ -163,20 +163,20 @@ export class Cast {
     }
 
     public draw_paint(program: Program, values: Uniforms, far: boolean): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert('u_view' in values, 'paint is drawn from a view');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert('u_view' in values, 'the uniform u_view is missing');
 
         this.paint.draw(program, values, far);
     }
 
     public dye(tones: readonly number[]): void {
-        assert(tones.length === TONE_FIELDS, 'a cast is painted in eight tones');
+        assert(tones.length === TONE_FIELDS, 'the list of tones does not have 24 values');
 
         this.dyed = tones;
     }
 
     public find(name: string): number {
-        assert(name.length > 0, 'a bone has a name');
+        assert(name.length > 0, 'the bone name is empty');
 
         const index = this.names.get(name);
         assert(index !== undefined, `the cast has no bone called ${name}`);
@@ -185,55 +185,55 @@ export class Cast {
     }
 
     public find_depth(planes: readonly Plane[]): number | null {
-        assert(planes.length > 0, 'the view has no sides');
+        assert(planes.length > 0, 'the list of planes is empty');
 
         return find_depth(this.spread, planes);
     }
 
     public hang(bone: number, pose: Affine, pivot: Vector): void {
-        assert(bone < this.slots.length, 'the cast has no such bone');
-        assert(pivot.length === 3, 'a bone turns about a place');
-        assert(pose.length === AFFINE_FIELDS, 'a turn and a shift take twelve numbers');
+        assert(bone < this.slots.length, 'the bone index is out of range');
+        assert(pivot.length === 3, 'the pivot does not have 3 coordinates');
+        assert(pose.length === AFFINE_FIELDS, 'the pose matrix does not have 12 elements');
 
         move_pivot(this.held, pose, pivot);
         this.place(bone);
     }
 
     public level(group: string, level: Partial<Level>): void {
-        assert(group.length > 0, 'a group has a name');
-        assert(Object.keys(level).length > 0, 'the level changes nothing');
+        assert(group.length > 0, 'the group name is empty');
+        assert(Object.keys(level).length > 0, 'the level has no fields');
 
         this.paint.level(group, level);
     }
 
     public move(bone: string, turned: Basis, shift: Vector): void {
-        assert(bone.length > 0, 'a bone has a name');
-        assert(is_basis(turned), 'a bone has a turn');
-        assert(is_vector(shift), 'a bone has a place');
+        assert(bone.length > 0, 'the bone name is empty');
+        assert(is_basis(turned), 'the rotation is not a valid basis');
+        assert(is_vector(shift), 'the translation is not a valid vector');
 
         write_affine(this.held, turned, shift);
         this.place(this.find(bone));
     }
 
     public pin(bone: string, turned: Basis, pivot: Vector, place: Vector): void {
-        assert(bone.length > 0, 'a bone has a name');
-        assert(is_basis(turned), 'a bone has a turn');
-        assert(is_vector(pivot, place), 'a bone turns about a place');
+        assert(bone.length > 0, 'the bone name is empty');
+        assert(is_basis(turned), 'the rotation is not a valid basis');
+        assert(is_vector(pivot, place), 'the pivot or the position is not a valid vector');
 
         const [x, y, z] = rotate(turned, pivot);
         this.move(bone, turned, [place[0] - x, place[1] - y, place[2] - z]);
     }
 
     public put(place: Vector, degrees: number): void {
-        assert(is_vector(place), 'a cast stands somewhere');
-        assert(Number.isFinite(degrees), 'a cast faces somewhere');
+        assert(is_vector(place), 'the position of the cast is not a valid vector');
+        assert(Number.isFinite(degrees), 'the rotation angle of the cast is not finite');
 
         this.root = { shift: place, turned: spin(VECTOR_UP, degrees) };
         write_affine(this.frame, this.root.turned, place);
     }
 
     public read_grip(name: string): Grip {
-        assert(name.length > 0, 'a grip has a name');
+        assert(name.length > 0, 'the grip name is empty');
 
         const grip = this.layout.grips?.[name];
         assert(grip !== undefined, `the cast has no grip called ${name}`);
@@ -242,7 +242,7 @@ export class Cast {
     }
 
     public read_drawn(name: string): Vector {
-        assert(name.length > 0, 'a spot has a name');
+        assert(name.length > 0, 'the spot name is empty');
 
         const first = this.find(this.find_spot(name).bone) * AFFINE_FIELDS;
         const place = this.read_rest(name);
@@ -255,7 +255,7 @@ export class Cast {
     }
 
     public read_rest(name: string): Vector {
-        assert(name.length > 0, 'a spot has a name');
+        assert(name.length > 0, 'the spot name is empty');
 
         const [x = 0, y = 0, z = 0] = this.find_spot(name).place;
 
@@ -263,7 +263,7 @@ export class Cast {
     }
 
     public read_spot(name: string): Vector {
-        assert(name.length > 0, 'a spot has a name');
+        assert(name.length > 0, 'the spot name is empty');
 
         const { shift, turned } = this.read(this.find_spot(name).bone);
 
@@ -271,13 +271,13 @@ export class Cast {
     }
 
     public locate(place: Vector): Vector {
-        assert(is_vector(place), 'a place is somewhere');
+        assert(is_vector(place), 'the position is not a valid vector');
 
         return add(this.root.shift, rotate(this.root.turned, place));
     }
 
     public read(bone: string): Pose {
-        assert(bone.length > 0, 'a bone has a name');
+        assert(bone.length > 0, 'the bone name is empty');
 
         const first = this.find(bone) * AFFINE_FIELDS;
 
@@ -292,10 +292,10 @@ export class Cast {
     }
 
     public read_strokes(group: string): readonly CastStroke[] {
-        assert(group.length > 0, 'a group has a name');
+        assert(group.length > 0, 'the group name is empty');
 
         const index = this.layout.groups.indexOf(group);
-        assert(index >= 0, `there is no paint called ${group}`);
+        assert(index >= 0, `the cast has no group called ${group}`);
 
         const { bones, lines, strips, weights } = this.strokes;
         const found: CastStroke[] = [];
@@ -322,7 +322,7 @@ export class Cast {
     }
 
     public settle(spent: number): void {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const { poses } = this.paint;
 
@@ -347,11 +347,11 @@ export class Cast {
     }
 
     private create_body(source: BodySource): Body {
-        assert(source.bones.length === source.weights.length, 'a bone of a body has no weight');
-        assert(source.facings.length === source.places.length, 'a place of a body faces nowhere');
+        assert(source.bones.length === source.weights.length, 'the bone and weight counts differ');
+        assert(source.facings.length === source.places.length, 'the count of normals is incorrect');
 
         const { bones, corners, corners_far, facings, places, weights } = source;
-        assert(places.length < CORNERS_MOST * 3, 'a body has more places than 16 bits can count');
+        assert(places.length < CORNERS_MOST * 3, 'the body has too many vertices');
 
         const { gl } = this.gpu;
         const array = gl.createVertexArray();
@@ -368,9 +368,9 @@ export class Cast {
     }
 
     private fill_slot(slot: number, size: number, values: Float32Array | Uint8Array): void {
-        assert(slot >= 0, 'the slots are counted from zero');
-        assert(size > 0, 'a slot holds at least one number');
-        assert(values.length % size === 0, 'the slot is missing values');
+        assert(slot >= 0, 'the attribute index is negative');
+        assert(size > 0, 'the attribute size is not positive');
+        assert(values.length % size === 0, 'the number of values is not a multiple of the size');
 
         const { gl } = this.gpu;
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -385,7 +385,7 @@ export class Cast {
     }
 
     private find_spot(name: string): CastSpot {
-        assert(name.length > 0, 'a spot has a name');
+        assert(name.length > 0, 'the spot name is empty');
 
         const spot = this.layout.spots[name];
         assert(spot !== undefined, `the cast has no spot called ${name}`);
@@ -394,8 +394,8 @@ export class Cast {
     }
 
     private place(bone: number): void {
-        assert(bone >= 0, 'the bones are counted from zero');
-        assert(is_affine(this.held), 'a bone is somewhere');
+        assert(bone >= 0, 'the bone index is negative');
+        assert(is_affine(this.held), 'the pose of the bone is not finite');
 
         const { held } = this;
         const { local, posed } = at(this.slots, bone);
@@ -405,7 +405,7 @@ export class Cast {
     }
 
     private read_column(first: number): Vector {
-        assert(first >= 0, 'the bones are counted from zero');
+        assert(first >= 0, 'the offset into the pose data is negative');
 
         const { locals } = this;
 
@@ -413,8 +413,8 @@ export class Cast {
     }
 
     private read_row(first: number, place: Vector): number {
-        assert(first >= 0, 'the bones are counted from zero');
-        assert(is_vector(place), 'a spot is somewhere');
+        assert(first >= 0, 'the offset into the pose data is negative');
+        assert(is_vector(place), 'the position of the spot is not a valid vector');
 
         const share = smooth(0, 1, this.soft);
         let sum = 0;
@@ -425,7 +425,7 @@ export class Cast {
             sum += size * (this.jumps ? at(this.shown, index) : eased);
         }
 
-        assert(Number.isFinite(sum), 'a bone is nowhere');
+        assert(Number.isFinite(sum), 'the coordinate of the spot is not finite');
 
         return sum;
     }

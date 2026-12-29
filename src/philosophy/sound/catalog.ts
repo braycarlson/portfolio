@@ -227,7 +227,7 @@ export const SOUNDS: readonly SoundId[] = Object.freeze(SOUND_NAMES.flatMap((nam
 }));
 
 export function describe_sound(name: SoundName): Entry {
-    assert(name in CATALOG, 'there is no such sound');
+    assert(name in CATALOG, 'the sound does not exist');
 
     return CATALOG[name];
 }

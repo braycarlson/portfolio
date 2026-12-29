@@ -43,9 +43,9 @@ export class FakeBuffer {
     public readonly sampleRate: number;
 
     constructor(number_of_channels: number, length: number, sample_rate: number) {
-        assert(length > 0, 'a recording is never empty');
-        assert(number_of_channels > 0, 'a recording has at least one side');
-        assert(sample_rate > 0, 'a recording is played at some speed');
+        assert(length > 0, 'the buffer is empty');
+        assert(number_of_channels > 0, 'the number of channels is not positive');
+        assert(sample_rate > 0, 'the sample rate is not positive');
 
         this.duration = length / sample_rate;
         this.length = length;
@@ -55,17 +55,17 @@ export class FakeBuffer {
     }
 
     public copyToChannel(samples: Float32Array, side: number): void {
-        assert(samples.length <= this.length, 'the recording is too short');
-        assert(side < this.numberOfChannels, 'the recording has fewer sides');
+        assert(samples.length <= this.length, 'the number of samples exceeds the buffer length');
+        assert(side < this.numberOfChannels, 'the channel index is out of range');
 
         this.getChannelData(side).set(samples);
     }
 
     public getChannelData(side: number): Float32Array {
-        assert(side < this.numberOfChannels, 'the recording has fewer sides');
+        assert(side < this.numberOfChannels, 'the channel index is out of range');
 
         const samples = this.sides[side];
-        assert(samples !== undefined, 'the recording has fewer sides');
+        assert(samples !== undefined, 'the channel does not exist');
 
         return samples;
     }
@@ -76,36 +76,36 @@ export class FakeParam {
     public value: number;
 
     constructor(value = 0) {
-        assert(Number.isFinite(value), 'a level is a number');
+        assert(Number.isFinite(value), 'the level is not finite');
 
         this.value = value;
     }
 
     private keep(value: number, time: number): void {
-        assert(Number.isFinite(value), 'a level is a number');
-        assert(time >= 0, 'time starts at zero');
+        assert(Number.isFinite(value), 'the level is not finite');
+        assert(time >= 0, 'the time is negative');
 
         this.goals = [...this.goals, { time, value }];
         this.value = value;
     }
 
     public cancelScheduledValues(time: number): void {
-        assert(time >= 0, 'time starts at zero');
+        assert(time >= 0, 'the time is negative');
 
         this.goals = this.goals.filter((goal) => goal.time < time);
     }
 
     public setTargetAtTime(value: number, time: number, seconds: number): void {
-        assert(Number.isFinite(value), 'a level is a number');
-        assert(seconds > 0, 'a fade takes time');
-        assert(time >= 0, 'time starts at zero');
+        assert(Number.isFinite(value), 'the level is not finite');
+        assert(seconds > 0, 'the fade time is not positive');
+        assert(time >= 0, 'the time is negative');
 
         this.keep(value, time);
     }
 
     public setValueAtTime(value: number, time: number): void {
-        assert(Number.isFinite(value), 'a level is a number');
-        assert(time >= 0, 'time starts at zero');
+        assert(Number.isFinite(value), 'the level is not finite');
+        assert(time >= 0, 'the time is negative');
 
         this.keep(value, time);
     }
@@ -126,15 +126,15 @@ export class FakeNode {
     public stopped: number | null = null;
 
     constructor(context: FakeContext, kind: string) {
-        assert(Array.isArray(context.nodes), 'a part belongs to a context');
-        assert(kind.length > 0, 'a part has a kind');
+        assert(Array.isArray(context.nodes), 'the context has no list of nodes');
+        assert(kind.length > 0, 'the node kind is empty');
 
         this.context = context;
         this.kind = kind;
     }
 
     public connect<Next extends Out>(next: Next): Next {
-        assert(!this.outs.includes(next), 'the two are connected already');
+        assert(!this.outs.includes(next), 'the output is already connected');
 
         this.outs = [...this.outs, next];
 
@@ -142,15 +142,15 @@ export class FakeNode {
     }
 
     public start(time: number): void {
-        assert(time >= 0, 'time starts at zero');
-        assert(this.started === null, 'it was started before');
+        assert(time >= 0, 'the time is negative');
+        assert(this.started === null, 'the node has already started');
 
         this.started = time;
     }
 
     public stop(time: number): void {
-        assert(time >= 0, 'time starts at zero');
-        assert(this.started !== null, 'it was never started');
+        assert(time >= 0, 'the time is negative');
+        assert(this.started !== null, 'the node has not started');
 
         this.stopped = time;
     }
@@ -167,7 +167,7 @@ export class FakeContext {
     }
 
     private create(kind: string): FakeNode {
-        assert(kind.length > 0, 'a part has a kind');
+        assert(kind.length > 0, 'the node kind is empty');
 
         const node = new FakeNode(this, kind);
         this.nodes = [...this.nodes, node];
@@ -180,9 +180,9 @@ export class FakeContext {
     }
 
     public createBuffer(sides: number, length: number, sample_rate: number): FakeBuffer {
-        assert(length > 0, 'a recording is never empty');
-        assert(sample_rate > 0, 'a recording is played at some speed');
-        assert(sides > 0, 'a recording has at least one side');
+        assert(length > 0, 'the buffer is empty');
+        assert(sample_rate > 0, 'the sample rate is not positive');
+        assert(sides > 0, 'the number of channels is not positive');
 
         return new FakeBuffer(sides, length, sample_rate);
     }
@@ -216,14 +216,14 @@ export class FakeContext {
     }
 
     public find(kind: string): readonly FakeNode[] {
-        assert(kind.length > 0, 'a part has a kind');
+        assert(kind.length > 0, 'the node kind is empty');
 
         return this.nodes.filter((node) => node.kind === kind);
     }
 }
 
 export function create_fake_buffer(options: AudioBufferOptions): AudioBuffer {
-    assert(options.length > 0, 'a recording is never empty');
+    assert(options.length > 0, 'the buffer is empty');
 
     const { length, numberOfChannels: sides = 1, sampleRate: rate } = options;
 
@@ -238,16 +238,16 @@ export function fill_library(): Library {
         library.add({ index, name, samples: new Float32Array(length).fill(place + 1) });
     }
 
-    assert(library.complete, 'a sound is missing');
+    assert(library.complete, 'the library is not complete');
 
     return library;
 }
 
 export function next_of(node: FakeNode): FakeNode {
-    assert(node.outs.length === 1, 'the part leads to one other part');
+    assert(node.outs.length === 1, 'the node does not have exactly 1 output');
 
     const [next] = node.outs;
-    assert(next instanceof FakeNode, 'the part leads to a level');
+    assert(next instanceof FakeNode, 'the output is not a node');
 
     return next;
 }

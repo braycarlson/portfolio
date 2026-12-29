@@ -22,15 +22,15 @@ function is_zoomed(): boolean {
 }
 
 function read_larger(across: number, along: number): number {
-    assert(Number.isFinite(across), 'a gesture has a width');
-    assert(Number.isFinite(along), 'a gesture has a height');
+    assert(Number.isFinite(across), 'the horizontal distance is not finite');
+    assert(Number.isFinite(along), 'the vertical distance is not finite');
 
     return Math.abs(across) > Math.abs(along) ? across : along;
 }
 
 export function use_keys(surface: Surface, move: Move): void {
-    assert(surface !== undefined, 'a key is pressed somewhere');
-    assert(typeof move === 'function', 'a key needs something to do');
+    assert(surface !== undefined, 'the surface is undefined');
+    assert(typeof move === 'function', 'the move callback is not a function');
 
     useEventListener<KeyboardEvent>(surface, 'keydown', (event) => {
         const back = KEYS_BACK.includes(event.key);
@@ -51,9 +51,9 @@ export function use_press(
     press: () => void,
     keys: readonly string[] = KEYS_PRESS,
 ): void {
-    assert(surface !== undefined, 'a key is pressed somewhere');
-    assert(typeof press === 'function', 'a key needs something to do');
-    assert(keys.length > 0, 'no key is listened to');
+    assert(surface !== undefined, 'the surface is undefined');
+    assert(typeof press === 'function', 'the press callback is not a function');
+    assert(keys.length > 0, 'the list of keys is empty');
 
     useEventListener<KeyboardEvent>(surface, 'keydown', (event) => {
         if (!keys.includes(event.key)) return;
@@ -67,8 +67,8 @@ export function use_press(
 }
 
 export function use_swipe(surface: Surface, move: Move): void {
-    assert(surface !== undefined, 'a finger moves somewhere');
-    assert(typeof move === 'function', 'a swipe needs something to do');
+    assert(surface !== undefined, 'the surface is undefined');
+    assert(typeof move === 'function', 'the move callback is not a function');
 
     let touched: Pair | null = null;
 
@@ -92,8 +92,8 @@ export function use_swipe(surface: Surface, move: Move): void {
 }
 
 export function use_wheel(surface: Surface, move: Move): void {
-    assert(surface !== undefined, 'a wheel turns somewhere');
-    assert(typeof move === 'function', 'a wheel needs something to do');
+    assert(surface !== undefined, 'the surface is undefined');
+    assert(typeof move === 'function', 'the move callback is not a function');
 
     let scrolled = 0;
     let wheeled = 0;

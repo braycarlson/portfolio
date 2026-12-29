@@ -19,14 +19,14 @@ const PAGE = [
     '<style>.b{background:url(data:image/png;base64,AA)}</style>',
 ].join('\n');
 
-const PLAIN = '<!doctype html><p>There is nothing else.</p>';
+const PLAIN = '<!doctype html><p>A page without files.</p>';
 
 class FakeSite {
     public readonly asked: string[] = [];
     private readonly pages: Readonly<Record<string, string>>;
 
     constructor(pages: Readonly<Record<string, string>>) {
-        assert(Object.keys(pages).length > 0, 'the site has no page');
+        assert(Object.keys(pages).length > 0, 'the site has no pages');
 
         this.pages = pages;
 
@@ -36,7 +36,7 @@ class FakeSite {
     }
 
     private async answer(address: string): Promise<Response> {
-        assert(address.startsWith('/'), 'the page of another site is asked for');
+        assert(address.startsWith('/'), 'the address belongs to a different site');
 
         this.asked.push(address);
         await Bun.sleep(1);
@@ -47,27 +47,27 @@ class FakeSite {
     }
 }
 
-describe('the files that a page names', () => {
-    test('are those of this site, each of them once', () => {
+describe('find_files', () => {
+    test('returns each file of this site once', () => {
         expect([...find_files(PAGE)].sort()).toEqual(FILES);
     });
 
-    test('are none when a page names none', () => {
+    test('returns an empty list for a page without files', () => {
         expect(find_files(PLAIN)).toEqual([]);
     });
 
-    test('are not the files of a page that nobody wrote', () => {
+    test('throws an error for an empty page', () => {
         expect(() => find_files('')).toThrow('the page is empty');
     });
 });
 
-describe('prefetching', () => {
+describe('prefetch_pages', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
 
-    test('takes one page after the other with its files', async () => {
+    test('loads the pages in order with their files', async () => {
         const { asked } = new FakeSite({ '/one/': PAGE, '/two/': PLAIN });
         await prefetch_pages(['/one/', '/two/']);
 
@@ -77,7 +77,7 @@ describe('prefetching', () => {
         expect(asked.at(-1)).toBe('/two/');
     });
 
-    test('leaves the data of a visitor alone who saves it', async () => {
+    test('loads no pages when the browser is set to save data', async () => {
         const { asked } = new FakeSite({ '/one/': PAGE });
         vi.stubGlobal('navigator', { connection: { 'saveData': true } });
         await prefetch_pages(['/one/']);
@@ -85,17 +85,17 @@ describe('prefetching', () => {
         expect(asked).toEqual([]);
     });
 
-    test('stops at a page that is not there', async () => {
+    test('stops at a page that does not exist', async () => {
         const { asked } = new FakeSite({ '/one/': '', '/two/': PAGE });
-        await expect(prefetch_pages(['/one/', '/two/'])).rejects.toThrow('/one/ answered 404');
+        await expect(prefetch_pages(['/one/', '/two/'])).rejects.toThrow('/one/ returned 404');
 
         expect(asked).toEqual(['/one/']);
     });
 
-    test('is only for pages of this site', async () => {
+    test('throws an error for a page of a different site', async () => {
         const { asked } = new FakeSite({ '/one/': PAGE });
         const far = prefetch_pages(['https://example.com/']);
-        await expect(far).rejects.toThrow('a page of this site begins with a slash');
+        await expect(far).rejects.toThrow('a page path does not start with a slash');
 
         expect(asked).toEqual([]);
     });

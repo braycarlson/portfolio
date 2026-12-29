@@ -116,8 +116,8 @@ export interface KitSources {
 export const KIT_PLAIN: Kit = Object.freeze({});
 
 function declare_constant([name, value]: readonly [string, Constant]): string {
-    assert(name.length > 0, 'a constant has a name');
-    assert(value !== undefined, 'a constant has a value');
+    assert(name.length > 0, 'the constant name is empty');
+    assert(value !== undefined, 'the value of the constant is undefined');
 
     if (typeof value === 'boolean') return `const bool ${name} = ${value};`;
 
@@ -133,7 +133,7 @@ function declare_constant([name, value]: readonly [string, Constant]): string {
 }
 
 export function declare_constants(constants: Constants): string {
-    assert(!Array.isArray(constants), 'constants are declared by name');
+    assert(!Array.isArray(constants), 'the constants are an array and not an object');
 
     return Object.entries(constants).map(declare_constant).join('\n');
 }
@@ -141,15 +141,15 @@ export function declare_constants(constants: Constants): string {
 function declare_kinds(): string {
     const kinds = Object.entries(TILE_KINDS);
     const values = new Set(kinds.map(([, value]) => value));
-    assert(kinds.length > 0, 'there are no kinds of tiles');
-    assert(values.size === kinds.length, 'two kinds of tiles share a number');
+    assert(kinds.length > 0, 'the list of tile kinds is empty');
+    assert(values.size === kinds.length, 'two tile kinds have the same value');
 
     return kinds.map(([name, value]) => `const int kind_${name} = ${value};`).join('\n');
 }
 
 function fill_hooks(source: string, hooks: Readonly<Record<string, string>>): string {
-    assert(!source.includes('#version'), 'a part of a shader does not carry a version');
-    assert(Object.keys(hooks).length > 0, 'there are no hooks to fill');
+    assert(!source.includes('#version'), 'the shader part already has a version');
+    assert(Object.keys(hooks).length > 0, 'the list of hooks is empty');
 
     const missing = Object.entries(hooks).filter(([name]) => !source.includes(` ${name}(`));
 
@@ -157,14 +157,14 @@ function fill_hooks(source: string, hooks: Readonly<Record<string, string>>): st
 }
 
 function join_parts(...parts: readonly string[]): string {
-    assert(parts.length > 0, 'there are no parts to join');
+    assert(parts.length > 0, 'the list of shader parts is empty');
 
     return parts.filter((part) => part.length > 0).join('\n');
 }
 
 function join_rays(common: string, pass: Constants): string {
-    assert(common.length > 0, 'the rays have no world to go through');
-    assert(Object.keys(pass).length > 0, 'the rays do not know which pass they are in');
+    assert(common.length > 0, 'the common shader source is empty');
+    assert(Object.keys(pass).length > 0, 'the pass has no constants');
 
     return join_parts(
         common,
@@ -182,8 +182,8 @@ function join_rays(common: string, pass: Constants): string {
 }
 
 export function create_kit_sources(kit: Kit, multipass: boolean): KitSources {
-    assert(!kit.sparks || kit.sparks.total > 0, 'sparks without a single one draw nothing');
-    assert(typeof multipass === 'boolean', 'the rays share a program or have their own');
+    assert(!kit.sparks || kit.sparks.total > 0, 'the number of sparks is not positive');
+    assert(typeof multipass === 'boolean', 'the multipass flag is not a boolean');
 
     const measures = declare_constants({ ...MEASURES, ...WAKE_MEASURES, ...kit.constants });
     const shadows = fill_hooks(kit.light ?? '', HOOKS_LIGHT);
@@ -226,8 +226,8 @@ export function create_kit_sources(kit: Kit, multipass: boolean): KitSources {
 }
 
 export function create_sparks_source(sparks: Sparks, constants: Constants): ProgramSource {
-    assert(!sparks.fragment.includes('#version'), 'a part of a shader carries no version');
-    assert(!Array.isArray(constants), 'constants are declared by name');
+    assert(!sparks.fragment.includes('#version'), 'the fragment shader already has a version');
+    assert(!Array.isArray(constants), 'the constants are an array and not an object');
 
     const { fragment, vertex } = sparks;
     const measures = declare_constants({ ...MEASURES, ...constants });
@@ -239,7 +239,7 @@ export function create_sparks_source(sparks: Sparks, constants: Constants): Prog
 }
 
 export function create_shared_sources(multipass: boolean) {
-    assert(typeof multipass === 'boolean', 'the rays share a program or have their own');
+    assert(typeof multipass === 'boolean', 'the multipass flag is not a boolean');
 
     const quad = join_parts(version, quad_vertex);
     const measures = declare_constants({ ...MEASURES, ...WAKE_MEASURES });

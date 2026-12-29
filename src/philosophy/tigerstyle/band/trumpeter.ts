@@ -57,24 +57,24 @@ export class Trumpeter {
     private horn: Horn = Object.freeze({ place: REST, turned: aim(REST_WAY, VECTOR_UP) });
 
     private constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'nobody plays the trumpet');
+        assert(cast.layout.rigs !== undefined, 'the cast of the trumpeter has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public static async load(library: Library): Promise<Trumpeter> {
-        assert(library !== null, 'a player comes from the library');
+        assert(library !== null, 'the library is null');
 
         return new Trumpeter(await library.load(layout, address));
     }
 
     public play(music: Music, { line, time }: Part, valves?: readonly number[]): void {
-        assert(music.beat >= 0, 'the music starts at zero');
-        assert(music.energy <= 1, 'nobody plays harder than hard');
-        assert(line.items.length > 0, 'there is nothing to play');
-        assert(Number.isFinite(time), 'a clock shows a time');
-        assert((valves?.length ?? VALVES) === VALVES, 'a trumpet has three valves');
+        assert(music.beat >= 0, 'the beat is negative');
+        assert(music.energy <= 1, 'the energy is greater than 1');
+        assert(line.items.length > 0, 'the line has no items');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert((valves?.length ?? VALVES) === VALVES, 'the list of valves does not have 3 entries');
 
         const hands = read_hands(music.energy);
         const reading = read_line(line, time);
@@ -132,8 +132,8 @@ export class Trumpeter {
     }
 
     private pose_horn(ready: number, valves: readonly number[]): void {
-        assert(ready >= 0, 'a horn hangs or it is raised');
-        assert(valves.length === VALVES, 'a trumpet has three valves');
+        assert(ready >= 0, 'the readiness of the player is negative');
+        assert(valves.length === VALVES, 'the list of valves does not have 3 entries');
 
         const { shift, turned } = this.cast.read('Head');
         const [x = 0, y = 0, z = 0] = layout.mouth;
@@ -195,9 +195,9 @@ export class Trumpeter {
     }
 
     private show({ grown, light }: Music, loud: number): void {
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(loud >= 0, 'nobody plays less than nothing');
+        assert(grown >= 0, 'the growth is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(loud >= 0, 'the loudness is negative');
 
         this.cast.level('player', { grown, light });
         this.cast.level('horn', { grown, light: light * (1.02 + loud * 0.3) });
@@ -209,10 +209,10 @@ export class Trumpeter {
 }
 
 function find_valves(pitch: number): readonly number[] {
-    assert(Number.isInteger(pitch), 'a trumpet plays the notes of the scale');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
 
     const open = HARMONICS.find((harmonic) => harmonic >= pitch);
-    assert(open !== undefined, 'a note is too high for the trumpet');
+    assert(open !== undefined, 'there is no harmonic at or above the pitch');
 
     const row = at(DROPS, open - pitch);
 
@@ -220,9 +220,9 @@ function find_valves(pitch: number): readonly number[] {
 }
 
 function read_valves({ last, next, soon }: Reading): readonly number[] {
-    assert(last.pitch <= HIGHEST, 'a note is too high for the trumpet');
-    assert(next.pitch <= HIGHEST, 'a note is too high for the trumpet');
-    assert(soon >= 0, 'the next note is still to come');
+    assert(last.pitch <= HIGHEST, 'the last pitch is above the range of the trumpet');
+    assert(next.pitch <= HIGHEST, 'the next pitch is above the range of the trumpet');
+    assert(soon >= 0, 'the time until the next note is negative');
 
     const to = find_valves(next.pitch);
     const moved = smooth(-PRESS_SECONDS, 0, -soon);

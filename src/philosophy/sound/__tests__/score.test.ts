@@ -30,22 +30,22 @@ const KINDS = Object.freeze(Object.keys({
 } satisfies Readonly<Record<CueKind, true>>) as CueKind[]);
 
 function create_cue(kind: CueKind, force: number, worn = 0): Cue {
-    assert(kind.length > 0, 'whatever is heard has a kind');
-    assert(force > 0, 'whatever is heard has some force');
-    assert(worn >= 0, 'a stone can not be better than whole');
+    assert(kind.length > 0, 'the sound kind is empty');
+    assert(force > 0, 'the force is not positive');
+    assert(worn >= 0, 'the wear of the stone is negative');
 
     return { force, kind, late: 0, spot: [0, 0, 0], stone: 4, worn };
 }
 
 function find_part(parts: readonly Part[], wanted: string): Part {
-    assert(parts.length > 0, 'nothing is heard');
-    assert(wanted.length > 0, 'a sound has a name');
+    assert(parts.length > 0, 'the list of parts is empty');
+    assert(wanted.length > 0, 'the sound name is empty');
 
     return at(parts.filter(({ name }) => name === wanted), 0);
 }
 
-describe('the score', () => {
-    test.each(KINDS)('knows a sound for a %s, whatever its force', (kind) => {
+describe('arrange', () => {
+    test.each(KINDS)('returns valid parts for a %s at each force', (kind) => {
         for (const force of FORCES) {
             const parts = arrange(create_cue(kind, force), ROW);
 
@@ -62,7 +62,7 @@ describe('the score', () => {
         }
     });
 
-    test.each(KINDS)('never makes a harder %s softer', (kind) => {
+    test.each(KINDS)('the level of a %s drops by less than 6 dB at a higher force', (kind) => {
         const levels = FORCES.map((force) => {
             const parts = arrange(create_cue(kind, force), ROW);
 
@@ -76,13 +76,13 @@ describe('the score', () => {
         expect(Math.max(...falls)).toBeLessThan(6);
     });
 
-    test('gives every stone the note of its place in the row', () => {
+    test('a stone has the note that find_note returns', () => {
         const { index } = find_part(arrange(create_cue('stone', 1), ROW), 'note');
 
         expect(index).toBe(find_note(4, ROW.total, ROW.tune));
     });
 
-    test('lets a worn stone ring less, and a little flat', () => {
+    test('a worn stone is quieter and slightly lower in pitch', () => {
         const [whole, worn] = [0, 1].map((share) => {
             return find_part(arrange(create_cue('stone', 1, share), ROW), 'note');
         }) as [Part, Part];
@@ -92,7 +92,7 @@ describe('the score', () => {
         expect(worn.rate).toBeGreaterThan(0.95);
     });
 
-    test('lets the water round a stone be heard only after a real landing', () => {
+    test('the parts of a stone include the lap sound only for a strong hit', () => {
         const [light, hard] = [0.3, 1].map((force) => {
             return arrange(create_cue('stone', force), ROW).map(({ name }) => name);
         });

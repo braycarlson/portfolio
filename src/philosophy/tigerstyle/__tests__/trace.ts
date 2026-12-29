@@ -13,15 +13,15 @@ export function create_trace(): Trace {
 }
 
 export function find_leap(trace: Trace, place: Vector): number {
-    assert(is_vector(place), 'a point is somewhere');
-    assert(trace.steps.every((step) => step >= 0), 'a step has a length');
+    assert(is_vector(place), 'the position is not a valid vector');
+    assert(trace.steps.every((step) => step >= 0), 'the length of a step is negative');
 
     const { steps } = trace;
     const step = distance(place, trace.place);
     const leap = steps[1] - Math.max(steps[0], step);
     [steps[0], steps[1]] = [steps[1], step];
     trace.place = place;
-    assert(!Number.isNaN(leap), 'a leap has a length');
+    assert(!Number.isNaN(leap), 'the leap is not a number');
 
     return leap;
 }

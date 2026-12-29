@@ -34,8 +34,8 @@ export interface Bends {
 export type Rod = readonly [Vector, Vector];
 
 export function find_rod_gap([from, to]: Rod, [start, end]: Rod): number {
-    assert(is_vector(from, to), 'a rod runs from one place to another');
-    assert(is_vector(start, end), 'a rod runs from one place to another');
+    assert(is_vector(from, to), 'an end of the rod is not a valid vector');
+    assert(is_vector(start, end), 'an end of the second rod is not a valid vector');
 
     let [near, far] = [from, to];
 
@@ -50,8 +50,8 @@ export function find_rod_gap([from, to]: Rod, [start, end]: Rod): number {
 }
 
 export function find_rod_near([from, to]: Rod, place: Vector): number {
-    assert(is_vector(from, to), 'a rod runs from one place to another');
-    assert(is_vector(place), 'a place is somewhere');
+    assert(is_vector(from, to), 'an end of the rod is not a valid vector');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     const along = subtract(to, from);
     const share = dot(subtract(place, from), along) / dot(along, along);
@@ -60,8 +60,8 @@ export function find_rod_near([from, to]: Rod, place: Vector): number {
 }
 
 export function list_strains(bends: Bends, slack = 0): readonly string[] {
-    assert(Object.values(bends).every(Number.isFinite), 'an arm bends by an angle');
-    assert(slack >= 0, 'an arm bends at least as far as is comfortable');
+    assert(Object.values(bends).every(Number.isFinite), 'an angle of the arm is not finite');
+    assert(slack >= 0, 'the slack of the joint limits is negative');
 
     return (['aside', 'bend', 'flex', 'twist'] as const).flatMap((name) => {
         const [least, most] = LIMITS[name];
@@ -72,17 +72,17 @@ export function list_strains(bends: Bends, slack = 0): readonly string[] {
 }
 
 export function mix_rod([from, to]: Rod, share: number): Vector {
-    assert(is_vector(from, to), 'a rod runs from one place to another');
-    assert(share >= 0, 'a rod starts at its end');
-    assert(share <= 1, 'a rod stops at its other end');
+    assert(is_vector(from, to), 'an end of the rod is not a valid vector');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
 
     return add(scale(from, 1 - share), scale(to, share));
 }
 
 export function read_bends(cast: Cast, prefix: string, side: Side): Bends {
-    assert(cast.layout.rigs !== undefined, 'nobody is there');
-    assert(typeof prefix === 'string', 'a player is told apart by a name');
-    assert(side.length > 0, 'an arm is left or right');
+    assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+    assert(typeof prefix === 'string', 'the prefix is not a string');
+    assert(side.length > 0, 'the side is empty');
 
     const [shoulder, elbow, wrist, index, middle, little] = [
         'Arm',
@@ -92,12 +92,12 @@ export function read_bends(cast: Cast, prefix: string, side: Side): Bends {
         'Finger31',
         'Finger51',
     ].map((name) => read_joint(cast, prefix, side + name));
-    assert(shoulder !== undefined, 'an arm hangs from a shoulder');
-    assert(elbow !== undefined, 'an arm has an elbow');
-    assert(wrist !== undefined, 'an arm has a wrist');
-    assert(index !== undefined, 'a hand has an index finger');
-    assert(middle !== undefined, 'a hand has a middle finger');
-    assert(little !== undefined, 'a hand has a little finger');
+    assert(shoulder !== undefined, 'the position of the shoulder is missing');
+    assert(elbow !== undefined, 'the position of the elbow is missing');
+    assert(wrist !== undefined, 'the position of the wrist is missing');
+    assert(index !== undefined, 'the position of the index finger is missing');
+    assert(middle !== undefined, 'the position of the middle finger is missing');
+    assert(little !== undefined, 'the position of the little finger is missing');
 
     const hand = side === 'Right' ? 1 : -1;
     const ahead = normalize(subtract(middle, wrist));

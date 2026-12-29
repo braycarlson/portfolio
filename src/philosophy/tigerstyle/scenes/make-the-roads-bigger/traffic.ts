@@ -39,9 +39,9 @@ export interface Ride {
 export const RIDE_NONE: Ride = Object.freeze({ along: BUS_FIRST, pace: 0 });
 
 export function advance_bus(ride: Ride, wanted: boolean, spent: number): Ride {
-    assert(ride.along >= BUS_FIRST, 'the bus is lost');
-    assert(typeof wanted === 'boolean', 'the bus is wanted or not');
-    assert(spent >= 0, 'time ran backwards');
+    assert(ride.along >= BUS_FIRST, 'the bus is behind its first position');
+    assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     const { along, pace } = ride;
     const waits = wanted && along <= BUS_STOP;
@@ -62,45 +62,45 @@ export function advance_bus(ride: Ride, wanted: boolean, spent: number): Ride {
 }
 
 export function read_away(since: number, slot: number): number {
-    assert(since >= 0, 'time ran backwards');
-    assert(slot < CARS, 'the queue has no such place');
+    assert(since >= 0, 'the elapsed time is negative');
+    assert(slot < CARS, 'the queue slot is out of range');
 
     const time = Math.max(0, since - Math.max(0, slot - HIDDEN) * 0.13);
     const speeding = Math.min(time, PACE / PULL);
     const away = PULL * speeding ** 2 / 2 + PACE * (time - speeding);
-    assert(away >= 0, 'the cars drive forwards');
+    assert(away >= 0, 'the driven distance is negative');
 
     return away;
 }
 
 export function read_slot(clock: number, car: number): number {
-    assert(clock >= 0, 'time ran backwards');
-    assert(car < CARS, 'there is no such car');
+    assert(clock >= 0, 'the clock is negative');
+    assert(car < CARS, 'the car index is out of range');
 
     const slot = ((car - Math.floor(clock / CYCLE)) % CARS + CARS) % CARS;
-    assert(slot < CARS, 'the queue has no such place');
+    assert(slot < CARS, 'the queue slot is out of range');
 
     return slot;
 }
 
 export function read_queue(clock: number, slot: number): number {
-    assert(clock >= 0, 'time ran backwards');
-    assert(slot < CARS, 'the queue has no such place');
+    assert(clock >= 0, 'the clock is negative');
+    assert(slot < CARS, 'the queue slot is out of range');
 
     const late = slot * 0.34;
     const time = clock - Math.floor(clock / CYCLE) * CYCLE;
     const moved = smooth(late, late + 1.7, time);
     const along = FIRST - (slot - HIDDEN - moved) * APART;
-    assert(Number.isFinite(along), 'a car is somewhere on the street');
+    assert(Number.isFinite(along), 'the position of the car is not finite');
 
     return along;
 }
 
 export function paint_trails(ink: Ink, lane: number, since: number, light: number): void {
-    assert(ink !== null, 'there is no ink');
-    assert(lane < LANES, 'the road has six lanes');
-    assert(since >= 0, 'a lane carries nothing before it opens');
-    assert(light >= 0, 'nothing is darker than black');
+    assert(ink !== null, 'the ink is null');
+    assert(lane < LANES, 'the lane index is out of range');
+    assert(since >= 0, 'the elapsed time is negative');
+    assert(light >= 0, 'the light level is negative');
 
     if (light < 0.02) return;
 

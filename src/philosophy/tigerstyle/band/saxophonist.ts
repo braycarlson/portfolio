@@ -79,15 +79,15 @@ export class Saxophonist {
     private horn: Horn = Object.freeze({ place: VECTOR_ZERO, turned: BASIS_STILL });
 
     private constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'nobody plays the saxophone');
+        assert(cast.layout.rigs !== undefined, 'the cast of the saxophonist has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public static async load(library: Library, copy = 0): Promise<Saxophonist> {
-        assert(library !== null, 'a player comes from the library');
-        assert(copy >= 0, 'the copies are counted from zero');
+        assert(library !== null, 'the library is null');
+        assert(copy >= 0, 'the copy index is negative');
 
         return new Saxophonist(await library.load(layout, address, copy));
     }
@@ -97,12 +97,12 @@ export class Saxophonist {
         { line, time }: Part,
         { look, reach }: Manner = MANNER_PLAIN,
     ): void {
-        assert(music.beat >= 0, 'the music starts at zero');
-        assert(music.energy <= 1, 'nobody plays harder than hard');
-        assert(line.items.length > 0, 'there is nothing to play');
-        assert(Number.isFinite(time), 'a clock shows a time');
-        assert(Math.abs(look) < 60, 'a neck only turns so far');
-        assert(reach >= 0, 'a player leans into the music, never out of it');
+        assert(music.beat >= 0, 'the beat is negative');
+        assert(music.energy <= 1, 'the energy is greater than 1');
+        assert(line.items.length > 0, 'the line has no items');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(Math.abs(look) < 60, 'the look angle is not between -60 and 60 degrees');
+        assert(reach >= 0, 'the reach of the player is negative');
 
         const reading = read_line(line, time);
         const ready = read_ready(reading, READY_SECONDS) * read_hands(music.energy);
@@ -177,9 +177,9 @@ export class Saxophonist {
     }
 
     private read_hold(side: Side, closed: readonly number[], ready: number): Arm {
-        assert(side.length > 0, 'a hand is left or right');
-        assert(closed.length === FINGERS * 2, 'eight fingers lie on the keys');
-        assert(ready >= 0, 'a player is ready or not');
+        assert(side.length > 0, 'the side is empty');
+        assert(closed.length === FINGERS * 2, 'the list of key states does not have 8 entries');
+        assert(ready >= 0, 'the readiness of the player is negative');
 
         const { place, turned } = this.horn;
         const hand = side === 'Left' ? 1 : -1;
@@ -202,9 +202,9 @@ export class Saxophonist {
     }
 
     private show({ grown, light }: Music, loud: number): void {
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(loud >= 0, 'nobody plays less than nothing');
+        assert(grown >= 0, 'the growth is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(loud >= 0, 'the loudness is negative');
 
         this.cast.level('player', { grown, light });
         this.cast.level('horn', { grown, light: light * (1.02 + loud * 0.25) });
@@ -212,8 +212,8 @@ export class Saxophonist {
 }
 
 function find_closed(pitch: number): readonly number[] {
-    assert(Number.isInteger(pitch), 'a saxophone plays the notes of the scale');
-    assert(pitch >= LOWEST, 'a note is too low for the saxophone');
+    assert(Number.isInteger(pitch), 'the pitch is not an integer');
+    assert(pitch >= LOWEST, 'the pitch is below the range of the saxophone');
 
     const keys = pitch < HIGH_FROM
         ? at(CHART, (pitch - LOWEST) % CHART.length)
@@ -223,9 +223,9 @@ function find_closed(pitch: number): readonly number[] {
 }
 
 function read_closed({ last, next, soon }: Reading): readonly number[] {
-    assert(last.pitch >= LOWEST, 'a note is too low for the saxophone');
-    assert(next.pitch >= LOWEST, 'a note is too low for the saxophone');
-    assert(soon >= 0, 'the next note is still to come');
+    assert(last.pitch >= LOWEST, 'the last pitch is below the range of the saxophone');
+    assert(next.pitch >= LOWEST, 'the next pitch is below the range of the saxophone');
+    assert(soon >= 0, 'the time until the next note is negative');
 
     const to = find_closed(next.pitch);
     const moved = smooth(-PRESS_SECONDS, 0, -soon);

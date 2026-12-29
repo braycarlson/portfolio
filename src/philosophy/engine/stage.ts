@@ -66,9 +66,16 @@ interface Showing {
     readonly source: SceneSource;
 }
 
+function find_room({ 'clientHeight': tall, 'clientWidth': wide }: HTMLCanvasElement): Pair {
+    assert(tall >= 0, 'the height of the canvas is negative');
+    assert(wide >= 0, 'the width of the canvas is negative');
+
+    return [Math.max(1, wide), Math.max(1, tall)];
+}
+
 function find_span({ size, turn }: Mover): Pair {
-    assert(size >= 0, 'the cube has no size');
-    assert(turn.length === 4, 'the cube needs a quaternion');
+    assert(size >= 0, 'the size of the cube is negative');
+    assert(turn.length === 4, 'the rotation of the cube does not have 4 components');
 
     const axes = [turn_vector([1, 0, 0], turn), turn_vector([0, 1, 0], turn)];
     const sides = [...axes, turn_vector([0, 0, 1], turn)];
@@ -113,9 +120,9 @@ export class Stage {
     private readonly world: World;
 
     constructor(gpu: Gpu, options: StageOptions) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(options.canvas.isConnected, 'the canvas is not on the page');
-        assert(options.sources.length > 0, 'there is nothing to show');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(options.canvas.isConnected, 'the canvas is not in the document');
+        assert(options.sources.length > 0, 'the list of scene sources is empty');
 
         const { canvas, sources } = options;
         const { software } = gpu;
@@ -129,7 +136,7 @@ export class Stage {
         this.pace = new Pace(software ? DETAIL_SOFTWARE : 1, multipass, () => this.time());
         this.programs = new Programs(gpu, sources.map(({ kit }) => kit), multipass);
         this.rated = software || !multipass;
-        this.room = [canvas.clientWidth, canvas.clientHeight];
+        this.room = find_room(canvas);
         this.software = software;
         this.world = new World();
         this.listen();
@@ -152,7 +159,7 @@ export class Stage {
         const [wide, tall] = this.room;
         const area = Math.max(1, wide * tall);
         const sharp = Math.min(SCALE_MAX, devicePixelRatio, Math.sqrt(PIXELS_MAX / area));
-        assert(sharp > 0, 'the screen has no pixels');
+        assert(sharp > 0, 'the pixel ratio is not positive');
 
         return sharp;
     }
@@ -185,8 +192,8 @@ export class Stage {
     }
 
     private advance(playback: Playback, elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(!playback.seeking, 'the picture is on its way to another moment');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(!playback.seeking, 'the playback is still seeking');
 
         if (this.still) return;
 
@@ -205,8 +212,8 @@ export class Stage {
     }
 
     private ask(source: SceneSource, moment: Moment): void {
-        assert(typeof source.scene === 'function', 'there is no scene to ask for');
-        assert(moment.step >= 0, 'the steps are counted from zero');
+        assert(typeof source.scene === 'function', 'the scene class is not a function');
+        assert(moment.step >= 0, 'the step index is negative');
 
         if (!this.request) this.drop();
         if (!this.showing) this.programs.request(source.kit);
@@ -219,9 +226,9 @@ export class Stage {
     }
 
     private begin(moment: Moment, cuts: boolean): void {
-        assert(this.showing !== null, 'there is no scene to begin');
-        assert(moment.step >= 0, 'the steps are counted from zero');
-        assert(typeof cuts === 'boolean', 'the picture cuts or goes on from what it shows');
+        assert(this.showing !== null, 'the stage has no current scene');
+        assert(moment.step >= 0, 'the step index is negative');
+        assert(typeof cuts === 'boolean', 'the cuts flag is not a boolean');
 
         const { playback } = this.showing;
         this.ended = false;
@@ -242,8 +249,8 @@ export class Stage {
     }
 
     private change({ moment, source }: Request): void {
-        assert(typeof source.scene === 'function', 'there is no scene to change to');
-        assert(moment.step >= 0, 'the steps are counted from zero');
+        assert(typeof source.scene === 'function', 'the scene class is not a function');
+        assert(moment.step >= 0, 'the step index is negative');
 
         const fades = this.handheld ? !this.curtain.settled : false;
         this.falls += fades ? 0 : 1;
@@ -272,8 +279,8 @@ export class Stage {
     }
 
     private chase(playback: Playback): void {
-        assert(playback.seeking, 'the picture is already where it should be');
-        assert(!this.held, 'nothing moves before the programs are built');
+        assert(playback.seeking, 'the playback is not seeking');
+        assert(!this.held, 'the stage is still waiting for the programs');
 
         playback.chase(CHASE_MILLISECONDS);
 
@@ -284,9 +291,9 @@ export class Stage {
     }
 
     private compose({ kit, playback }: Showing, look: Look): PictureFrame {
-        assert(kit.scene.slots.length > 0, 'the scene has no program');
-        assert(playback.step >= 0, 'the steps are counted from zero');
-        assert(look.basis.length === 9, 'a basis has three axes');
+        assert(kit.scene.slots.length > 0, 'the scene program has no uniforms');
+        assert(playback.step >= 0, 'the step index is negative');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
 
         const { focus, scene } = playback;
 
@@ -307,8 +314,8 @@ export class Stage {
     }
 
     private draw(showing: Showing, look: Look): void {
-        assert(showing.playback.step >= 0, 'the steps are counted from zero');
-        assert(look.basis.length === 9, 'a basis has three axes');
+        assert(showing.playback.step >= 0, 'the step index is negative');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
 
         this.picture?.draw(this.compose(showing, look));
 
@@ -326,14 +333,14 @@ export class Stage {
     }
 
     private drop(): void {
-        assert(this.request === null, 'the curtain is already falling');
+        assert(this.request === null, 'a scene change is still pending');
 
         this.falls = this.showing ? 0 : HUSH_FRAMES;
         this.curtain.close(this.calm.matches);
     }
 
     private fail(error: unknown): void {
-        assert(error !== undefined, 'something went wrong without a reason');
+        assert(error !== undefined, 'the error is undefined');
 
         if (this.gpu.gl.isContextLost()) return;
 
@@ -359,7 +366,7 @@ export class Stage {
 
     private gather(): Uniforms {
         const { balls_seen: seen, cube, stones } = this.world;
-        assert(seen.length <= MEASURES.ball_total, 'there are too many balls');
+        assert(seen.length <= MEASURES.ball_total, 'the number of balls exceeds the capacity');
 
         const packed = new Float32Array(MEASURES.ball_total * 4);
         const turns = new Float32Array(MEASURES.ball_total * 4);
@@ -386,11 +393,11 @@ export class Stage {
     }
 
     private hear({ scene }: Playback, look: Look): void {
-        assert(scene.light >= 0, 'no less than no light arrives');
-        assert(look.basis.length === 9, 'a basis has three axes');
+        assert(scene.light >= 0, 'the light level of the scene is negative');
+        assert(look.basis.length === 9, 'the basis does not have 9 elements');
 
         const { lamp, pace, pond, stones } = this.world;
-        assert(pace > 0, 'time never stops');
+        assert(pace > 0, 'the pace is not positive');
 
         this.options.on_heard({
             ...pond.cues.take(),
@@ -402,8 +409,8 @@ export class Stage {
     }
 
     private hold(seconds: number): void {
-        assert(seconds >= 0, 'time ran backwards');
-        assert(this.held, 'nothing waits for the programs');
+        assert(seconds >= 0, 'the number of seconds is negative');
+        assert(this.held, 'the stage is not waiting for the programs');
 
         this.warmup?.note(seconds, this.programs.left);
 
@@ -417,7 +424,7 @@ export class Stage {
     }
 
     private keep_pace(stall: number): void {
-        assert(stall >= 0, 'time ran backwards');
+        assert(stall >= 0, 'the stall time is negative');
 
         if (this.software) return;
         if (this.still) return;
@@ -428,8 +435,8 @@ export class Stage {
     }
 
     private lift(): void {
-        assert(this.request === null, 'the curtain is still falling');
-        assert(this.lifting >= 0, 'the curtain is already up');
+        assert(this.request === null, 'a scene change is still pending');
+        assert(this.lifting >= 0, 'the number of frames before the curtain opens is negative');
 
         if (this.lifting === 0) return;
 
@@ -450,10 +457,7 @@ export class Stage {
             { signal },
         );
 
-        const observer = new ResizeObserver(() => {
-            this.room = [canvas.clientWidth, canvas.clientHeight];
-        });
-
+        const observer = new ResizeObserver(() => { this.room = find_room(canvas); });
         observer.observe(canvas);
         signal.addEventListener('abort', () => observer.disconnect());
         this.calm.addEventListener('change', () => this.restart(), { signal });
@@ -462,8 +466,8 @@ export class Stage {
     }
 
     private raise(): void {
-        assert(this.showing !== null, 'there is no picture to show');
-        assert(this.lifting === 0, 'the picture is not drawn yet');
+        assert(this.showing !== null, 'the stage has no current scene');
+        assert(this.lifting === 0, 'the first frames are not drawn yet');
 
         if (this.held) {
             this.curtain.dawn();
@@ -473,10 +477,10 @@ export class Stage {
     }
 
     private async rate(picture: Picture, frame: PictureFrame): Promise<void> {
-        assert(!this.rated, 'the picture has its price already');
-        assert(this.lifting > 0, 'the pictures to try would be seen');
-        assert(this.picture === picture, 'another picture is on the screen');
-        assert(frame.kit.scene.slots.length > 0, 'the scene has no program');
+        assert(!this.rated, 'the drawing time is already measured');
+        assert(this.lifting > 0, 'the curtain is not closed');
+        assert(this.picture === picture, 'the picture is not the current picture');
+        assert(frame.kit.scene.slots.length > 0, 'the scene program has no uniforms');
 
         const { gpu, options, pace, room } = this;
         const { height, width } = options.canvas;
@@ -501,7 +505,7 @@ export class Stage {
         const { limiter, listeners: { signal } } = this;
         let last = await limiter.wait();
         const clock = new FrameClock(last);
-        assert(!signal.aborted, 'the stage closed before it opened');
+        assert(!signal.aborted, 'the signal is already aborted');
 
         while (!signal.aborted) {
             const now = await limiter.wait();
@@ -517,8 +521,8 @@ export class Stage {
     }
 
     private show_frame(stall: number, even: number): void {
-        assert(stall >= 0, 'time ran backwards');
-        assert(even >= 0, 'even time ran backwards');
+        assert(stall >= 0, 'the stall time is negative');
+        assert(even >= 0, 'the smoothed elapsed time is negative');
 
         if (this.listeners.signal.aborted) return;
 
@@ -558,9 +562,9 @@ export class Stage {
     }
 
     private show_picture(showing: Showing, elapsed: number): void {
-        assert(this.picture !== null, 'there is nothing to draw with');
-        assert(showing.kit.scene.slots.length > 0, 'the scene has no program');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(this.picture !== null, 'the picture is null');
+        assert(showing.kit.scene.slots.length > 0, 'the scene program has no uniforms');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { playback } = showing;
 
@@ -596,11 +600,11 @@ export class Stage {
     }
 
     private stir(event: PointerEvent): void {
-        assert(Number.isFinite(event.clientX + event.clientY), 'the pointer is somewhere');
+        assert(Number.isFinite(event.clientX + event.clientY), 'the pointer position is invalid');
 
         assert(
             Number.isFinite(event.movementX + event.movementY),
-            'the pointer moved by some distance',
+            'the movement of the pointer is not finite',
         );
 
         const x = clamp(event.clientX / innerWidth * 2 - 1, -1, 1);
@@ -644,7 +648,7 @@ export class Stage {
     }
 
     private watch(seconds: number): void {
-        assert(seconds >= 0, 'time ran backwards');
+        assert(seconds >= 0, 'the number of seconds is negative');
 
         if (!this.handheld) return;
         if (!this.programs.building) return;
@@ -658,7 +662,7 @@ export class Stage {
     }
 
     public static open(options: StageOptions): Stage | null {
-        assert(options.canvas.isConnected, 'the canvas is not on the page');
+        assert(options.canvas.isConnected, 'the canvas is not in the document');
 
         const gpu = Gpu.open(options.canvas);
 
@@ -670,7 +674,7 @@ export class Stage {
     }
 
     public point(index: number | null): void {
-        assert(index === null || index >= 0, 'the stones are counted from zero');
+        assert(index === null || index >= 0, 'the stone index is negative');
 
         this.showing?.playback.scene.point(index);
         this.stale = true;
@@ -683,10 +687,10 @@ export class Stage {
     }
 
     public seek(source: SceneSource, step: number, share: number): void {
-        assert(typeof source.scene === 'function', 'there is no scene to look for a moment in');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(share >= 0, 'a moment comes after the start of its step');
-        assert(share <= 1, 'a moment comes before the end of its step');
+        assert(typeof source.scene === 'function', 'the scene class is not a function');
+        assert(step >= 0, 'the step index is negative');
+        assert(share >= 0, 'the share is negative');
+        assert(share <= 1, 'the share is greater than 1');
 
         const moment = { seconds: share * at(source.scene.seconds, step), step };
 
@@ -698,8 +702,8 @@ export class Stage {
     }
 
     public show(source: SceneSource, step: number): void {
-        assert(typeof source.scene === 'function', 'there is no scene to show');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(typeof source.scene === 'function', 'the scene class is not a function');
+        assert(step >= 0, 'the step index is negative');
 
         const moment = { seconds: 0, step };
 

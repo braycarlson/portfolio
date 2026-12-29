@@ -32,8 +32,8 @@ const RULES = Object.freeze({
 });
 
 function walk(from: Place, stride: number): readonly Place[] {
-    assert(from.step >= 0, 'the steps are counted from zero');
-    assert(Math.abs(stride) === 1, 'a walk goes one step at a time');
+    assert(from.step >= 0, 'the step index is negative');
+    assert(Math.abs(stride) === 1, 'the stride is not 1 or -1');
 
     const places = [from];
 
@@ -51,7 +51,7 @@ function walk(from: Place, stride: number): readonly Place[] {
 }
 
 describe('the pages', () => {
-    test('are the fifteen rules of TigerStyle in their order after an opening', () => {
+    test('are an opening and the 15 rules of TigerStyle in order', () => {
         const [opening, ...rules] = PAGES;
 
         expect(opening?.part).toBeNull();
@@ -62,23 +62,23 @@ describe('the pages', () => {
         ]);
     });
 
-    test.each(PARTS.map(({ id, name }) => [name, id] as const))('of %s are together', (_, id) => {
+    test.each(PARTS.map(({ id, name }) => [name, id] as const))('of %s are in order', (_, id) => {
         const names = PAGES.filter(({ part }) => part === id).map(({ name }) => name);
 
         expect(names).toEqual([...RULES[id]]);
     });
 
-    test.each(NAMED)('are found by their address: %s', (_, index, { id }) => {
+    test.each(NAMED)('find_place finds the page by its id: %s', (_, index, { id }) => {
         expect(find_place(id)).toEqual({ page: index, step: 0 });
         expect(encodeURIComponent(id)).toBe(id);
     });
 
-    test('open at the start for an address that is not there', () => {
+    test('find_place returns the first page for an unknown id', () => {
         expect(find_place('no-such-rule')).toEqual(START);
         expect(find_place('')).toEqual(START);
     });
 
-    test.each(NAMED)('say something different on every step of %s', (_, index, { steps }) => {
+    test.each(NAMED)('the steps of %s have different texts', (_, index, { steps }) => {
         for (const key of ['heading', 'name', 'picture', 'text'] as const) {
             const words = steps.map((step) => step[key]);
 
@@ -91,8 +91,8 @@ describe('the pages', () => {
     });
 });
 
-describe('a walk through the site', () => {
-    test('passes every step once, and the way back is the same walk', () => {
+describe('move_place', () => {
+    test('visits each step once and returns in reverse order', () => {
         const there = walk(START, 1);
         const back = walk(there[there.length - 1] ?? START, -1);
         const returned = [...back].reverse();

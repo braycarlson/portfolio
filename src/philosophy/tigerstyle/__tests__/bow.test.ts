@@ -82,12 +82,12 @@ afterAll(() => { mock.restore(); });
 const MOMENTS = Object.freeze(await list_moments());
 
 function cut_skin([, layout, , prefix]: Loaded, skin: Skin): Cut {
-    assert(layout.bones.length > 0, 'the cast has no bones');
-    assert(prefix.length < 3, 'a prefix tells two people of one cast apart');
-    assert(skin.count > 0, 'there is no skin');
+    assert(layout.bones.length > 0, 'the list of bones is empty');
+    assert(prefix.length < 3, 'the prefix is longer than 2 characters');
+    assert(skin.count > 0, 'the skin has no points');
 
     const rig = layout.rigs?.find((other) => other.prefix === prefix);
-    assert(rig !== undefined, 'everybody has a body');
+    assert(rig !== undefined, 'the layout has no rig with this prefix');
     const own = new Set(rig.names.map((name) => prefix + name));
     const flat = Array.from({ length: skin.count }, () => VECTOR_ZERO);
 
@@ -98,7 +98,7 @@ function cut_skin([, layout, , prefix]: Loaded, skin: Skin): Cut {
 }
 
 async function list_moments(): Promise<readonly Moment[]> {
-    assert(skins.length === ROW.length, 'everybody has a skin');
+    assert(skins.length === ROW.length, 'the numbers of skins and people differ');
 
     const moments: Moment[] = [];
     const scene = await load_scene('biodigital-jazz', library);
@@ -113,18 +113,18 @@ async function list_moments(): Promise<readonly Moment[]> {
             time: since - BOWS_FROM,
         });
     });
-    assert(moments.length > 20, 'the whole bow is watched');
+    assert(moments.length > 20, 'fewer than 21 moments were recorded');
 
     return moments;
 }
 
 function read_person({ casts }: Picture, index: number): Person {
-    assert(casts.length >= ROW.length - 1, 'everybody is on stage');
-    assert(index < ROW.length, 'nobody else takes a bow');
+    assert(casts.length >= ROW.length - 1, 'the picture has too few casts');
+    assert(index < ROW.length, 'the index in the row is out of range');
 
     const [, layout] = at(ROW, index);
     const cast = casts.find((other) => other.layout.bones === layout.bones);
-    assert(cast !== undefined, 'everybody is on stage');
+    assert(cast !== undefined, 'the cast of the person is missing');
     const { body, head } = at(CUTS, index);
     const places = read_places(cast, at(skins, index));
     const crown = [...new Set(head)].map((corner) => at(places, corner));
@@ -139,7 +139,7 @@ function read_person({ casts }: Picture, index: number): Person {
 }
 
 function read_name(index: number): string {
-    assert(index >= 0, 'the row is counted from the first one');
+    assert(index >= 0, 'the index in the row is negative');
 
     return at(ROW, index)[0];
 }
@@ -147,23 +147,23 @@ function read_name(index: number): string {
 async function list_claps(): Promise<readonly (readonly [from: number, to: number])[]> {
     const { sheet, source: { table } } = await load_program('biodigital-jazz');
     const cues = at(sheet, 2).filter(({ name }) => name.startsWith('applause'));
-    assert(cues.length > 0, 'nobody claps');
+    assert(cues.length > 0, 'the step has no applause cues');
 
     const claps = cues.flatMap(({ clips, every, from }) => (
         Array.from({ length: every > 0 ? ROUNDS : 1 }, (_, round) => {
             const clip = table[at(clips, round % clips.length)];
-            assert(clip !== undefined, 'the applause was recorded');
+            assert(clip !== undefined, 'the clip of the applause is missing');
 
             return [from + round * every, from + round * every + clip.long] as const;
         })
     ));
-    assert(claps.length >= cues.length, 'every applause is heard');
+    assert(claps.length >= cues.length, 'there are fewer claps than cues');
 
     return claps;
 }
 
 describe('the bow on the closing page', () => {
-    test('no head goes into a neighbor', () => {
+    test('no head intersects the body of a neighbor', () => {
         for (const { people, time } of MOMENTS) {
             for (const [index, { head }] of people.entries()) {
                 for (const other of [index - 1, index + 1]) {
@@ -178,17 +178,17 @@ describe('the bow on the closing page', () => {
         }
     }, LONG);
 
-    test('the room claps through every one of them', async () => {
+    test('an applause clip covers each bow from its start to its end', async () => {
         const claps = await list_claps();
         const [first] = MOMENTS;
-        assert(first !== undefined, 'the whole bow is watched');
+        assert(first !== undefined, 'the first moment is missing');
 
         const bowed = MOMENTS.filter(({ people }) => people.some(({ crown }, index) => (
             crown[1] < at(first.people, index).crown[1] - FORWARD
         )));
         const [start, end] = [bowed[0], bowed.at(-1)];
-        assert(start !== undefined, 'somebody bows');
-        assert(end !== undefined, 'somebody bows');
+        assert(start !== undefined, 'the first moment of the bow is missing');
+        assert(end !== undefined, 'the last moment of the bow is missing');
 
         expect(end.time - start.time).toBeGreaterThan(1);
 
@@ -202,9 +202,9 @@ describe('the bow on the closing page', () => {
         }
     });
 
-    test('everybody bows straight to the room', () => {
+    test('each head moves forward and not to the side', () => {
         const [first, ...rest] = MOMENTS;
-        assert(first !== undefined, 'the whole bow is watched');
+        assert(first !== undefined, 'the first moment is missing');
 
         for (const [index, { crown: from }] of first.people.entries()) {
             const places = rest.map(({ people }) => at(people, index).crown);

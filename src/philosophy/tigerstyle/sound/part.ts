@@ -49,8 +49,8 @@ export class Part {
     private readonly wet: GainNode;
 
     constructor(cue: Cue, source: Clips, desk: Desk) {
-        assert(source.find(at(cue.clips, 0)) !== null, `there is no clip for ${cue.name}`);
-        assert(desk.context.sampleRate > 0, 'the sound has no speed');
+        assert(source.find(at(cue.clips, 0)) !== null, `the recording has no clip for ${cue.name}`);
+        assert(desk.context.sampleRate > 0, 'the sample rate is not positive');
 
         this.cue = cue;
         this.desk = desk;
@@ -73,7 +73,7 @@ export class Part {
     }
 
     public close(): void {
-        assert(this.quiet, 'a part is put away when it has ended');
+        assert(this.quiet, 'a voice of the part has not ended');
 
         this.level.disconnect();
         this.dry.disconnect();
@@ -81,8 +81,8 @@ export class Part {
     }
 
     public fits(other: Cue, source: Clips): boolean {
-        assert(other.name.length > 0, 'a cue has a name');
-        assert(source !== null, 'a cue takes its clips from a recording');
+        assert(other.name.length > 0, 'the cue name is empty');
+        assert(source !== null, 'the recording is null');
 
         const { cue } = this;
 
@@ -97,10 +97,10 @@ export class Part {
     }
 
     public follow(moment: Moment, pulse: Pulse, { late, pace }: Delay): void {
-        assert(moment.since >= 0, 'time ran backwards');
-        assert(pulse.now >= pulse.heard, 'a sound is heard after it is played');
-        assert(late >= 0, 'the sound runs behind the picture, never ahead');
-        assert(pace >= 0, 'the sound catches up with the picture');
+        assert(moment.since >= 0, 'the elapsed time is negative');
+        assert(pulse.now >= pulse.heard, 'the current time is before the sound');
+        assert(late >= 0, 'the delay is negative');
+        assert(pace >= 0, 'the catch-up pace is negative');
 
         const time = moment[this.cue.clock];
         const moved = Number.isNaN(this.last) ? 0 : time - this.last;
@@ -121,21 +121,21 @@ export class Part {
     }
 
     public is_room_tone(house: Clips): boolean {
-        assert(house !== null, 'the club has its own recording');
+        assert(house !== null, 'the house recording is null');
 
         return this.source === house && this.cue.kind === 'bed';
     }
 
     public leave(now: number, fade: number): void {
-        assert(now >= 0, 'the sound has a time');
-        assert(fade > 0, 'a part fades, it is not cut');
+        assert(now >= 0, 'the audio time is negative');
+        assert(fade > 0, 'the fade time is not positive');
 
         for (const voice of this.voices) voice.stop(now, fade);
     }
 
     public renew(cue: Cue, now: number): void {
-        assert(cue.name === this.cue.name, 'a part goes on with the same music');
-        assert(now >= 0, 'the sound has a time');
+        assert(cue.name === this.cue.name, 'the names of the two cues differ');
+        assert(now >= 0, 'the audio time is negative');
 
         this.cue = cue;
         this.restarts = 0;
@@ -144,8 +144,8 @@ export class Part {
     }
 
     private drop(now: number, fade: number): void {
-        assert(now >= 0, 'the sound has a time');
-        assert(fade > 0, 'a part fades, it is not cut');
+        assert(now >= 0, 'the audio time is negative');
+        assert(fade > 0, 'the fade time is not positive');
 
         this.tune?.stop(now, fade);
         this.tune = null;
@@ -153,19 +153,19 @@ export class Part {
     }
 
     private find(round: number): Clip {
-        assert(Number.isInteger(round), 'rounds are counted');
+        assert(Number.isInteger(round), 'the round number is not an integer');
 
         const { clips } = this.cue;
         const name = at(clips, (round % clips.length + clips.length) % clips.length);
         const clip = this.source.find(name);
-        assert(clip !== null, `there is no clip called ${name}`);
+        assert(clip !== null, `the recording has no clip called ${name}`);
 
         return clip;
     }
 
     private find_start(time: number, { heard, now }: Pulse): Start | null {
-        assert(Number.isFinite(time), 'a clock shows a time');
-        assert(now >= heard, 'a sound is heard after it is played');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(now >= heard, 'the current time is before the sound');
 
         const { cue, round, tune } = this;
 
@@ -186,7 +186,7 @@ export class Part {
     }
 
     private hum(now: number): void {
-        assert(now >= 0, 'the sound has a time');
+        assert(now >= 0, 'the audio time is negative');
 
         if (this.voices.length > 0) return;
 
@@ -194,9 +194,9 @@ export class Part {
     }
 
     private is_joined(round: number, late: number, long: number): boolean {
-        assert(Number.isInteger(round), 'rounds are counted');
-        assert(Number.isFinite(late), 'a voice enters at some time');
-        assert(long > 0, 'a clip has something to play');
+        assert(Number.isInteger(round), 'the round number is not an integer');
+        assert(Number.isFinite(late), 'the delay is not finite');
+        assert(long > 0, 'the duration of the clip is not positive');
 
         if (late <= 0) return false;
 
@@ -208,8 +208,8 @@ export class Part {
     }
 
     private mix(moment: Moment, now: number): void {
-        assert(moment.since >= 0, 'time ran backwards');
-        assert(now >= 0, 'the sound has a time');
+        assert(moment.since >= 0, 'the elapsed time is negative');
+        assert(now >= 0, 'the audio time is negative');
 
         const { gain } = this.level;
         const goal = read_level(this.cue, moment);
@@ -224,8 +224,8 @@ export class Part {
     }
 
     private pause(moved: number, now: number): void {
-        assert(moved <= 0, 'the clock goes on');
-        assert(now >= 0, 'the sound has a time');
+        assert(moved <= 0, 'the clock change is greater than 0');
+        assert(now >= 0, 'the audio time is negative');
 
         if (moved < -BACK) {
             this.drop(now, FADE_REWIND);
@@ -238,9 +238,9 @@ export class Part {
     }
 
     private play(time: number, pulse: Pulse, pace: number): void {
-        assert(Number.isFinite(time), 'a clock shows a time');
-        assert(pulse.now >= pulse.heard, 'a sound is heard after it is played');
-        assert(pace >= 1, 'the sound catches up with the picture');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(pulse.now >= pulse.heard, 'the current time is before the sound');
+        assert(pace >= 1, 'the playback rate is less than 1');
 
         if (this.tune) this.steer(this.tune, time, pulse, pace);
 
@@ -250,20 +250,20 @@ export class Part {
     }
 
     private read_entry(round: number, late: number, { lead, long }: Clip): number {
-        assert(Number.isInteger(round), 'rounds are counted');
-        assert(Number.isFinite(late), 'a voice enters at some time');
-        assert(long > lead, 'a clip has something to play');
+        assert(Number.isInteger(round), 'the round number is not an integer');
+        assert(Number.isFinite(late), 'the delay is not finite');
+        assert(long > lead, 'the clip is not longer than its lead');
 
         const whole = Math.max(-lead, late > 0 ? -FADE_NEAR : late);
         const entry = this.is_joined(round, late, long) ? late : whole;
-        assert(entry >= -lead, 'a voice enters after its clip begins');
+        assert(entry >= -lead, 'the start position is before the clip begins');
 
         return entry;
     }
 
     private read_fade(from: number, { lead }: Clip): number {
-        assert(Number.isFinite(from), 'a voice enters somewhere in its clip');
-        assert(lead >= 0, 'a clip begins before its first note');
+        assert(Number.isFinite(from), 'the start position is not finite');
+        assert(lead >= 0, 'the lead time of the clip is negative');
 
         const { count, cue } = this;
 
@@ -276,9 +276,9 @@ export class Part {
     }
 
     private sing({ round, when }: Start, { heard, now }: Pulse): void {
-        assert(Number.isInteger(round), 'rounds are counted');
-        assert(Number.isFinite(when), 'a voice enters at some time');
-        assert(now >= heard, 'a sound is heard after it is played');
+        assert(Number.isInteger(round), 'the round number is not an integer');
+        assert(Number.isFinite(when), 'the start time of the voice is not finite');
+        assert(now >= heard, 'the current time is before the sound');
 
         const { count, cue, desk } = this;
         const clip = this.find(cue.every > 0 ? round : count);
@@ -309,10 +309,10 @@ export class Part {
     }
 
     private steer(tune: Voice, time: number, { heard, now }: Pulse, pace: number): void {
-        assert(!tune.ended, 'a voice that has ended is not steered');
-        assert(Number.isFinite(time), 'a clock shows a time');
-        assert(now >= heard, 'a sound is heard after it is played');
-        assert(pace >= 1, 'the sound catches up with the picture');
+        assert(!tune.ended, 'the voice has already ended');
+        assert(Number.isFinite(time), 'the time is not finite');
+        assert(now >= heard, 'the current time is before the sound');
+        assert(pace >= 1, 'the playback rate is less than 1');
 
         const { cue, restarts, round } = this;
         const drift = time - cue.from - round * cue.every - tune.read_spot(heard);

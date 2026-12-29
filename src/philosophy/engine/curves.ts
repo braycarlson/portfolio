@@ -10,7 +10,7 @@ export interface RingCurves {
 }
 
 export function create_ring_curves(reach: number): RingCurves {
-    assert(reach > 0, 'the waves of a ring spread out');
+    assert(reach > 0, 'the reach of the ring curves is not positive');
 
     const samples = Math.ceil(reach / STRIDE) + 2;
     const heights = new Float32Array(samples);
@@ -37,8 +37,8 @@ export function create_ring_curves(reach: number): RingCurves {
 }
 
 export function read_ring({ heights, slopes }: RingCurves, far: number): Pair {
-    assert(heights.length === slopes.length, 'a ring has a slope for each height');
-    assert(far >= 0, 'a distance can not be negative');
+    assert(heights.length === slopes.length, 'the numbers of heights and slopes differ');
+    assert(far >= 0, 'the distance is negative');
 
     const sample = far / STRIDE;
     const low = Math.floor(sample);

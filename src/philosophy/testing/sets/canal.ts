@@ -27,7 +27,7 @@ export const QUAYS: readonly Sprite[] = Object.freeze(build_quays());
 function build_quays(): Sprite[] {
     const plants = plant_quay(97, CLEAR);
     const dry = plants.filter(({ place: [x] }) => Math.abs(x) > HALF + ROOM);
-    assert(at(dry, 0).sheet === 'town', 'something strange grows on the quay');
+    assert(at(dry, 0).sheet === 'town', 'the sheet of the first plant is not town');
 
     return sort_deep([...dry, ...build('town', HOUSES), ...string_up(ROPE)]);
 }

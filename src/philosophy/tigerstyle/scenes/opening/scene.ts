@@ -99,8 +99,8 @@ export class Opening implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, ink: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody to light a match');
-        assert(ink !== null, 'the match does not burn');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(ink !== null, 'the ink is null');
 
         this.cast = cast;
         this.ink = ink;
@@ -108,7 +108,7 @@ export class Opening implements Scene {
     }
 
     public static async load(library: Library): Promise<Opening> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(layout, address);
         const size = { points: 16, strokes: FLAME_STROKES };
@@ -118,8 +118,8 @@ export class Opening implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { cast } = this;
         const { spent, started } = now;
@@ -156,7 +156,7 @@ export class Opening implements Scene {
     }
 
     private burn(started: number): { high: number; place: Vector; power: number } {
-        assert(started >= 0, 'the night has not begun');
+        assert(started >= 0, 'the scene time is negative');
 
         const { cast, ink, world } = this;
         const base = cast.read_spot('flame');
@@ -185,8 +185,8 @@ export class Opening implements Scene {
     }
 
     private light(started: number, lamp: number): void {
-        assert(started >= 0, 'the night has not begun');
-        assert(lamp >= 0, 'the lamp is never darker than off');
+        assert(started >= 0, 'the scene time is negative');
+        assert(lamp >= 0, 'the lamp level is negative');
 
         const { cast } = this;
 
@@ -202,9 +202,9 @@ export class Opening implements Scene {
         started: number,
         drawn: number,
     ): readonly Glow[] {
-        assert(flame.power >= 0, 'a flame is never darker than out');
-        assert(started >= 0, 'the night has not begun');
-        assert(drawn >= 0, 'nobody breathes less than nothing');
+        assert(flame.power >= 0, 'the flame power is negative');
+        assert(started >= 0, 'the scene time is negative');
+        assert(drawn >= 0, 'the inhaled share is negative');
 
         const lit = smooth(LIT + 0.25, LIT + 0.6, started);
 
@@ -226,25 +226,25 @@ export class Opening implements Scene {
 }
 
 function read_drawn(started: number): number {
-    assert(started >= 0, 'the night has not begun');
+    assert(started >= 0, 'the scene time is negative');
 
     const late = started - LAMP + 1.9;
     const turn = late > LOOP ? late % LOOP : 0;
     const again = turn > 0 ? smooth(0, 0.35, turn) * (1 - smooth(1.0, 1.5, turn)) : 0;
     const drawn = Math.max(read_pulls(started), again);
-    assert(drawn <= 1, 'nobody breathes more than their fill');
+    assert(drawn <= 1, 'the inhaled share is greater than 1');
 
     return drawn;
 }
 
 function read_pulls(started: number): number {
-    assert(started >= 0, 'the night has not begun');
+    assert(started >= 0, 'the scene time is negative');
 
     const [first, second] = [LIT + 0.10, LIT + 0.66].map((from) => (
         smooth(from, from + 0.18, started) * (1 - smooth(from + 0.34, from + 0.54, started))
     ));
     const pulled = Math.max(first ?? 0, second ?? 0);
-    assert(pulled <= 1, 'nobody breathes more than their fill');
+    assert(pulled <= 1, 'the inhaled share is greater than 1');
 
     return pulled;
 }

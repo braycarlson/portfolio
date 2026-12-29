@@ -11,7 +11,7 @@
             <div class="project-card-top">
                 <div class="project-lang" :style="{ color: lang_color(repo.language) }">
                     <span class="project-lang-dot" :style="{ background: lang_color(repo.language) }" />
-                    {{ repo.language || (featured ? 'Unknown' : '—') }}
+                    {{ repo.language || 'Unknown' }}
                 </div>
                 <a
                     :href="repo.html_url"
@@ -71,6 +71,7 @@ defineEmits<{
 <style scoped>
 .project-card {
     position: relative;
+    container-type: inline-size;
     overflow: hidden;
     border-radius: 16px;
     border: 1px solid rgba(245, 245, 247, 0.06);
@@ -128,7 +129,7 @@ defineEmits<{
 }
 
 .project-card-inner {
-    padding: 28px;
+    padding: clamp(18px, 7.5cqi, 28px);
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -136,7 +137,11 @@ defineEmits<{
 }
 
 .project-card-featured .project-card-inner {
-    padding: 28px;
+    padding: clamp(18px, 10.1cqi, 28px);
+}
+
+.project-card-inner > * {
+    flex-shrink: 0;
 }
 
 .project-card-top {
@@ -179,21 +184,21 @@ defineEmits<{
 }
 
 .project-name {
-    font-size: 20px;
+    font-size: clamp(17px, 7.2cqi, 20px);
     font-weight: 600;
     color: #f5f5f7;
     margin: 0 0 8px;
 }
 
 .project-name-sm {
-    font-size: 17px;
+    font-size: clamp(17px, 4.55cqi, 19px);
     font-weight: 600;
     color: #f5f5f7;
     margin: 0 0 8px;
 }
 
 .project-desc {
-    font-size: 14.5px;
+    font-size: clamp(13.5px, 5.2cqi, 15px);
     font-weight: 400;
     line-height: 1.65;
     color: var(--text-secondary);
@@ -202,13 +207,13 @@ defineEmits<{
 
 .project-desc-clamped {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
 .project-desc-sm {
-    font-size: 13.5px;
+    font-size: clamp(13.5px, 3.61cqi, 15px);
     font-weight: 400;
     line-height: 1.65;
     color: var(--text-secondary);
@@ -217,7 +222,7 @@ defineEmits<{
 
 .project-desc-sm-clamped {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -226,6 +231,10 @@ defineEmits<{
     display: flex;
     gap: 16px;
     margin-top: auto;
+    padding-top: 8px;
+}
+
+.project-card-featured .project-meta {
     padding-top: 16px;
 }
 
@@ -235,6 +244,7 @@ defineEmits<{
     gap: 5px;
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.2;
     color: var(--text-tertiary);
 }
 

@@ -110,17 +110,17 @@ interface Boat {
 }
 
 export function breathe(time: number, low = 0, way = 0): Part {
-    assert(time >= 0, 'time ran backwards');
-    assert(low >= 0, 'the water stands above the quay');
-    assert(way >= 0, 'they walked backwards');
+    assert(time >= 0, 'the time is negative');
+    assert(low >= 0, 'the drop from the quay to the water is negative');
+    assert(way >= 0, 'the distance is negative');
 
     return { motes: [DUST], ...sail(time, low, way) };
 }
 
 export function sail(time: number, low = 0, way = 0): Part {
-    assert(time >= 0, 'time ran backwards');
-    assert(low >= 0, 'the water stands above the quay');
-    assert(way >= 0, 'they walked backwards');
+    assert(time >= 0, 'the time is negative');
+    assert(low >= 0, 'the drop from the quay to the water is negative');
+    assert(way >= 0, 'the distance is negative');
 
     return {
         sprites: BOATS.map(({ back, name, speed, x, z }, index): Sprite => {
@@ -139,15 +139,15 @@ export function sail(time: number, low = 0, way = 0): Part {
 }
 
 export function plant_quay(seed: number, clear = CLEAR): Sprite[] {
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(clear >= 0, 'the clearing has no width');
+    assert(seed >= 0, 'the seed is negative');
+    assert(clear >= 0, 'the width of the clearing is negative');
 
     return plant_garden({ area: 'town', clear, rows: ROWS, seed });
 }
 
 function build_harbor(): Sprite[] {
     const plants = plant_quay(71);
-    assert(at(plants, 0).sheet === 'town', 'something strange grows on the quay');
+    assert(at(plants, 0).sheet === 'town', 'the sheet of the first plant is not town');
 
     return sort_deep([...plants, ...build('town', HOUSES), ...string_up(ROPE)]);
 }

@@ -18,23 +18,23 @@ const LESSON_STEPS = Object.freeze([
 ]);
 
 function find_lessons(index: number): readonly number[] {
-    assert(index < PAGES.length, 'there is no such page');
+    assert(index < PAGES.length, 'the page index is out of range');
 
     const lesson = LESSON_STEPS.find(({ place }) => find_place(place).page === index);
     const steps = lesson?.steps ?? [];
-    assert(steps.length <= 2, 'a ball that waits this often only stops');
+    assert(steps.length <= 2, 'the lesson has more than 2 steps');
 
     return steps;
 }
 
-describe.each(NAMED)('in %s', (_, index) => {
+describe.each(NAMED)('the motion in %s', (_, index) => {
     const { landings, slips, stops } = record_motion(find_source(index));
 
-    test('no ball stops on its way, except where the lesson asks it to', () => {
+    test('balls stop only in the steps listed in LESSON_STEPS', () => {
         expect(stops).toEqual([...find_lessons(index)]);
     });
 
-    test('every ball lands near the middle of its stone', () => {
+    test('each ball lands near the middle of its stone', () => {
         const near = landings.filter(({ far }) => far <= FAR).map(({ share }) => share);
         const wide = landings.filter(({ far }) => far > FAR).map(({ share }) => share);
 
@@ -42,7 +42,7 @@ describe.each(NAMED)('in %s', (_, index) => {
         expect(Math.max(0, ...wide)).toBeLessThan(SHARE_FAR);
     });
 
-    test('whatever goes under moves the water, and nothing else opens it', () => {
+    test('each sinking ball has a wake and no wake starts without a ball in the water', () => {
         expect(slips).toEqual([]);
     });
 });

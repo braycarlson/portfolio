@@ -72,7 +72,7 @@ afterAll(() => {
 });
 
 async function attend(watch: (shown: Shown) => void): Promise<void> {
-    assert(typeof watch === 'function', 'nobody is watching');
+    assert(typeof watch === 'function', 'the watch callback is not a function');
 
     const scene = await load_scene('zero-technical-debt', library);
     let started = 0;
@@ -88,23 +88,23 @@ async function attend(watch: (shown: Shown) => void): Promise<void> {
 }
 
 function find_bend([before, now, after]: readonly [Vector, Vector, Vector]): number {
-    assert(is_vector(before, now, after), 'a hand is somewhere at every moment');
+    assert(is_vector(before, now, after), 'one of the 3 positions is not a valid vector');
 
     return distance(subtract(after, now), subtract(now, before));
 }
 
 function find_near(cast: Cast, points: readonly number[], place: Vector): number {
-    assert(cast.poses.length > 0, 'nobody is posed');
-    assert(points.length > 0, 'a hand has a skin');
-    assert(is_vector(place), 'a place is somewhere');
+    assert(cast.poses.length > 0, 'the list of poses is empty');
+    assert(points.length > 0, 'the list of skin points is empty');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     return Math.min(...points.map((point) => distance(read_point(cast, skin, point), place)));
 }
 
 function is_during(step: number, [from, to]: Pair, shown: Shown): boolean {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(from < to, 'a while begins before it ends');
-    assert(shown.picture.clock >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(from < to, 'the start of the time range is not before its end');
+    assert(shown.picture.clock >= 0, 'the step time is negative');
 
     const { clock } = shown.picture;
 
@@ -112,7 +112,7 @@ function is_during(step: number, [from, to]: Pair, shown: Shown): boolean {
 }
 
 function list_marks({ inks }: Picture): readonly Rod[] {
-    assert(inks.length > 0, 'there is no chalk');
+    assert(inks.length > 0, 'the picture has no inks');
 
     const { painted, size } = at(inks, 0) as Ink;
     const stride = size.points * INK_FIELDS;
@@ -125,14 +125,14 @@ function list_marks({ inks }: Picture): readonly Rod[] {
 }
 
 function read_spot(painted: Float32Array, first: number): Vector {
-    assert(painted.length > first, 'nothing is painted there');
-    assert(first >= 0, 'the paint is counted from zero');
+    assert(painted.length > first, 'the index into the painted ink is out of range');
+    assert(first >= 0, 'the index into the painted ink is negative');
 
     return [at(painted, first), at(painted, first + 1), at(painted, first + 2)];
 }
 
 describe('the bartender', () => {
-    test('holds the chalk between his thumb and two fingers whatever he does', async () => {
+    test('the thumb and two fingers touch the chalk in each sampled frame', async () => {
         const gaps: number[] = [];
 
         await attend(({ cast, count }) => {
@@ -152,7 +152,7 @@ describe('the bartender', () => {
         expect(Math.max(...gaps)).toBeLessThan(CHALK_THICK + 0.05);
     }, LONG);
 
-    test('writes every mark with the tip of the chalk', async () => {
+    test('new chalk marks end at the tip of the chalk', async () => {
         const gaps: number[] = [];
         let before: readonly Rod[] = [];
 
@@ -193,7 +193,7 @@ describe('the bartender', () => {
         expect(Math.min(...heights)).toBeGreaterThan(-0.05);
     }, LONG);
 
-    test('wipes a mark off with the side of his hand', async () => {
+    test('the hand is at the start of the remaining mark while it wipes', async () => {
         const gaps: number[] = [];
 
         await attend((shown) => {
@@ -208,7 +208,7 @@ describe('the bartender', () => {
         expect(Math.max(...gaps)).toBeLessThan(0.3);
     }, LONG);
 
-    test('moves without a jump or a jerk', async () => {
+    test('the hands and the chalk move without abrupt changes of speed', async () => {
         const bends: number[] = [];
         let places: Vector[][] = [];
 
@@ -234,7 +234,7 @@ describe('the bartender', () => {
         expect(Math.max(...bends)).toBeLessThan(0.2);
     }, LONG);
 
-    test('bends his arms and wrists no further than he could', async () => {
+    test('the angles of the arms and wrists are within their limits', async () => {
         const strains: string[] = [];
 
         await attend(({ cast }) => {
@@ -246,7 +246,7 @@ describe('the bartender', () => {
         expect(strains).toEqual([]);
     }, LONG);
 
-    test('rests his hand on the bar and never puts it through', async () => {
+    test('the right hand rests on the bar and does not pass through it', async () => {
         const lows: number[] = [];
         const rests: number[] = [];
 
@@ -265,7 +265,7 @@ describe('the bartender', () => {
         expect(Math.max(...rests)).toBeLessThan(BAR.top + 0.04);
     }, LONG);
 
-    test('covers the coin with his hand and takes it along', async () => {
+    test('the hand covers the coin and the coin moves with the hand', async () => {
         const offs: Vector[] = [];
 
         await attend((shown) => {
@@ -282,7 +282,7 @@ describe('the bartender', () => {
         expect(Math.max(...offs.map((off) => distance(off, at(offs, 0))))).toBeLessThan(0.05);
     }, LONG);
 
-    test('leaves no light behind when the coin has dropped behind the bar', async () => {
+    test('the glow of the coin is off when the coin is below the bar top', async () => {
         let dropped = 0;
 
         await attend(({ cast, picture }) => {

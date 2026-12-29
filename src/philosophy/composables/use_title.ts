@@ -3,8 +3,8 @@ import { assert } from '@/assert';
 import type { Story } from '../stories';
 
 export function use_title(scene: Readonly<Ref<{ readonly name: string }>>, story: Story): void {
-    assert(scene.value.name.length > 0, 'a scene has a name');
-    assert(story.name.length > 0, 'a story has a name');
+    assert(scene.value.name.length > 0, 'the scene name is empty');
+    assert(story.name.length > 0, 'the story name is empty');
 
     watchEffect(() => {
         const { name } = scene.value;

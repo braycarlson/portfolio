@@ -110,7 +110,7 @@ export const SCENE = direct({
 });
 
 function attend(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { aspect, time } = now;
     const gestures = at(GESTURES, aspect > 1 ? 0 : 1);
@@ -122,7 +122,7 @@ function attend(now: Now): Part[] {
 }
 
 function compare(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { post, prints: [first, second], seat, thief } = find_layout(now);
@@ -142,15 +142,15 @@ function compare(now: Now): Part[] {
 }
 
 function find_layout({ aspect }: Now): Layout {
-    assert(aspect > 0, 'the picture has no width');
-    assert(LAYOUTS.length === 2, 'there is a wide and a narrow picture');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(LAYOUTS.length === 2, 'the scene does not have 2 layouts');
 
     return at(LAYOUTS, aspect > 1 ? 0 : 1);
 }
 
 function set_out(count: number): Part[] {
-    assert(count > 0, 'the bench is empty');
-    assert(count <= BOTTLES.length, 'there are not so many bottles');
+    assert(count > 0, 'the number of bottles is not positive');
+    assert(count <= BOTTLES.length, 'the number of bottles exceeds the length of the list');
 
     return [{
         sprites: BOTTLES.slice(0, count).map(([name, x]) => ({
@@ -163,8 +163,8 @@ function set_out(count: number): Part[] {
 }
 
 function sneak_off(from: number, clock: number): Part[] {
-    assert(Number.isFinite(from), 'the thief is nowhere');
-    assert(clock >= 0, 'the step has not begun');
+    assert(Number.isFinite(from), 'the start position of the thief is not finite');
+    assert(clock >= 0, 'the step time is negative');
 
     const way = clock * SNEAK;
     const hop = Math.floor(way / STRIDE * 4) % 2;
@@ -183,7 +183,7 @@ function sneak_off(from: number, clock: number): Part[] {
 }
 
 function take_picture(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const { ellie, post, prints: [first] } = find_layout(now);

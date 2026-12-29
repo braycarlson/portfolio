@@ -10,7 +10,7 @@ const SECONDS = 40;
 
 afterAll(() => { mock.restore(); });
 
-test('the smoke of the opening rises from the cigarette and nobody blows it', async () => {
+test('the smoke of the opening rises from the cigarette without a push', async () => {
     const [{ sheet }, scene] = await Promise.all([
         load_program('opening'),
         load_scene('opening', create_library()),

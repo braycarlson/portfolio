@@ -55,8 +55,8 @@ interface Strokes {
 }
 
 function create_strokes(seed: number, share: number): Strokes {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
-    assert(share <= 1, 'no more than every point is kept');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(share <= 1, 'the share is greater than 1');
 
     const random = create_random(seed);
     const counts = Array.from({ length: 12 }, () => 2 + Math.floor(random() * 20));
@@ -88,25 +88,25 @@ function create_values(): Uniforms {
 }
 
 function list_ordered(values: Iterable<number>): readonly number[] {
-    assert(values !== null, 'there is nothing to order');
+    assert(values !== null, 'the list of values is null');
 
     return [...values].sort((left, right) => left - right);
 }
 
 function name_values(values: ArrayLike<number>, rows: readonly string[]): object {
-    assert(rows.length > 0, 'the numbers have no names');
-    assert(values.length === FIELDS, 'a point has sixteen numbers');
+    assert(rows.length > 0, 'the list of field names is empty');
+    assert(values.length === FIELDS, 'the point does not have 16 values');
 
     const names = rows.join(' ').split(' ');
-    assert(names.length === FIELDS, 'a point has sixteen names');
+    assert(names.length === FIELDS, 'the list does not have 16 field names');
 
     return Object.fromEntries(names.map((name, index) => [name, at(values, index)]));
 }
 
 afterAll(() => { mock.restore(); });
 
-describe('a round stroke', () => {
-    test('is cut into as few flat columns as keep it round', () => {
+describe('count_columns', () => {
+    test('returns the smallest number of columns within the error limits', () => {
         const random = create_random(301);
         const used = new Set<number>();
 
@@ -131,7 +131,7 @@ describe('a round stroke', () => {
 });
 
 describe('the triangles', () => {
-    test.each([1, 0.4])('of all strokes cover each once when %d of the points stay', (share) => {
+    test.each([1, 0.4])('cover each stroke once with a share of %d of the points', (share) => {
         const { columns, kept, strips } = create_strokes(302, share);
         const corners = create_corners(strips, columns, kept);
         const random = create_random(303);
@@ -153,10 +153,10 @@ describe('the triangles', () => {
         }
 
         function lay(corner: number): Pair {
-            assert(corner >= 0, 'the corners are counted from zero');
+            assert(corner >= 0, 'the corner index is negative');
 
             const home = homes.get(Math.floor(corner / (COLUMNS + 1)));
-            assert(home !== undefined, 'a triangle hangs on a point that was dropped');
+            assert(home !== undefined, 'a triangle contains a point that was not kept');
 
             return [home[0] + corner % (COLUMNS + 1), home[1]];
         }
@@ -170,7 +170,7 @@ describe('the triangles', () => {
         }
     });
 
-    test.each([200, 400])('of smoke with %i rows cover the whole band once', (count) => {
+    test.each([200, 400])('cover a band of smoke with %i rows once', (count) => {
         const corners = create_band(count);
         const random = create_random(304);
         const [columns, rows] = [8, count - 3];
@@ -189,7 +189,7 @@ describe('the triangles', () => {
     });
 });
 
-test('the tables hold every number of every point where the shader looks for it', () => {
+test('create_tables converts the points to the layout that the shader reads', () => {
     const { kept, strips } = create_strokes(305, 0.5);
     const random = create_random(306);
     const count = kept.length;
@@ -219,11 +219,11 @@ test('the tables hold every number of every point where the shader looks for it'
     expect(far).toEqual(stay);
 });
 
-describe('what lies on the graphics card', () => {
+describe('the data on the GPU', () => {
     test.each([
         [1, 5],
         [2, 3],
-    ])('is the ink that was laid last, in %d columns, from afar by %d points', async (...size) => {
+    ])('matches the current ink with %d columns and %d points at a distance', async (...size) => {
         const [columns, points_far] = size;
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
@@ -294,7 +294,7 @@ describe('what lies on the graphics card', () => {
         }
     });
 
-    test('is the pose that a cast shows, moved or not, near by or far away', async () => {
+    test('matches the pose of the cast at both levels of detail', async () => {
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
         const { body } = await link_programs(gpu);

@@ -45,9 +45,9 @@ export class Rack {
     }
 
     public advance({ since, spent, step }: Now): void {
-        assert(since >= 0, 'time ran backwards');
-        assert(spent >= 0, 'time ran backwards');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(since >= 0, 'the elapsed time is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         for (let index = 0; index < CASES; index += 1) {
             const flip = at(this.flips, index);
@@ -73,8 +73,8 @@ export class Rack {
     }
 
     public hang(cast: Cast, time: number): void {
-        assert(cast.layout.bones.length > CASES, 'the cast has no cases');
-        assert(time >= 0, 'time ran backwards');
+        assert(cast.layout.bones.length > CASES, 'the cast has too few bones');
+        assert(time >= 0, 'the time is negative');
 
         for (let index = 0; index < CASES; index += 1) {
             const { place, turned } = this.read(index);
@@ -91,8 +91,8 @@ export class Rack {
     }
 
     public read(index: number): Hung {
-        assert(index >= 0, 'the cases are counted from zero');
-        assert(index < CASES, 'there is no such case');
+        assert(index >= 0, 'the case index is negative');
+        assert(index < CASES, 'the case index is out of range');
 
         const share = this.read_order();
         const slot = mix(at(FIRST, index), index, share);
@@ -107,7 +107,7 @@ export class Rack {
     public read_hop(): number {
         const share = at(this.flips, 0).late / 0.62;
         const hop = share < 1 ? 4 * share * (1 - share) : 0;
-        assert(hop >= 0, 'a cat never jumps down');
+        assert(hop >= 0, 'the hop height is negative');
 
         return hop;
     }
@@ -116,26 +116,26 @@ export class Rack {
         const pulls = this.order * PULLS_ORDER;
         const whole = Math.min(PULLS_ORDER - 1, Math.floor(pulls));
         const share = (whole + smooth(0, 0.85, pulls - whole)) / PULLS_ORDER;
-        assert(share <= 1, 'the cases are never more than sorted');
+        assert(share <= 1, 'the share is greater than 1');
 
         return share;
     }
 }
 
 export function find_slot(slot: number): number {
-    assert(slot >= 0, 'the places are counted from zero');
+    assert(slot >= 0, 'the slot index is negative');
 
     const index = FIRST.indexOf(slot);
-    assert(index >= 0, 'no case hangs there');
+    assert(index >= 0, 'the slot has no case');
 
     return index;
 }
 
 function move_order(order: number, since: number, spent: number, step: number): number {
-    assert(order >= 0, 'the cases are never less than mixed up');
-    assert(since >= 0, 'time ran backwards');
-    assert(spent >= 0, 'time ran backwards');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(order >= 0, 'the order share is negative');
+    assert(since >= 0, 'the elapsed time is negative');
+    assert(spent >= 0, 'the elapsed time is negative');
+    assert(step >= 0, 'the step index is negative');
 
     const starts = step === 2 ? 0.3 + PULL * 3 : 0.3;
 
@@ -143,31 +143,31 @@ function move_order(order: number, since: number, spent: number, step: number): 
 
     const moved = spent / (step === 0 ? BACK_LONG : PULLS_ORDER * PULL);
     const next = step === 2 ? Math.min(1, order + moved) : Math.max(0, order - moved);
-    assert(next <= 1, 'the cases are never more than sorted');
+    assert(next <= 1, 'the order share is greater than 1');
 
     return next;
 }
 
 function read_due(step: number, slot: number): number {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(slot >= 0, 'the places are counted from zero');
+    assert(step >= 0, 'the step index is negative');
+    assert(slot >= 0, 'the slot index is negative');
 
     const due = [0.12 + slot * 0.04, 1 + slot * PULL, 0.3 + slot * PULL / 2][step];
-    assert(due !== undefined, 'the scene has no such step');
+    assert(due !== undefined, 'the step index is out of range');
 
     return due;
 }
 
 function read_turned({ from, late, to }: Flip): number {
-    assert(Number.isFinite(from + to), 'a case is turned some way');
-    assert(late >= 0, 'time ran backwards');
+    assert(Number.isFinite(from + to), 'the angle of the case is not finite');
+    assert(late >= 0, 'the elapsed time is negative');
 
     if (late >= FLIP_LONG) return to;
 
     const swing = Math.exp(-late * 5) * (Math.cos(late * 6.5) + Math.sin(late * 6.5) * 0.77);
     const fades = 1 - smooth(FLIP_LONG - 0.4, FLIP_LONG, late);
     const turned = to + (from - to) * swing * fades;
-    assert(Number.isFinite(turned), 'a case is turned some way');
+    assert(Number.isFinite(turned), 'the angle of the case is not finite');
 
     return turned;
 }

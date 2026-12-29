@@ -10,7 +10,7 @@
                 <div class="cta-left">
                     <div class="cta-body">
                         <p class="body-text">
-                            I'm always interested in meaningful collaboration —
+                            I'm always interested in meaningful collaboration,
                             whether it's contributing to an open-source project,
                             tackling a technical challenge, or exploring an idea
                             that's too ambitious for one person.
@@ -21,7 +21,7 @@
                             the outcome, I'd like to hear about it.
                         </p>
                         <p class="body-text">
-                            I don't just want to contribute — I want to
+                            I don't just want to contribute. I want to
                             understand the problem, care about the people
                             using it, and leave the codebase better than
                             I found it.

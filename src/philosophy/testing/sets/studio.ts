@@ -33,8 +33,8 @@ function build_studio(): Sprite[] {
     }));
 
     const plants = open_view(plant_woods(111, CLEAR), VIEW);
-    assert(plants.length > 0, 'nothing grows around the bench');
-    assert(CAMERA[2] > LINE.z, 'the prints cannot come out behind the camera');
+    assert(plants.length > 0, 'the list of plants is empty');
+    assert(CAMERA[2] > LINE.z, 'the camera is not in front of the line');
 
     return sort_deep([...plants, ...built, ...string_up(LINE)]);
 }

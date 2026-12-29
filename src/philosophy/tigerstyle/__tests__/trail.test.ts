@@ -17,14 +17,14 @@ class Diary {
     private waited = 0;
 
     constructor(wait: number) {
-        assert(wait > 0, 'the rows follow each other');
+        assert(wait > 0, 'the time between two rows is not positive');
 
         this.wait = wait;
     }
 
     public advance(step: number, breathes: boolean): boolean {
-        assert(step > 0, 'smoke only moves forward');
-        assert(typeof breathes === 'boolean', 'somebody breathes or nobody does');
+        assert(step > 0, 'the time step is not positive');
+        assert(typeof breathes === 'boolean', 'the breathes flag is not a boolean');
 
         this.clock += step;
         this.waited += step;
@@ -41,8 +41,8 @@ class Diary {
     }
 
     public list_ages(rows: number, life: number): readonly number[] {
-        assert(rows > 0, 'the trail has at least one row');
-        assert(life > 0, 'smoke lives for a while');
+        assert(rows > 0, 'the number of rows is not positive');
+        assert(life > 0, 'the lifetime is not positive');
 
         const recent = this.births.toReversed().slice(0, rows);
 
@@ -51,7 +51,7 @@ class Diary {
 }
 
 function create_span(ages: readonly number[]): Span | null {
-    assert(ages.every((age) => age >= 0), 'the rows are counted from the newest');
+    assert(ages.every((age) => age >= 0), 'the age of a row is negative');
 
     if (ages.length === 0) return null;
 
@@ -61,7 +61,7 @@ function create_span(ages: readonly number[]): Span | null {
 }
 
 function list_rows(trail: Trail): readonly number[] {
-    assert(trail.newest >= 0, 'the rows are counted from zero');
+    assert(trail.newest >= 0, 'the index of the newest row is negative');
 
     return trail.read_rows().flatMap(({ count, first }) => (
         Array.from({ length: count }, (_, index) => first + index)
@@ -74,7 +74,7 @@ describe.each([
     ['even', 72, 2, WAIT],
     ['sparse', 36, 2, 2 * WAIT],
 ] as const)('a %s trail', (_, rows, life, wait) => {
-    test('knows which of its rows still show smoke', () => {
+    test('read_rows returns the rows with visible smoke', () => {
         const random = create_random(rows);
         const [diary, trail] = [new Diary(wait), new Trail(rows, life, wait)];
         let breathes = false;
@@ -107,7 +107,7 @@ describe.each([
         expect(shown).toBeLessThan(TURNS);
     });
 
-    test('is empty once it is cleared', () => {
+    test('contains no rows after clear', () => {
         const trail = new Trail(rows, life, wait);
         trail.advance(1, true);
 

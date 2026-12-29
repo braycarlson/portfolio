@@ -22,12 +22,12 @@ export function advance_title(
     wanted: boolean,
     spent: number,
 ): Title {
-    assert(title.gone >= 0, 'a title is erased from its first letter');
-    assert(title.grown >= 0, 'a title is written from its first letter');
-    assert(pace.erase > 0, 'a title takes time to erase');
-    assert(pace.write > 0, 'a title takes time to write');
-    assert(typeof wanted === 'boolean', 'a title is wanted or not');
-    assert(spent >= 0, 'time ran backwards');
+    assert(title.gone >= 0, 'the erased share of the title is negative');
+    assert(title.grown >= 0, 'the written share of the title is negative');
+    assert(pace.erase > 0, 'the erase time is not positive');
+    assert(pace.write > 0, 'the write time is not positive');
+    assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
+    assert(spent >= 0, 'the elapsed time is negative');
 
     const { gone, grown } = title;
 
@@ -39,8 +39,8 @@ export function advance_title(
 }
 
 export function read_title({ gone, grown }: Title): Pick<Level, 'cover' | 'gone' | 'grown'> {
-    assert(gone <= 1, 'a title is erased once');
-    assert(grown <= 1, 'a title is written once');
+    assert(gone <= 1, 'the erased share of the title is greater than 1');
+    assert(grown <= 1, 'the written share of the title is greater than 1');
 
     return {
         cover: grown > 0 && gone < 1 ? 1 : 0,

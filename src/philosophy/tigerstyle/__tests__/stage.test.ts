@@ -58,8 +58,8 @@ interface Smoke {
 type Values = ReturnType<FakeGraphics['read']>;
 
 async function draw_smoke(width: number, height: number): Promise<number> {
-    assert(height > 0, 'the page has no height');
-    assert(width > 0, 'the page has no width');
+    assert(height > 0, 'the canvas height is not positive');
+    assert(width > 0, 'the canvas width is not positive');
 
     const graphics = new FakeGraphics();
     const gpu = graphics.open();
@@ -86,15 +86,15 @@ async function draw_smoke(width: number, height: number): Promise<number> {
         stage.draw(picture, 1);
     });
 
-    assert(pixels.size === 1, 'the smoke changed its size');
+    assert(pixels.size === 1, 'the number of smoke target sizes is not 1');
 
     return Math.max(...pixels);
 }
 
 async function draw_levels(id: string, step: number, height: number): Promise<Levels> {
-    assert(height > 0, 'the page has no height');
-    assert(id.length > 0, 'a scene has a name');
-    assert(step >= 0, 'the steps are counted from zero');
+    assert(height > 0, 'the canvas height is not positive');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(step >= 0, 'the step index is negative');
 
     const graphics = new FakeGraphics();
     const gpu = graphics.open();
@@ -122,7 +122,7 @@ async function draw_levels(id: string, step: number, height: number): Promise<Le
 }
 
 async function draw_samples(handheld: boolean): Promise<ReadonlySet<string>> {
-    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+    assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
     const graphics = new FakeGraphics();
     const gpu = graphics.open();
@@ -140,7 +140,7 @@ async function draw_samples(handheld: boolean): Promise<ReadonlySet<string>> {
 }
 
 async function draw_threads(handheld: boolean): Promise<Smoke> {
-    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+    assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
     const graphics = new FakeGraphics();
     const gpu = graphics.open();
@@ -193,25 +193,25 @@ async function draw_threads(handheld: boolean): Promise<Smoke> {
 }
 
 function find_image(values: Values, name: string): object {
-    assert(name.length > 0, 'an image has a name');
-    assert(values.size > 0, 'the program reads nothing');
+    assert(name.length > 0, 'the uniform name is empty');
+    assert(values.size > 0, 'the list of uniform values is empty');
 
     const image = values.get(name);
-    assert(typeof image === 'object', `nothing is read from ${name}`);
+    assert(typeof image === 'object', `the uniform ${name} is not a texture`);
 
     return image;
 }
 
 function listen(player: Cast | Ink, levels: Set<boolean>, under: Set<boolean>): void {
-    assert(levels !== under, 'the picture and its reflection are heard apart');
-    assert(player !== null, 'there is nobody to listen to');
+    assert(levels !== under, 'the sets of the picture and the reflection are the same');
+    assert(player !== null, 'the player is null');
 
     const draw = player.draw_paint.bind(player);
 
     function note(program: Program, values: Uniforms, far: boolean): void {
-        assert(program.slots.length > 0, 'a program has uniforms');
-        assert(typeof far === 'boolean', 'a player is far away or it is not');
-        assert('u_flip' in values, 'a picture is upright or mirrored');
+        assert(program.slots.length > 0, 'the program has no uniforms');
+        assert(typeof far === 'boolean', 'the far flag is not a boolean');
+        assert('u_flip' in values, 'the uniform u_flip is missing');
 
         (Number(values['u_flip']) > 0 ? levels : under).add(far);
         draw(program, values, far);
@@ -221,7 +221,7 @@ function listen(player: Cast | Ink, levels: Set<boolean>, under: Set<boolean>): 
 }
 
 function watch(graphics: FakeGraphics): Seen {
-    assert(graphics.watch === null, 'somebody is watching already');
+    assert(graphics.watch === null, 'the graphics already have a watch callback');
 
     const seen: Seen = {
         breathed: false,
@@ -282,7 +282,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (
     test.each([
         ['computer', false],
         ['handheld device', true],
-    ] as const)('is drawn from what the same frame drew before on a %s', async (_, handheld) => {
+    ] as const)('reads only textures of the current frame on a %s', async (_, handheld) => {
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
         const stage = new Stage(gpu, await link_programs(gpu), handheld);
@@ -292,7 +292,7 @@ describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (
         let started = 0;
 
         function draw(picture: Picture): void {
-            assert(picture.casts.length > 0, 'there is nobody to draw');
+            assert(picture.casts.length > 0, 'the list of casts is empty');
 
             for (const cast of picture.casts) cast.settle(FRAME);
 
@@ -326,7 +326,7 @@ describe('the level of detail', () => {
         ['simplicity-and-elegance', 1, 90, [true], [true]],
         ['simplicity-and-elegance', 1, 2160, [false], [false]],
         ['primary-colors', 2, 720, [false, true], [false]],
-    ] as const)('of %s in step %i fits a picture of %i rows', async (id, step, rows, ...found) => {
+    ] as const)('of %s in step %i fits a height of %i rows', async (id, step, rows, ...found) => {
         const [casts, inks] = found;
         const levels = await draw_levels(id, step, rows);
 
@@ -336,11 +336,11 @@ describe('the level of detail', () => {
     }, LONG);
 });
 
-describe('the edges', () => {
+describe('the multisample targets', () => {
     test.each([
         [false, ['160x90 4', '80x45 4', '320x180 0']],
         [true, ['160x90 4', '80x45 2', '320x180 0']],
-    ] as const)('are as smooth as they look (handheld: %p)', async (handheld, wanted) => {
+    ] as const)('have the expected number of samples (handheld: %p)', async (handheld, wanted) => {
         const found = await draw_samples(handheld);
 
         expect(found).toEqual(new Set(wanted));
@@ -354,14 +354,14 @@ describe('the smoke', () => {
         [1920, 1080],
         [2560, 1440],
         [1440, 2560],
-    ])('has several samples for each of %i by %i pixels', async (width, height) => {
+    ])('has more than 2 samples per pixel at %i by %i pixels', async (width, height) => {
         const pixels = await draw_smoke(width, height);
 
         expect(pixels).toBeGreaterThan(width * height * SMOKE_SAMPLES_LEAST);
         expect(pixels).toBeLessThan(SMOKE_PIXELS_MOST * 1.01);
     }, LONG);
 
-    test('lasts as long with a quarter of the triangles', async () => {
+    test('has the same lifetime with a quarter of the triangles on handheld devices', async () => {
         const [coarse, fine] = [await draw_threads(true), await draw_threads(false)];
 
         for (const { threads, width } of [coarse, fine]) expect(threads).toBe(width);
@@ -373,7 +373,7 @@ describe('the smoke', () => {
         expect(fine.seconds).toBeWithin(9.5, 10.5);
     }, LONG);
 
-    test('moves on without a target that is still in use afterwards', async () => {
+    test('advance draws once per frame and leaves no render target bound', async () => {
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
         const stage = new Stage(gpu, await link_programs(gpu));

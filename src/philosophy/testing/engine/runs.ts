@@ -23,16 +23,16 @@ export interface Run {
 }
 
 export function count_run({ long, ramps: [first, last], speed }: Run): number {
-    assert(long >= 0, 'nobody runs backwards');
-    assert(first + last <= long + CLOSE, 'the way is too short to stop');
-    assert(speed > 0, 'nobody moves');
+    assert(long >= 0, 'the length of the run is negative');
+    assert(first + last <= long + CLOSE, 'the ramps are longer than the run');
+    assert(speed > 0, 'the speed of the run is not positive');
 
     return (long + first + last) / speed;
 }
 
 export function find_passed(run: Run, since: number): number {
-    assert(run.speed > 0, 'nobody moves');
-    assert(since >= 0, 'the run has not begun');
+    assert(run.speed > 0, 'the speed of the run is not positive');
+    assert(since >= 0, 'the elapsed time is negative');
 
     const { long, ramps: [first, last], speed } = run;
     const even = since * speed;
@@ -42,15 +42,15 @@ export function find_passed(run: Run, since: number): number {
         ? even ** 2 / (first * 4)
         : left < last * 2 ? long - left ** 2 / (last * 4) : Math.min(even - first, long);
 
-    assert(passed <= long, 'somebody runs past the goal');
+    assert(passed <= long, 'the covered distance exceeds the length of the run');
 
     return passed;
 }
 
 export function find_since(run: Run, passed: number): number {
-    assert(run.speed > 0, 'nobody moves');
-    assert(passed >= 0, 'the place lies before the start');
-    assert(passed <= run.long, 'the place lies behind the goal');
+    assert(run.speed > 0, 'the speed of the run is not positive');
+    assert(passed >= 0, 'the covered distance is negative');
+    assert(passed <= run.long, 'the covered distance exceeds the length of the run');
 
     const { long, ramps: [first, last], speed } = run;
     const left = long - passed;
@@ -59,15 +59,15 @@ export function find_since(run: Run, passed: number): number {
         ? 2 * Math.sqrt(passed * first)
         : left < last ? long + first + last - 2 * Math.sqrt(left * last) : passed + first;
 
-    assert(even >= 0, 'somebody arrives before the start');
+    assert(even >= 0, 'the distance at constant speed is negative');
 
     return even / speed;
 }
 
 export function name_stop(sheet: SheetName, name: string, way: number): string {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(name.length > 0, 'a gait has a name');
-    assert(Number.isFinite(way), 'nobody knows how far the stride has come');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(name.length > 0, 'the film name is empty');
+    assert(Number.isFinite(way), 'the distance is not finite');
 
     const film = find_film(sheet, name);
     const share = way / film.stride - Math.floor(way / film.stride);
@@ -77,9 +77,9 @@ export function name_stop(sheet: SheetName, name: string, way: number): string {
 }
 
 export function plan_runs(sheet: SheetName, legs: readonly Leg[], rested: boolean): Run[] {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(legs.length > 0, 'nobody goes anywhere');
-    assert(legs.every(({ rate }) => rate > 0), 'a film runs forward');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(legs.length > 0, 'the list of legs is empty');
+    assert(legs.every(({ rate }) => rate > 0), 'the playback rate of a leg is not positive');
 
     const { phase, stretch } = find_steps(sheet, legs, rested);
 
@@ -102,18 +102,18 @@ export function plan_runs(sheet: SheetName, legs: readonly Leg[], rested: boolea
 }
 
 function count_steps(sheet: SheetName, legs: readonly Leg[]): number {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(legs.every(({ long }) => long >= 0), 'nobody runs backwards');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(legs.every(({ long }) => long >= 0), 'the length of a leg is negative');
 
     return legs.reduce((sum, { film, long }) => sum + long / find_film(sheet, film).stride, 0);
 }
 
 function find_rests(film: Film): number[] {
-    assert(film.seconds.length > 0, 'the film is empty');
-    assert(film.stride > 0, 'nobody moves in this film');
+    assert(film.seconds.length > 0, 'the film has no frame durations');
+    assert(film.stride > 0, 'the stride of the film is not positive');
 
     const { rest = [], seconds } = film;
-    assert(rest.length > 0, 'nobody knows in which picture to stop');
+    assert(rest.length > 0, 'the film has no rest frames');
 
     const whole = count_seconds(film, [0, seconds.length]);
 
@@ -121,7 +121,7 @@ function find_rests(film: Film): number[] {
         (count_seconds(film, [0, picture]) + at(seconds, picture) / 2) / whole
     ));
 
-    assert(shares.every((share) => share < 1), 'the film is over before anybody rests');
+    assert(shares.every((share) => share < 1), 'a rest frame is not before the end of the film');
 
     return shares;
 }
@@ -131,9 +131,9 @@ function find_steps(
     legs: readonly Leg[],
     rested: boolean,
 ): { phase: number; stretch: number } {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(legs.length > 0, 'nobody goes anywhere');
-    assert(typeof rested === 'boolean', 'nobody knows whether they come from far away');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(legs.length > 0, 'the list of legs is empty');
+    assert(typeof rested === 'boolean', 'the rested flag is not a boolean');
 
     const films = legs.map(({ film }) => find_film(sheet, film));
     const steps = count_steps(sheet, legs);

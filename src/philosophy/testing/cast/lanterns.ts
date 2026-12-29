@@ -32,15 +32,15 @@ export interface Lantern extends Light {
 }
 
 export function flicker(time: number, seed: number): number {
-    assert(time >= 0, 'time ran backwards');
-    assert(Number.isFinite(seed), 'the lantern has no seed');
+    assert(time >= 0, 'the time is negative');
+    assert(Number.isFinite(seed), 'the seed of the flicker is not finite');
 
     return 1 + 0.05 * Math.sin(time * 5.3 + seed);
 }
 
 export function flare(color: Color, since: number): Light {
-    assert(color !== 'grey', 'a grey lantern gives no light');
-    assert(Number.isFinite(since), 'the lantern never lights up');
+    assert(color !== 'grey', 'the color of the lantern is grey, not red or warm');
+    assert(Number.isFinite(since), 'the time since the lantern was lit is not finite');
 
     if (since < 0) return OUT;
 
@@ -48,12 +48,12 @@ export function flare(color: Color, since: number): Light {
 }
 
 export function hang({ color, kind, lean = 0, place, share, time }: Lantern): Part {
-    assert(color.length > 0, 'a lantern has a color');
-    assert(kind.length > 0, 'a lantern has a shape');
-    assert(lean <= LEANS, 'the wind is too strong');
-    assert(place[1] > 0, 'a lantern hangs above the ground');
-    assert(share >= 0, 'light is never negative');
-    assert(time >= 0, 'time ran backwards');
+    assert(color.length > 0, 'the color of the lantern is empty');
+    assert(kind.length > 0, 'the kind of the lantern is empty');
+    assert(lean <= LEANS, 'the lean of the lantern exceeds the maximum');
+    assert(place[1] > 0, 'the y coordinate of the lantern is not positive');
+    assert(share >= 0, 'the light level of the lantern is negative');
+    assert(time >= 0, 'the time is negative');
 
     const [x, y, z] = place;
     const angle = lean * LEAN;

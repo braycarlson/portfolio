@@ -25,14 +25,14 @@ export class Clips {
     private readonly families: ReadonlyMap<string, readonly Clip[]>;
 
     constructor(reels: readonly AudioBuffer[], table: ClipSource['table']) {
-        assert(reels.every(({ duration }) => duration > 0), 'the recording is empty');
+        assert(reels.every(({ duration }) => duration > 0), 'a reel duration is not positive');
         assert(Object.keys(table).length > 0, 'the recording has no clips');
 
         const families = new Map<string, readonly Clip[]>();
 
         for (const [name, { from, long, reel }] of Object.entries(table)) {
             const buffer = at(reels, reel);
-            assert(from + long < buffer.duration + SLACK, `the recording ends before ${name}`);
+            assert(from + long < buffer.duration + SLACK, `the clip ${name} exceeds its reel`);
 
             const family = find_family(name);
             families.set(family, [...families.get(family) ?? [], { buffer, from, long }]);
@@ -45,17 +45,17 @@ export class Clips {
         context: BaseAudioContext,
         { address, ends, table }: ClipSource,
     ): Promise<Clips> {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(address.length > 0, 'the recording has an address');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(address.length > 0, 'the address of the recording is empty');
         assert(ends.length > 0, 'the recording has no reels');
         assert(Object.keys(table).length > 0, 'the recording has no clips');
 
         const response = await fetch(address);
 
-        if (!response.ok) throw new Error(`The sound at ${address} didn’t load.`);
+        if (!response.ok) throw new Error(`The sound at ${address} did not load.`);
 
         const bytes = await response.arrayBuffer();
-        assert(bytes.byteLength === at(ends, ends.length - 1), 'the reels are of another file');
+        assert(bytes.byteLength === at(ends, ends.length - 1), 'the file size is incorrect');
 
         const reels: AudioBuffer[] = [];
 
@@ -68,7 +68,7 @@ export class Clips {
     }
 
     public find(name: string): readonly Clip[] {
-        assert(name.length > 0, 'a sound has a name');
+        assert(name.length > 0, 'the sound name is empty');
         assert(this.families.size > 0, 'the recording has no clips');
 
         return this.families.get(name) ?? [];
@@ -76,12 +76,12 @@ export class Clips {
 }
 
 export function find_family(name: string): string {
-    assert(name.length > 0, 'a clip has a name');
+    assert(name.length > 0, 'the clip name is empty');
 
     const cut = name.lastIndexOf('-');
     const numbered = cut > 0 && Number.isInteger(Number(name.slice(cut + 1)));
     const family = numbered ? name.slice(0, cut) : name;
-    assert(family.length > 0, `${name} is only a number`);
+    assert(family.length > 0, `the family name of ${name} is empty`);
 
     return family;
 }

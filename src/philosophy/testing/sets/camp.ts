@@ -38,11 +38,11 @@ export const SPARKS = Object.freeze<Motes>({
 });
 
 export function burn(time: number): Part {
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     const [x, y, z] = FIRE;
     const flame = 0.92 + 0.05 * Math.sin(time * 7.3) + 0.03 * Math.sin(time * 17.1);
-    assert(flame > 0, 'the fire went out');
+    assert(flame > 0, 'the brightness of the flame is not positive');
 
     return {
         halos: [
@@ -73,7 +73,7 @@ function build_camp(): Sprite[] {
         y > 0 || x < -CLEARING || x > CLEARING || z < -240 || z > 210
     ));
 
-    assert(at(plants, 0).sheet === 'mountains', 'something strange grows in the snow');
+    assert(at(plants, 0).sheet === 'mountains', 'the sheet of the first plant is not mountains');
 
     return sort_deep([
         ...plants,

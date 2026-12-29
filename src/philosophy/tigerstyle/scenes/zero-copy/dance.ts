@@ -138,8 +138,8 @@ export class Couple {
     private swung: Sprung = Object.freeze({ speed: 0, value: 0 });
 
     constructor(cast: Cast, floor: Floor) {
-        assert(cast.layout.rigs?.length === 2, 'it takes two to dance');
-        assert(Number.isFinite(floor.heading), 'a couple faces somewhere');
+        assert(cast.layout.rigs?.length === 2, 'the cast does not have 2 rigs');
+        assert(Number.isFinite(floor.heading), 'the heading of the couple is not finite');
 
         this.cast = cast;
         this.follow = new Figure(cast, 'b_');
@@ -148,9 +148,9 @@ export class Couple {
     }
 
     public play(spent: number, pace: number, read: Read): void {
-        assert(spent >= 0, 'time ran backwards');
-        assert(pace > 0, 'a couple never stands still');
-        assert(typeof read === 'function', 'a couple moves across a floor');
+        assert(spent >= 0, 'the elapsed time is negative');
+        assert(pace > 0, 'the pace is not positive');
+        assert(typeof read === 'function', 'the read callback is not a function');
 
         const floor = read(0);
         const before = Math.floor(this.beat);
@@ -179,12 +179,12 @@ export class Couple {
     }
 
     public read_pace(clock: number): number {
-        assert(clock >= 0, 'time ran backwards');
-        assert(this.beat >= 0, 'time ran backwards');
+        assert(clock >= 0, 'the clock is negative');
+        assert(this.beat >= 0, 'the beat is negative');
 
         const late = clock / BEAT_LONG + SWING - this.beat;
         const pace = 1 + clamp((late - Math.round(late)) * 0.6, -0.3, 0.3);
-        assert(pace > 0, 'nobody dances backwards in time');
+        assert(pace > 0, 'the pace is not positive');
 
         return pace;
     }
@@ -197,9 +197,9 @@ export class Couple {
     }
 
     private read_foot(part: Part, side: Side, floor: Floor): Stance['legs'][Side] {
-        assert(part.hips > 0, 'a dancer stands on two legs');
-        assert(side.length > 0, 'a foot is left or right');
-        assert(Number.isFinite(floor.heading), 'a couple faces somewhere');
+        assert(part.hips > 0, 'the hip height is not positive');
+        assert(side.length > 0, 'the side is empty');
+        assert(Number.isFinite(floor.heading), 'the heading of the couple is not finite');
 
         const index = Math.floor(this.beat);
         const parity = side === part.first ? 0 : 1;
@@ -229,15 +229,15 @@ export class Couple {
     }
 
     private read_sway(): number {
-        assert(this.beat >= 0, 'time ran backwards');
+        assert(this.beat >= 0, 'the beat is negative');
 
         return -Math.cos(Math.PI * (this.beat - SWING / 2));
     }
 
     private stand(figure: Figure, part: Part, floor: Floor): void {
-        assert(figure !== null, 'nobody dances');
-        assert(part.hips > 0, 'a dancer stands on two legs');
-        assert(Number.isFinite(floor.heading), 'a couple faces somewhere');
+        assert(figure !== null, 'the figure is null');
+        assert(part.hips > 0, 'the hip height is not positive');
+        assert(Number.isFinite(floor.heading), 'the heading of the couple is not finite');
 
         const hand = part.facing === 0 ? 1 : -1;
         const sway = this.read_sway() * hand;
@@ -272,8 +272,8 @@ export class Couple {
 }
 
 function lay(hand: Embrace, spot: Vector): Arm {
-    assert(is_vector(hand.palm), 'a palm lies on something');
-    assert(is_vector(spot), 'a hand rests somewhere');
+    assert(is_vector(hand.palm), 'the palm direction is not a valid vector');
+    assert(is_vector(spot), 'the position is not a valid vector');
 
     return { ...hand, place: subtract(spot, scale(normalize(hand.palm), PALM_DEEP)) };
 }

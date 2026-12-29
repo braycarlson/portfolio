@@ -14,7 +14,7 @@ export class Library {
     private readonly room: Float32Array<ArrayBuffer>[] = [];
 
     constructor({ create_buffer }: Pick<Devices, 'create_buffer'>) {
-        assert(typeof create_buffer === 'function', 'the sounds have to be kept somewhere');
+        assert(typeof create_buffer === 'function', 'create_buffer is not a function');
 
         this.create_buffer = create_buffer;
     }
@@ -24,12 +24,12 @@ export class Library {
         index: number,
         sides: readonly Float32Array<ArrayBuffer>[],
     ): void {
-        assert(SOUND_NAMES.includes(name), 'there is no such sound');
-        assert(index >= 0, 'the sounds are counted from zero');
-        assert(sides.length > 0, 'a sound has at least one side');
+        assert(SOUND_NAMES.includes(name), 'the sound does not exist');
+        assert(index >= 0, 'the sound index is negative');
+        assert(sides.length > 0, 'the recording has no channels');
 
         const [first] = sides;
-        assert(first !== undefined, 'a sound has at least one side');
+        assert(first !== undefined, 'the first channel is missing');
 
         const buffer = this.create_buffer({
             length: first.length,
@@ -49,10 +49,10 @@ export class Library {
     }
 
     public add({ index, name, samples }: Recording): void {
-        assert(SOUND_NAMES.includes(name), 'there is no such sound');
-        assert(index < describe_sound(name).total, 'there are fewer of these');
-        assert(samples.length > 0, 'the sound is empty');
-        assert(this.left > 0, 'every sound is already here');
+        assert(SOUND_NAMES.includes(name), 'the sound does not exist');
+        assert(index < describe_sound(name).total, 'the sound index is out of range');
+        assert(samples.length > 0, 'the list of samples is empty');
+        assert(this.left > 0, 'all sounds are already loaded');
 
         this.left -= 1;
 
@@ -66,11 +66,11 @@ export class Library {
     }
 
     public find({ index, name }: SoundId): AudioBuffer {
-        assert(index >= 0, 'the sounds are counted from zero');
-        assert(name.length > 0, 'a sound has a name');
+        assert(index >= 0, 'the sound index is negative');
+        assert(name.length > 0, 'the sound name is empty');
 
         const buffer = this.buffers.get(name)?.[index];
-        assert(buffer !== undefined, 'the sound is not here yet');
+        assert(buffer !== undefined, 'the sound is not loaded');
 
         return buffer;
     }

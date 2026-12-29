@@ -25,8 +25,8 @@ function build_workshop(): Sprite[] {
     }));
 
     const plants = open_view(plant_woods(91, CLEAR), VIEW);
-    assert(plants.length > 0, 'nothing grows around the bench');
-    assert(TABLE[1] > 0, 'the bench has no top');
+    assert(plants.length > 0, 'the list of plants is empty');
+    assert(TABLE[1] > 0, 'the height of the table is not positive');
 
     return sort_deep([...plants, ...built]);
 }

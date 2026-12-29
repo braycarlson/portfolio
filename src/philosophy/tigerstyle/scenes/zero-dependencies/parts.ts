@@ -14,8 +14,8 @@ export const SOLOS: readonly Line[] = Object.freeze([
 ]);
 
 function read_solo(clip: string, every: number): Line {
-    assert(clip.length > 0, 'a solo has a name');
-    assert(every > 0, 'a solo lasts');
+    assert(clip.length > 0, 'the clip name is empty');
+    assert(every > 0, 'the loop length is not positive');
 
     return join_takes(score, { clips: [clip], every, voice: 'sax' });
 }

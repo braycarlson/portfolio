@@ -34,7 +34,7 @@ const OPEN: Valves = Object.freeze({
 });
 
 function read_note(index: number): number {
-    assert(index < 100000, 'he has played for hours');
+    assert(index < 100000, 'the note index is out of range');
 
     if (index < 0) return 0;
 
@@ -42,14 +42,14 @@ function read_note(index: number): number {
         ? index
         : LOOP_FROM + (index - LOOP_FROM) % (TUNE.length - LOOP_FROM);
     const row = at(TUNE, slot);
-    assert(row < ROWS, 'three valves make eight answers');
+    assert(row < ROWS, 'the row index is out of range');
 
     return row;
 }
 
 export function read_valves(step: number, clock: number): Valves {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
 
     if (step === 2) return OPEN;
 

@@ -9,7 +9,7 @@ export class Loader {
     private readonly read: Reader;
 
     constructor(read: Reader) {
-        assert(typeof read === 'function', 'nobody reads the pictures');
+        assert(typeof read === 'function', 'the read callback is not a function');
 
         this.read = read;
     }
@@ -17,7 +17,7 @@ export class Loader {
     public clear(): void {
         const images = [...this.images.values()];
         this.images.clear();
-        assert(this.images.size === 0, 'a picture is still waiting');
+        assert(this.images.size === 0, 'the map of images is not empty');
 
         void Promise.allSettled(images).then((made) => {
             for (const image of made) {
@@ -27,7 +27,7 @@ export class Loader {
     }
 
     public request(names: readonly string[]): void {
-        assert(names.length > 0, 'there is nothing to load');
+        assert(names.length > 0, 'the list of picture names is empty');
 
         for (const name of names) {
             if (this.images.has(name)) continue;
@@ -40,15 +40,15 @@ export class Loader {
             });
         }
 
-        assert(this.images.size <= IMAGES_MAX, 'nobody takes the pictures');
+        assert(this.images.size <= IMAGES_MAX, 'the number of images exceeds the maximum');
     }
 
     public async take(name: string): Promise<ImageBitmap> {
-        assert(name.length > 0, 'a picture has a name');
+        assert(name.length > 0, 'the picture name is empty');
 
         this.request([name]);
         const image = this.images.get(name);
-        assert(image !== undefined, `nobody asked for ${name}`);
+        assert(image !== undefined, `the image ${name} is missing`);
         this.images.delete(name);
 
         return image;

@@ -49,7 +49,7 @@ export type ProgramName = keyof typeof SOURCES;
 export type Programs = Readonly<Record<ProgramName, Program>>;
 
 export async function link_programs(gpu: Gpu): Promise<Programs> {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
 
     const links = (Object.keys(SOURCES) as ProgramName[]).map((name) => {
         const [vertex, fragment] = SOURCES[name];

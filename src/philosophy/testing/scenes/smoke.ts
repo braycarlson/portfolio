@@ -43,7 +43,7 @@ export const SCENE = direct({
 });
 
 function gather_round(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -70,9 +70,9 @@ function gather_round(now: Now): Part[] {
 }
 
 function hang_out(index: number, light: Light, time: number): Part {
-    assert(index < COUNT, 'there are fewer houses');
-    assert(light.share >= 0, 'light is never negative');
-    assert(time >= 0, 'time ran backwards');
+    assert(index < COUNT, 'the house index is out of range');
+    assert(light.share >= 0, 'the light level of the lantern is negative');
+    assert(time >= 0, 'the time is negative');
 
     const place: Vector = at(GABLES, index);
 
@@ -80,7 +80,7 @@ function hang_out(index: number, light: Light, time: number): Part {
 }
 
 function light_all(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -92,7 +92,7 @@ function light_all(now: Now): Part[] {
 }
 
 function stop_there(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 

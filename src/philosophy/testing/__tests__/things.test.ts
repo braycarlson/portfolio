@@ -24,8 +24,8 @@ const VIEW = create_view(
 );
 
 function project(x: number, z: number): Pair {
-    assert(Number.isFinite(x), 'the point is nowhere');
-    assert(Number.isFinite(z), 'the point has no depth');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
+    assert(Number.isFinite(z), 'the z coordinate is not finite');
 
     const [across, along, ahead] = [0, 1, 3].map((row) => (
         at(VIEW.matrix, row) * x + at(VIEW.matrix, 8 + row) * z + at(VIEW.matrix, 12 + row)
@@ -35,17 +35,17 @@ function project(x: number, z: number): Pair {
 }
 
 function read_string(rung: number): number {
-    assert(Number.isFinite(rung), 'the bells never ring');
+    assert(Number.isFinite(rung), 'the time since the bells rang is not finite');
 
     const { sprites = [] } = stand_gate({ light: WARM, rung, string: 'on', x: 50 }, 0);
     const { frame } = at(sprites, sprites.length - 1);
-    assert(frame < SHEETS.common.frames.length, 'the string was never drawn');
+    assert(frame < SHEETS.common.frames.length, 'the frame index is out of range');
 
     return frame;
 }
 
 describe('a string across the path', () => {
-    test('is met where the picture shows it', () => {
+    test('find_string returns a position on the drawn string', () => {
         for (let x = -280; x <= 300; x += 20) {
             const sprites = stand_gate({ light: WARM, string: 'on', x }, 0).sprites ?? [];
             const [peg_x, , peg_z] = at(sprites, sprites.length - 1).place;
@@ -61,21 +61,21 @@ describe('a string across the path', () => {
         }
     });
 
-    test('swings when it is touched and hangs still again', () => {
+    test('moves when it is touched and is still after 3 seconds', () => {
         const calm = find_thing('common', 'wire-0');
         expect(read_string(-1)).toBe(calm);
         expect(read_string(0)).not.toBe(calm);
         expect(read_string(3)).toBe(calm);
     });
 
-    test('can be taken down', () => {
+    test('shows the frame wire-off when the string is off', () => {
         const sprites = stand_gate({ light: WARM, string: 'off', x: 50 }, 0).sprites ?? [];
         expect(at(sprites, sprites.length - 1).frame).toBe(find_thing('common', 'wire-off'));
     });
 });
 
-describe('a post', () => {
-    test('has its lantern under its hook, above the ground', () => {
+describe('stand_post', () => {
+    test('hangs the lantern below the hook and above the ground', () => {
         const { lamps = [], sprites = [] } = stand_post([100, 0, -60], WARM, 0);
         const [post, lantern] = [at(sprites, 0), at(sprites, 1)];
         const [hook, paper] = [post, lantern].map(({ frame }) => at(SHEETS.common.frames, frame));
@@ -88,7 +88,7 @@ describe('a post', () => {
 });
 
 describe('a photograph', () => {
-    test('comes out behind the camera and hangs on the line in the end', () => {
+    test('moves from the camera to its position on the line', () => {
         const top = at(SHEETS.props.frames, find_thing('props', 'camera')).cell[3];
         const arrival = find_arrival(HANGS);
         let last: Pair | null = null;
@@ -114,7 +114,7 @@ describe('a photograph', () => {
         expect(last?.[1]).toBeCloseTo(find_height(LINE, HANGS), -0.5);
     });
 
-    test('is taken with one flash that is over soon', () => {
+    test('the flash fades and is over after 1 second', () => {
         expect(flash(-0.1)).toEqual({});
         expect(flash(1)).toEqual({});
         let last = Infinity;
@@ -126,7 +126,7 @@ describe('a photograph', () => {
         }
     });
 
-    test('has a red ring that is drawn once', () => {
+    test('the red ring shows the frames from ring-0 to ring-5 in order', () => {
         const pictures = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 9].map((since) => (
             at(mark_gap(HANGS, since).sprites ?? [], 0).frame
         ));
@@ -139,7 +139,7 @@ describe('a photograph', () => {
 });
 
 describe('a light', () => {
-    test('comes on once and then stays as it is', () => {
+    test('is off before the start and has a share of 1 at the end', () => {
         expect(flare('warm', -1)).toEqual(OUT);
         expect(flare('red', 9)).toEqual({ color: 'red', share: 1 });
 
@@ -149,15 +149,15 @@ describe('a light', () => {
         }
     });
 
-    test('that is out shines on nothing', () => {
+    test('has no halos and no lamps when it is off', () => {
         const { halos, lamps } = hang({ ...OUT, kind: 'oval', place: [0, 90, 0], time: 3 });
         expect(halos ?? []).toHaveLength(0);
         expect(lamps ?? []).toHaveLength(0);
     });
 });
 
-describe('the sparks of a caught beetle', () => {
-    test('stay above the ground and go out', () => {
+describe('burst', () => {
+    test('the sparks are above the ground and fade out', () => {
         expect(burst([20, 0, 5], -1)).toEqual({});
         expect(burst([20, 0, 5], 1)).toEqual({});
         let last = Infinity;
@@ -172,16 +172,16 @@ describe('the sparks of a caught beetle', () => {
     });
 });
 
-describe('a view through the plants', () => {
+describe('open_view', () => {
     const plants = plant_woods(71, CLEAR);
     const seen = open_view(plants, [-200, 300]);
 
-    test('has nothing in front between its two sides', () => {
+    test('removes the plants in front between the 2 sides', () => {
         const front = seen.filter(({ place: [x, , z] }) => z >= FRONT && x > -200 && x < 300);
         expect(front).toHaveLength(0);
     });
 
-    test('loses only what was in the way', () => {
+    test('does not remove other plants', () => {
         const gone = plants.filter((plant) => !seen.includes(plant));
         expect(gone.length).toBeGreaterThan(0);
         expect(gone.length + seen.length).toBe(plants.length);

@@ -13,7 +13,7 @@ export interface Parcel {
 type Run = <Result>(work: () => Result) => Promise<Result>;
 
 function read_body(pack: Pack): BodySource {
-    assert(pack !== null, 'the cast is empty');
+    assert(pack !== null, 'the pack is null');
 
     return {
         bones: new Uint8Array(pack.read('bone')),
@@ -26,7 +26,7 @@ function read_body(pack: Pack): BodySource {
 }
 
 function read_strokes(pack: Pack): PaintSource {
-    assert(pack !== null, 'the cast is empty');
+    assert(pack !== null, 'the pack is null');
 
     return {
         bones: new Uint8Array(pack.read('line_bone')),
@@ -38,20 +38,20 @@ function read_strokes(pack: Pack): PaintSource {
 }
 
 export function list_buffers(source: CastSource): readonly ArrayBuffer[] {
-    assert(source.balls.length > 0, 'a cast has at least one bone');
+    assert(source.balls.length > 0, 'the list of balls is empty');
 
     const { balls, body, strokes, tables } = source;
     const lists = [body, strokes, tables].flatMap((part) => Object.values(part));
     const buffers = [balls, ...lists].map(({ buffer }) => buffer);
-    assert(new Set(buffers).size === buffers.length, 'two lists share their numbers');
+    assert(new Set(buffers).size === buffers.length, 'two lists share the same buffer');
 
     return buffers;
 }
 
 export async function unpack(parcel: Parcel, run: Run): Promise<CastSource> {
-    assert(parcel.address.length > 0, 'a cast is loaded from an address');
-    assert(parcel.bones > 0, 'a cast has at least one bone');
-    assert(typeof run === 'function', 'nobody unpacks the cast');
+    assert(parcel.address.length > 0, 'the address of the cast is empty');
+    assert(parcel.bones > 0, 'the number of bones is not positive');
+    assert(typeof run === 'function', 'the run callback is not a function');
 
     const pack = await Pack.load(parcel.address, parcel.arrays);
     const body = await run(() => read_body(pack));

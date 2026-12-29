@@ -13,15 +13,15 @@ const LATER = 100;
 const STEPS = Object.freeze([0, 1, 2] as const);
 
 const LINES: readonly (readonly [name: string, line: Line])[] = Object.freeze([
-    ['the saxophonist on the last page', SAXOPHONE],
-    ['the trumpeter on the last page', TRUMPET],
-    ['the trumpeter among four colors', PLAYED.trumpet],
-    ['the trumpeter who answers', ANSWERED.trumpet],
+    ['the saxophonist on biodigital-jazz', SAXOPHONE],
+    ['the trumpeter on biodigital-jazz', TRUMPET],
+    ['the trumpeter during the song on primary-colors', PLAYED.trumpet],
+    ['the trumpeter during the answers on primary-colors', ANSWERED.trumpet],
     ...SOLOS.map((line, step) => (
-        [`the saxophonist without a plug, step ${step}`, line] as const
+        [`the saxophonist on step ${step} of zero-dependencies`, line] as const
     )),
     ...STEPS.flatMap((step) => [0, LATER].flatMap((clock) => [
-        [`the trumpeter with three valves, step ${step}`, read_lead(step, clock).line] as const,
+        [`the trumpeter on step ${step} of dimensionality`, read_lead(step, clock).line] as const,
         [`the singer on step ${step}`, read_voice(step, clock, clock).line] as const,
     ])),
     ...STEPS.flatMap((step) => Array.from({ length: PLAYERS }, (_, player) => (
@@ -32,8 +32,8 @@ const LINES: readonly (readonly [name: string, line: Line])[] = Object.freeze([
 describe.each([
     ['the trumpeter', read_lead],
     ['the singer', read_voice],
-] as const)('%s', (_, read_part) => {
-    test.each(STEPS)('goes from one take to the next without a jump, step %d', (step) => {
+] as const)('the line of %s', (_, read_part) => {
+    test.each(STEPS)('air, height and readiness change continuously on step %d', (step) => {
         const jump = find_jump(64, (clock) => {
             const { line, time } = read_part(step, clock, clock);
             const reading = read_line(line, time);
@@ -49,7 +49,7 @@ describe.each([
     });
 });
 
-test.each(LINES)('%s has air for every phrase', (_, { items, phrases }) => {
+test.each(LINES)('each phrase of %s lasts less than 8 seconds', (_, { items, phrases }) => {
     expect(phrases.length).toBeGreaterThan(0);
     expect(Math.max(...phrases.map(({ long }) => long))).toBeLessThan(BREATH_SECONDS);
 

@@ -7,10 +7,10 @@ const FILES: Readonly<Record<string, string>> = import.meta.glob<string>('../she
 });
 
 export function find_file(name: string): string {
-    assert(name.length > 0, 'a file has a name');
+    assert(name.length > 0, 'the file name is empty');
 
     const address = FILES[`../sheets/${name}.webp`];
-    assert(address !== undefined, `there is no picture called ${name}`);
+    assert(address !== undefined, `the picture ${name} does not exist`);
 
     return address;
 }

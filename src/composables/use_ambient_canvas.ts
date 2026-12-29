@@ -50,7 +50,7 @@ function compile_shader(
 }
 
 function create_loop(draw: (time: number) => void): FrameLoop {
-    assert(typeof draw === 'function', 'create_loop requires something to draw');
+    assert(typeof draw === 'function', 'create_loop requires a draw function');
 
     let animation_id = 0;
     let timer_id = 0;
@@ -76,7 +76,7 @@ function create_loop(draw: (time: number) => void): FrameLoop {
 
 function create_renderer(element: HTMLCanvasElement, is_still: boolean): AmbientRenderer | null {
     assert(element.isConnected, 'create_renderer requires a mounted canvas');
-    assert(typeof is_still === 'boolean', 'create_renderer requires a kind of motion');
+    assert(typeof is_still === 'boolean', 'create_renderer requires a boolean for is_still');
 
     const attributes = { ...CONTEXT_ATTRIBUTES, 'preserveDrawingBuffer': is_still };
 

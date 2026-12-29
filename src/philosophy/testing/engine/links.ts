@@ -12,10 +12,10 @@ export function find_link(
     [from, to]: readonly [string, string],
     since: number,
 ): Shown | null {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(from.length > 0, 'the film before has no name');
-    assert(to.length > 0, 'a film has a name');
-    assert(since >= 0, 'the film has not begun');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(from.length > 0, 'the name of the previous film is empty');
+    assert(to.length > 0, 'the name of the current film is empty');
+    assert(since >= 0, 'the elapsed time is negative');
 
     const film = SHEETS[sheet].films[LINK];
 
@@ -35,7 +35,7 @@ export function find_link(
         left -= lasts;
     }
 
-    assert(left >= 0, 'the link is shown for too long');
+    assert(left >= 0, 'the remaining time is negative');
 
     return null;
 }

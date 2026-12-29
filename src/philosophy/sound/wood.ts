@@ -4,7 +4,7 @@ import { cook, loosen } from './recipe';
 import type { Random } from '@/philosophy/engine/random';
 
 export function render_deck(random: Random): Float32Array {
-    assert(typeof random === 'function', 'no two hits are the same');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return cook({
         bends: [{ attack: 0.003, fade: 0.08, from: 118, gain: 0.45, glide: 0.04, to: 92 }],

@@ -23,26 +23,26 @@ const SHIFTS = create_spots(83, CASES, 9);
 const SPOTS = create_spots(84, CASES, 9);
 
 function read_basis(index: number): Basis {
-    assert(index >= 0, 'the turns are counted from zero');
+    assert(index >= 0, 'the rotation index is negative');
 
     return spin(at(AXES, index % CASES), index * 37 % 360);
 }
 
 function measure_turn(one: Basis, other: Basis): number {
-    assert(one.length === 3, 'a turn has three sides');
-    assert(other.length === 3, 'a turn has three sides');
+    assert(one.length === 3, 'the first basis does not have 3 axes');
+    assert(other.length === 3, 'the second basis does not have 3 axes');
 
     return Math.max(...one.map((side, axis) => distance(side, at(other, axis))));
 }
 
 function place_joint(slot: number, seed: number): Joint {
-    assert(seed >= 0, 'the poses are counted from zero');
-    assert(slot < PARENTS.length, 'the player has no such joint');
+    assert(seed >= 0, 'the seed is negative');
+    assert(slot < PARENTS.length, 'the joint index is out of range');
 
     const line: number[] = [];
 
     for (let next = slot; next >= 0; next = at(PARENTS, next)) {
-        assert(line.length < PARENTS.length, 'a joint hangs on itself');
+        assert(line.length < PARENTS.length, 'the chain of parent joints is too long');
         line.unshift(next);
     }
 
@@ -58,8 +58,8 @@ function place_joint(slot: number, seed: number): Joint {
     return { place, turned };
 }
 
-describe('a turn and a shift in twelve numbers', () => {
-    test('are chained as two turns and two shifts are', () => {
+describe('affine transforms', () => {
+    test('chain applies the inner transform first and the outer transform second', () => {
         const worst = find_worst(CASES - 1, (index) => {
             const [outer, inner] = [read_basis(index), read_basis(index + 1)];
             const [shift, held] = [at(SHIFTS, index), at(SHIFTS, index + 1)];
@@ -75,7 +75,7 @@ describe('a turn and a shift in twelve numbers', () => {
         expect(worst).toBeLessThan(TINY);
     });
 
-    test('turn about a pivot that goes where the joint is', () => {
+    test('move_pivot rotates about a pivot and moves it to the given position', () => {
         const worst = find_worst(CASES - 1, (index) => {
             const [pivot, place, spot] = [
                 at(SPOTS, index),
@@ -96,7 +96,7 @@ describe('a turn and a shift in twelve numbers', () => {
         expect(worst).toBeLessThan(TINY);
     });
 
-    test('are refused when a number is missing', () => {
+    test('is_affine returns false when an element is NaN', () => {
         const broken = create_affine();
         broken[7] = NaN;
 
@@ -105,8 +105,8 @@ describe('a turn and a shift in twelve numbers', () => {
     });
 });
 
-describe('the joints of a player', () => {
-    test('hang on one another as if each were placed from the hips', () => {
+describe('Joints', () => {
+    test('follow places each joint relative to its parent', () => {
         const joints = new Joints(PARENTS, REST);
 
         const worst = find_worst(CASES - PARENTS.length, (seed) => {
@@ -129,12 +129,12 @@ describe('the joints of a player', () => {
         expect(worst).toBeLessThan(TINY);
     });
 
-    test('are never read or followed before they are placed', () => {
+    test('read and follow throw when the joint or its parent was not placed', () => {
         const joints = new Joints(PARENTS, REST);
         const place: Vector = [1, 2, 3];
 
-        expect(() => joints.read(3)).toThrow('never placed');
-        expect(() => { joints.follow(2, read_basis(1)); }).toThrow('never placed');
+        expect(() => joints.read(3)).toThrow('joint is not placed');
+        expect(() => { joints.follow(2, read_basis(1)); }).toThrow('joint is not placed');
 
         joints.put(1, { place, turned: read_basis(1) });
         joints.follow(2, read_basis(2));

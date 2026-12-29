@@ -27,7 +27,7 @@ interface Played {
 }
 
 function count_landings({ world }: Playback): number {
-    assert(world.movers.length > 0, 'the world is empty');
+    assert(world.movers.length > 0, 'the world has no movers');
 
     return world.movers.flatMap(({ hits }) => hits.filter(({ speed }) => speed > LANDS)).length;
 }
@@ -49,8 +49,8 @@ function open(scene: SceneClass): Playback {
 }
 
 function play_out(playback: Playback): Played {
-    assert(!playback.over, 'there is nothing left to play');
-    assert(!playback.seeking, 'the playback is on its way to another moment');
+    assert(!playback.over, 'the playback is already over');
+    assert(!playback.seeking, 'the playback is still seeking');
 
     let most = 0;
     let seconds = 0;
@@ -63,13 +63,13 @@ function play_out(playback: Playback): Played {
         if (playback.over) break;
     }
 
-    assert(playback.over, 'the step never ends');
+    assert(playback.over, 'the playback is not over after the maximum number of frames');
 
     return { most, seconds };
 }
 
-describe('the last step of a page, opened first', () => {
-    test.each(NAMED)('goes on until nothing lands any more on %s', (_, page) => {
+describe('the last step of a page when it is opened first', () => {
+    test.each(NAMED)('ends after the last landing on %s', (_, page) => {
         const { scene } = find_source(page);
         const step = scene.seconds.length - 1;
         const playback = open(scene);
@@ -88,8 +88,8 @@ describe('the last step of a page, opened first', () => {
     }, TIMEOUT_MS);
 });
 
-describe('the raft that takes one too many, opened first', () => {
-    test('has gone down with everyone before the step is over', () => {
+describe('the step in which the raft sinks', () => {
+    test('is over after all 8 balls have sunk', () => {
         const playback = open(find_source(find_place('dynamic-memory').page).scene);
         playback.begin(1);
         const { most } = play_out(playback);
@@ -99,7 +99,7 @@ describe('the raft that takes one too many, opened first', () => {
         expect(playback.scene.over).toBe(true);
     }, TIMEOUT_MS);
 
-    test('has gone down with everyone before a jump gets to the next one', () => {
+    test('leaves no visible balls after a seek to the next step', () => {
         const playback = open(find_source(find_place('dynamic-memory').page).scene);
         playback.seek({ seconds: 0, step: 2 });
         playback.chase(Infinity);
@@ -110,8 +110,8 @@ describe('the raft that takes one too many, opened first', () => {
     }, TIMEOUT_MS);
 });
 
-describe('the last loop, played in turn', () => {
-    test('brings the ball into the bowl before its time is up', () => {
+describe('the steps of the page Loop bounds, played in order', () => {
+    test('end on time with 1 ball in the bowl', () => {
         const { scene } = find_source(find_place('loop-bounds').page);
         const playback = open(scene);
 
@@ -136,8 +136,8 @@ describe('the last loop, played in turn', () => {
     }, TIMEOUT_MS);
 });
 
-describe('a scene that never comes to an end', () => {
-    test('is left after a while', () => {
+describe('a scene that does not end', () => {
+    test('the playback is over after the maximum delay', () => {
         const { scene } = find_source(0);
         const playback = open(scene);
         Object.defineProperty(playback.scene, 'over', { value: false });

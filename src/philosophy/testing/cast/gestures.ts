@@ -43,8 +43,8 @@ type GestureName =
 type LookName = 'awe' | 'calm' | 'glad' | 'laugh' | 'low' | 'worry';
 
 export function find_look(looks: readonly Look[], clock: number): string {
-    assert(looks.every(({ look }) => look.length > 0), 'a look has a name');
-    assert(clock >= 0, 'the step has not begun');
+    assert(looks.every(({ look }) => look.length > 0), 'the name of a look is empty');
+    assert(clock >= 0, 'the step time is negative');
 
     const { look, since } = looks.reduce((now, one) => (one.since <= clock ? one : now), CALM);
     const name = look === 'calm' ? '' : look;
@@ -61,10 +61,10 @@ export function gesture(
     { clock, time }: Now,
     place: Vector,
 ): Omit<Role, 'glow' | 'sheet'> {
-    assert(script.sheet === 'angela', 'only she makes gestures');
-    assert(clock >= 0, 'the step has not begun');
-    assert(time >= clock, 'the step is older than the scene');
-    assert(is_vector(place), 'she stands nowhere');
+    assert(script.sheet === 'angela', 'the sheet of the script is not angela');
+    assert(clock >= 0, 'the step time is negative');
+    assert(time >= clock, 'the scene time is less than the step time');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     const { clock: since, film, part } = perform(script, clock);
 
@@ -78,7 +78,7 @@ export function gesture(
 }
 
 function is_in_order(looks: readonly Look[]): boolean {
-    assert(looks.length <= LOOKS_MOST, 'her face never rests');
+    assert(looks.length <= LOOKS_MOST, 'the number of looks exceeds the maximum');
 
     return looks.every(({ since }, index) => since >= (looks[index - 1]?.since ?? 0));
 }
@@ -87,15 +87,15 @@ export function plan_gestures(
     gestures: readonly Gesture[],
     looks: readonly Look[] = [],
 ): Gestures {
-    assert(gestures.length <= GESTURES_MOST, 'she is too busy');
-    assert(gestures.every(({ holds }) => holds > 0), 'a gesture is over at once');
-    assert(is_in_order(looks), 'a look comes before the last one');
+    assert(gestures.length <= GESTURES_MOST, 'the number of gestures exceeds the maximum');
+    assert(gestures.every(({ holds }) => holds > 0), 'the duration of a held part is not positive');
+    assert(is_in_order(looks), 'the looks are not sorted by start time');
 
     const beats: Beat[] = [];
     let passed = 0;
 
     for (const { film, holds, part = 'hold', since } of gestures) {
-        assert(since >= passed, 'she is still busy');
+        assert(since >= passed, 'the gesture starts before the end of the previous gesture');
 
         const { parts = {} } = find_film('angela', film);
         const rises = since > 0 ? parts.rise : undefined;

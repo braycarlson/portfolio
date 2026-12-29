@@ -21,6 +21,7 @@ import { Trial } from './trial';
 export const GROUND_HIGH = 0.3;
 export const LEAN_MOST: Pair = Object.freeze([46, 18] as const);
 
+const ASPECT_MOST = 16;
 const DETAIL_SOFTWARE = 0.45;
 const FRAMES_MAX = 2 ** 40;
 const GAP = 0.02;
@@ -30,6 +31,7 @@ const LEAN_RATE = 3.5;
 const OPEN_SECONDS = 0.7;
 const PIXELS_MAX = 2560 * 1440;
 const SHUT_SECONDS = 0.35;
+const SIDE_LEAST = 2;
 const SPENT_MAX = 0.05;
 const STAY_SECONDS = 0.45;
 
@@ -106,12 +108,12 @@ export class Watch {
     private time = 0;
 
     constructor(canvas: HTMLCanvasElement, { atlas, queue, scenery, stage, still }: Workshop) {
-        assert(canvas.isConnected, 'the canvas is not on the page');
-        assert(atlas.colors !== atlas.reliefs, 'the relief is a picture of its own');
-        assert(queue.rushes, 'the pictures are already moving');
-        assert(scenery.leaves.size[0] > 0, 'the leaves have no size');
-        assert(!stage.gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(typeof still === 'boolean', 'the pictures move or they do not');
+        assert(canvas.isConnected, 'the canvas is not in the document');
+        assert(atlas.colors !== atlas.reliefs, 'the color and relief textures are the same');
+        assert(queue.rushes, 'the queue is not in rush mode');
+        assert(scenery.leaves.size[0] > 0, 'the width of the leaves texture is not positive');
+        assert(!stage.gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
         this.atlas = atlas;
         this.canvas = canvas;
@@ -130,8 +132,8 @@ export class Watch {
         canvas: HTMLCanvasElement,
         opening: Opening,
     ): Promise<Watch | null> {
-        assert(canvas.isConnected, 'the canvas is not on the page');
-        assert(opening.need.strips.length > 0, 'the first scene shows nobody');
+        assert(canvas.isConnected, 'the canvas is not in the document');
+        assert(opening.need.strips.length > 0, 'the first scene has no strips');
 
         const { loader, need, still } = opening;
 
@@ -163,7 +165,7 @@ export class Watch {
     }
 
     public hold(clock: number): void {
-        assert(clock >= 0, 'the scene has not begun');
+        assert(clock >= 0, 'the step time is negative');
 
         this.clock = clock;
         this.time = clock;
@@ -173,7 +175,7 @@ export class Watch {
     }
 
     public async play(): Promise<void> {
-        assert(!this.playing, 'the watch is already playing');
+        assert(!this.playing, 'the animation is already playing');
 
         if (this.still) return;
 
@@ -191,21 +193,21 @@ export class Watch {
     }
 
     public point([across, along]: Pair): void {
-        assert(Math.abs(across) <= 1, 'the pointer is off the page');
-        assert(Math.abs(along) <= 1, 'the pointer is off the page');
+        assert(Math.abs(across) <= 1, 'the x coordinate of the pointer is out of range');
+        assert(Math.abs(along) <= 1, 'the y coordinate of the pointer is out of range');
 
         this.lean_goal = [across * LEAN_MOST[0], along * LEAN_MOST[1]];
     }
 
     public async prepare({ area, strips }: Need): Promise<void> {
-        assert(area.length > 0, 'the scene is nowhere');
-        assert(strips.length > 0, 'a scene has somebody in it');
+        assert(area.length > 0, 'the area name is empty');
+        assert(strips.length > 0, 'the list of strips is empty');
 
         await Promise.all([this.atlas.load(strips), this.scenery.load(area)]);
     }
 
     public async show(order: Order): Promise<void> {
-        assert(order.step >= 0, 'the steps are counted from zero');
+        assert(order.step >= 0, 'the step index is negative');
 
         this.next = null;
         this.order = order;
@@ -231,17 +233,16 @@ export class Watch {
     }
 
     private choose_size(detail: number): Size {
-        assert(detail > 0, 'the picture has no detail');
-        assert(detail <= 1, 'the picture has more detail than the screen');
+        assert(detail > 0, 'the detail level is not positive');
+        assert(detail <= 1, 'the detail level is greater than 1');
 
         const { height, width } = this.size;
         const density = Math.min(devicePixelRatio, 2, Math.sqrt(PIXELS_MAX / (width * height)));
         const scale = density * detail;
+        const wide = Math.max(SIDE_LEAST, Math.round(width * scale));
+        const least = Math.max(SIDE_LEAST, Math.ceil(wide / ASPECT_MOST));
 
-        return {
-            height: Math.max(1, Math.round(height * scale)),
-            width: Math.max(1, Math.round(width * scale)),
-        };
+        return { height: Math.max(least, Math.round(height * scale)), width: wide };
     }
 
     private draw(): void {
@@ -255,7 +256,7 @@ export class Watch {
     }
 
     private enter(place: Place): void {
-        assert(place.step < place.scene.stills.length, 'the scene has fewer steps');
+        assert(place.step < place.scene.stills.length, 'the step index is out of range');
 
         const moved = this.place?.scene !== place.scene;
 
@@ -275,7 +276,7 @@ export class Watch {
     }
 
     private keep(place: Place): void {
-        assert(place.step >= 0, 'the steps are counted from zero');
+        assert(place.step >= 0, 'the step index is negative');
 
         if (this.still) return;
         if (this.stage.gpu.gl.isContextLost()) return;
@@ -285,7 +286,7 @@ export class Watch {
     }
 
     private keep_pace(stall: number): void {
-        assert(stall >= 0, 'time ran backwards');
+        assert(stall >= 0, 'the stall time is negative');
 
         if (this.software) return;
 
@@ -298,7 +299,7 @@ export class Watch {
 
     private look(): Seen {
         const { covered, lean, shut, stay } = this;
-        assert(stay >= 0, 'the picture before this one is gone');
+        assert(stay >= 0, 'the share of the previous picture is negative');
 
         return { center: find_center(covered), lean, shut, stay };
     }
@@ -306,18 +307,18 @@ export class Watch {
     private measure(): void {
         const { canvas } = this;
         const [height, width] = [canvas.clientHeight, canvas.clientWidth];
-        assert(height >= 0, 'the picture has no height');
-        assert(width >= 0, 'the picture has no width');
+        assert(height >= 0, 'the height of the canvas is negative');
+        assert(width >= 0, 'the width of the canvas is negative');
 
         this.size = { height: Math.max(1, height), width: Math.max(1, width) };
     }
 
     private async rate(place: Place): Promise<void> {
-        assert(place.step >= 0, 'the steps are counted from zero');
-        assert(!this.still, 'a picture that stands still is never late');
-        assert(!this.playing, 'the pictures are already moving');
+        assert(place.step >= 0, 'the step index is negative');
+        assert(!this.still, 'the animation is disabled');
+        assert(!this.playing, 'the animation is already playing');
 
-        assert(this.handheld, 'a computer is timed only when it is late');
+        assert(this.handheld, 'the device is not handheld');
 
         const { pace, stage } = this;
 
@@ -337,8 +338,8 @@ export class Watch {
     }
 
     private read({ before, scene, step }: Place): Moment {
-        assert(before >= 0, 'the steps are counted from zero');
-        assert(scene.stills.length > step, 'the scene has fewer steps');
+        assert(before >= 0, 'the index of the previous step is negative');
+        assert(scene.stills.length > step, 'the step index is out of range');
 
         const { atlas, canvas, clock, covered, time } = this;
         const aspect = canvas.width / canvas.height;
@@ -357,7 +358,7 @@ export class Watch {
     }
 
     private tick(now: number): void {
-        assert(Number.isFinite(now), 'the time is not a number');
+        assert(Number.isFinite(now), 'the current time is not finite');
 
         const { next } = this;
         const stall = Math.max(0, now - this.last);
@@ -406,11 +407,11 @@ async function build(
     atlas: Atlas,
     { need: { area }, still }: Opening,
 ): Promise<Pick<Workshop, 'scenery' | 'stage'>> {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(supply.queue.rushes, 'the pictures are already moving');
-    assert(atlas.colors !== atlas.reliefs, 'the relief is a picture of its own');
-    assert(area.length > 0, 'the scene is nowhere');
-    assert(typeof still === 'boolean', 'the pictures move or they do not');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(supply.queue.rushes, 'the queue is not in rush mode');
+    assert(atlas.colors !== atlas.reliefs, 'the color and relief textures are the same');
+    assert(area.length > 0, 'the area name is empty');
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
     const [programs, scenery] = await Promise.all([
         link_programs(gpu, supply.queue),
@@ -432,8 +433,8 @@ async function build(
 }
 
 function find_center({ left, low }: Cover): Pair {
-    assert(Math.min(left, low) >= 0, 'the words cover less than nothing');
-    assert(Math.max(left, low) <= 1, 'the words cover more than the screen');
+    assert(Math.min(left, low) >= 0, 'a covered share of the screen is negative');
+    assert(Math.max(left, low) <= 1, 'a covered share of the screen is greater than 1');
 
     return [left, clamp((low + GAP) * 2 - 1 + GROUND_MORE, GROUND_LOW, GROUND_HIGH)];
 }
@@ -443,6 +444,6 @@ function read_clock(): number {
 }
 
 function warn(error: unknown): void {
-    assert(error !== undefined, 'something went wrong without a reason');
-    console.warn('A drawing is missing:', error);
+    assert(error !== undefined, 'the error is undefined');
+    console.warn('A picture did not load:', error);
 }

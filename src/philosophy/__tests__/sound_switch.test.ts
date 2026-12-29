@@ -6,22 +6,22 @@ class FakeElement extends EventTarget {
     private readonly inside: boolean;
 
     constructor(inside: boolean) {
-        assert(typeof inside === 'boolean', 'an element is part of the switch or it is not');
+        assert(typeof inside === 'boolean', 'the inside flag is not a boolean');
 
         super();
         this.inside = inside;
     }
 
     public closest(part: string): FakeElement | null {
-        assert(part === '[data-sound]', 'only the switch is looked for');
+        assert(part === '[data-sound]', 'the selector is not [data-sound]');
 
         return this.inside ? this : null;
     }
 }
 
 function create_event(name: string, sides: Readonly<Record<string, unknown>>): Event {
-    assert(name.length > 0, 'an event has a name');
-    assert(!('type' in sides), 'an event has one name');
+    assert(name.length > 0, 'the event name is empty');
+    assert(!('type' in sides), 'the event properties contain a duplicate type');
 
     const event = new Event(name);
 
@@ -35,8 +35,8 @@ function create_event(name: string, sides: Readonly<Record<string, unknown>>): E
 beforeAll(() => { vi.stubGlobal('Element', FakeElement); });
 afterAll(() => { vi.unstubAllGlobals(); });
 
-describe('the key of the sound', () => {
-    test.each(['m', 'M'])('is %s, on its way down and up', (key) => {
+describe('the sound key', () => {
+    test.each(['m', 'M'])('is %s for keydown and keyup events', (key) => {
         expect(is_sound_key(create_event('keydown', { key }))).toBe(true);
         expect(is_sound_key(create_event('keyup', { key }))).toBe(true);
         expect(is_sound_switch(create_event('keydown', { key }))).toBe(true);
@@ -48,13 +48,13 @@ describe('the key of the sound', () => {
     });
 });
 
-describe('a press on the switch', () => {
+describe('is_sound_switch', () => {
     test.each([
         ['on the switch', new FakeElement(true), true],
         ['beside the switch', new FakeElement(false), false],
-        ['on the page itself', new EventTarget(), false],
-        ['nowhere', null, false],
-    ] as const)('%s', (_, target, wanted) => {
+        ['on a target that is not an element', new EventTarget(), false],
+        ['without a target', null, false],
+    ] as const)('returns true only for a press on the switch: %s', (_, target, wanted) => {
         expect(is_sound_switch(create_event('pointerup', { target }))).toBe(wanted);
         expect(is_sound_key(create_event('pointerup', { target }))).toBe(false);
     });

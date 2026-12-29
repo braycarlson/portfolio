@@ -119,8 +119,8 @@ export class LogicalInterfaces implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, ink: Ink) {
-        assert(cast.layout.rigs !== undefined, 'there is nobody at the jukebox');
-        assert(ink !== null, 'there are no bubbles');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(ink !== null, 'the ink is null');
 
         this.cast = cast;
         this.ink = ink;
@@ -129,7 +129,7 @@ export class LogicalInterfaces implements Scene {
     }
 
     public static async load(library: Library): Promise<LogicalInterfaces> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const cast = await library.load(layout, address);
         const ink = library.ink('logical-interfaces', { points: 14, strokes: 48 }, ['bubbles']);
@@ -138,8 +138,8 @@ export class LogicalInterfaces implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         if (now.step !== this.step) {
             this.step = now.step;
@@ -220,8 +220,8 @@ export class LogicalInterfaces implements Scene {
     }
 
     private pose_machine(machine: Machine, spent: number): void {
-        assert(machine.tray >= 0, 'the tray only swings outward');
-        assert(spent >= 0, 'time ran backwards');
+        assert(machine.tray >= 0, 'the tray position is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const { changer, needle } = layout;
         const { bad, gap, good, low, sill, top } = changer;
@@ -320,8 +320,8 @@ export class LogicalInterfaces implements Scene {
     }
 
     private read_pointing(press: number, sway: number): Arm {
-        assert(press >= 0, 'a finger is never further than away');
-        assert(Number.isFinite(sway), 'she sways by a distance');
+        assert(press >= 0, 'the progress of the press is negative');
+        assert(Number.isFinite(sway), 'the sway is not finite');
 
         const { puzzled, woman } = this;
         const { key, near, push } = read_press(this.step, this.clock);
@@ -354,15 +354,15 @@ export class LogicalInterfaces implements Scene {
     }
 
     private pose_skirt(beat: number): void {
-        assert(Number.isFinite(beat), 'the skirt swings to a beat');
+        assert(Number.isFinite(beat), 'the beat is not finite');
 
         const late = Math.sin(beat - 0.9) * this.groove;
         this.woman.drape('skirt', tilt(late * 2, late * 6));
     }
 
     private show({ started }: Now, machine: Machine): void {
-        assert(started >= 0, 'the scene never opened');
-        assert(machine.lamp >= 0, 'a lamp is never darker than off');
+        assert(started >= 0, 'the scene time is negative');
+        assert(machine.lamp >= 0, 'the lamp level is negative');
 
         const { groove, inside, world } = this;
         const front = mix(1, 0.5, inside);

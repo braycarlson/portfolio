@@ -39,7 +39,7 @@ const GOALS = create_spots(322, VIEWS, 25);
 const TURNS = create_spots(323, 300, 1);
 
 function create_shot(index: number): View {
-    assert(index < VIEWS, 'there is no such view');
+    assert(index < VIEWS, 'the view index is out of range');
 
     const [x, y, z] = at(EYES, index);
     const shot = { angle: 18 + index, eye: [x, Math.abs(y), z] as const, goal: at(GOALS, index) };
@@ -48,8 +48,8 @@ function create_shot(index: number): View {
 }
 
 function find_nearest(planes: readonly Plane[], places: readonly Vector[]): number {
-    assert(places.length > 0, 'there is nothing to see');
-    assert(planes.length > 1, 'the view has no sides');
+    assert(places.length > 0, 'the list of positions is empty');
+    assert(planes.length > 1, 'the view has fewer than 2 planes');
 
     let nearest = Infinity;
 
@@ -63,9 +63,9 @@ function find_nearest(planes: readonly Plane[], places: readonly Vector[]): numb
 }
 
 function list_depths(view: View, places: readonly Vector[], flip: number): readonly number[] {
-    assert(Math.abs(flip) === 1, 'a picture is upright or mirrored');
-    assert(places.length > 0, 'there is nothing to see');
-    assert(view.matrix.length === 16, 'a view has sixteen numbers');
+    assert(Math.abs(flip) === 1, 'the flip factor is not 1 or -1');
+    assert(places.length > 0, 'the list of positions is empty');
+    assert(view.matrix.length === 16, 'the view matrix does not have 16 elements');
 
     return places.flatMap(([x, y, z]) => {
         const [across, above, , ahead] = [0, 1, 2, 3].map((row) => (
@@ -82,9 +82,9 @@ function list_depths(view: View, places: readonly Vector[], flip: number): reado
 }
 
 function list_outside(skin: Skin, balls: Float32Array, count: number): readonly Vector[] {
-    assert(balls.length % BALL_FIELDS === 0, 'a ball has a place, a size, and a bone');
-    assert(count > 0, 'a cast has at least one bone');
-    assert(skin.weights.length === skin.count * 4, 'every point hangs on four bones');
+    assert(balls.length % BALL_FIELDS === 0, 'the length of the ball data is incorrect');
+    assert(count > 0, 'the number of bones is not positive');
+    assert(skin.weights.length === skin.count * 4, 'the skin does not have 4 weights per point');
 
     const spheres = Array.from({ length: count }, (): (readonly [Vector, number])[] => []);
 
@@ -109,9 +109,9 @@ function list_outside(skin: Skin, balls: Float32Array, count: number): readonly 
 }
 
 function list_places(cast: Cast, skin: Skin, points: number): readonly Vector[] {
-    assert(cast.poses.length > 0, 'nobody is posed');
-    assert(points > 0, 'there is nothing to see');
-    assert(skin.weights.length === skin.count * 4, 'every point hangs on four bones');
+    assert(cast.poses.length > 0, 'the list of poses is empty');
+    assert(points > 0, 'the number of points is not positive');
+    assert(skin.weights.length === skin.count * 4, 'the skin does not have 4 weights per point');
 
     const stride = Math.max(1, Math.floor(skin.count / points));
     const count = Math.floor(skin.count / stride);
@@ -120,8 +120,8 @@ function list_places(cast: Cast, skin: Skin, points: number): readonly Vector[] 
 }
 
 async function load_paint(layout: CastLayout, address: string): Promise<Skin> {
-    assert(address.length > 0, 'the paint is read from a file');
-    assert(layout.groups.length > 0, 'the cast has no paint');
+    assert(address.length > 0, 'the address of the paint file is empty');
+    assert(layout.groups.length > 0, 'the layout has no paint groups');
 
     const pack = await Pack.load(address, layout.arrays);
     const lines = pack.read('line');
@@ -141,7 +141,7 @@ async function load_paint(layout: CastLayout, address: string): Promise<Skin> {
 }
 
 async function open(name: string): Promise<readonly [Cast, readonly Skin[]]> {
-    assert(name.endsWith('.bin'), 'a model is a packed file');
+    assert(name.endsWith('.bin'), 'the file name does not end with .bin');
 
     const address = join(HOME, name);
     const layout: CastLayout = await Bun.file(address.replace('.bin', '.json')).json();
@@ -152,8 +152,8 @@ async function open(name: string): Promise<readonly [Cast, readonly Skin[]]> {
 }
 
 function read_edge(lines: ArrayLike<number>, point: number): Vector {
-    assert(lines.length % INK_FIELDS === 0, 'a point of a stroke is missing values');
-    assert(point >= 0, 'the points are counted from zero');
+    assert(lines.length % INK_FIELDS === 0, 'the length of the line data is incorrect');
+    assert(point >= 0, 'the point index is negative');
 
     const first = Math.floor(point / EDGES.length) * INK_FIELDS;
 
@@ -169,22 +169,22 @@ function read_edge(lines: ArrayLike<number>, point: number): Vector {
 }
 
 function run<Result>(work: () => Result): Promise<Result> {
-    assert(typeof work === 'function', 'there is nothing to do');
+    assert(typeof work === 'function', 'the work callback is not a function');
 
     return Promise.resolve(work());
 }
 
 function stretch(turned: Basis, size: number): Basis {
-    assert(size > 0, 'a bone is never turned inside out');
-    assert(turned.length === 3, 'a turn has three ways');
+    assert(size > 0, 'the scale of the bone is not positive');
+    assert(turned.length === 3, 'the basis does not have 3 axes');
 
     return [scale(turned[0], size), scale(turned[1], size), scale(turned[2], size)];
 }
 
 afterAll(() => { mock.restore(); });
 
-describe.each([...MODELS])('%s', (name) => {
-    test('is never left out of a picture that shows some of it', async () => {
+describe.each([...MODELS])('the posed model %s', (name) => {
+    test('find_depth returns at most the depth of the nearest visible point', async () => {
         const [cast, skins] = await open(name);
         const random = create_random(name.length);
         let seen = 0;
@@ -219,8 +219,8 @@ describe.each([...MODELS])('%s', (name) => {
     });
 });
 
-describe.each([...MODELS])('%s', (name) => {
-    test('is never taken to be much nearer than it is', async () => {
+describe.each([...MODELS])('the model %s at rest', (name) => {
+    test('find_depth returns at least the depth of the nearest point minus the slack', async () => {
         const [cast, skins] = await open(name);
         cast.settle(1);
         const places = skins.flatMap((skin) => list_places(cast, skin, Infinity));
@@ -243,7 +243,7 @@ describe.each([...MODELS])('%s', (name) => {
         expect(seen).toBe(GLANCES);
     });
 
-    test('lies within the balls of its bones, to the very edges of its paint', async () => {
+    test('the balls of the bones contain the skin and the full width of the paint', async () => {
         const [cast, skins] = await open(name);
         const { arrays, bones } = cast.layout;
         const parcel = { address: join(HOME, name), arrays, bones: bones.length, loops: false };
@@ -260,29 +260,29 @@ describe('a floor that is wider than the picture', () => {
     const balls = create_balls(1, [{ bones: new Uint8Array(16), places, weights }]);
 
     function look(goal: Vector): number | null {
-        assert(goal.length === 3, 'a camera looks at a place');
+        assert(goal.length === 3, 'the goal of the camera does not have 3 coordinates');
 
         const shot = { angle: 30, eye: [0, 10, 0], goal, shift: [0, 0] } as const;
 
         return find_depth(balls, read_planes(create_view(shot, 16 / 9), 1));
     }
 
-    test('may be right in front of a camera that sees none of its corners', () => {
+    test('has the depth 0 when all corners are outside the picture', () => {
         const depth = look([5, 0, 5]);
 
         expect(depth).toBe(0);
     });
 
-    test('is left out by a camera that looks straight up', () => {
+    test('has no depth when the camera looks up', () => {
         const depth = look([0.1, 30, 0.1]);
 
         expect(depth).toBeNull();
     });
 });
 
-describe('a stroke whose middle is beside the picture', () => {
+describe('a stroke with its center outside the picture', () => {
     function look(width: number): number | null {
-        assert(width > 0, 'the stroke has no width');
+        assert(width > 0, 'the width of the stroke is not positive');
 
         const places = new Float32Array(INK_FIELDS);
         places.set([42, 10, 0, 0, 0, 1, 0, 1, 0, 0, 1, width]);
@@ -299,13 +299,13 @@ describe('a stroke whose middle is beside the picture', () => {
         return find_depth(create_balls(1, [strokes]), read_planes(create_view(shot, 16 / 9), 1));
     }
 
-    test('is drawn when it is wide enough to reach into it', () => {
+    test('has a depth when its edge is inside the picture', () => {
         const depth = look(9);
 
         expect(depth).toBeWithin(45, 60);
     });
 
-    test('is left out when it is not', () => {
+    test('has no depth when its edge is outside the picture', () => {
         const depth = look(0.5);
 
         expect(depth).toBeNull();
@@ -314,8 +314,8 @@ describe('a stroke whose middle is beside the picture', () => {
 
 describe('a camera in front of two dancers', () => {
     async function find_depth(goal: Vector, flip: number): Promise<number | null> {
-        assert(goal.length === 3, 'a camera looks at a place');
-        assert(Math.abs(flip) === 1, 'a picture is upright or mirrored');
+        assert(goal.length === 3, 'the goal of the camera does not have 3 coordinates');
+        assert(Math.abs(flip) === 1, 'the flip factor is not 1 or -1');
 
         const [cast] = await open('scenes/zero-copy/pair.bin');
         cast.settle(0);
@@ -325,19 +325,19 @@ describe('a camera in front of two dancers', () => {
         return cast.find_depth(read_planes(create_view(shot, 16 / 9), flip));
     }
 
-    test.each(FLIPS)('sees them where they are when it is flipped by %d', async (flip) => {
+    test.each(FLIPS)('find_depth returns the distance of the dancers for flip %d', async (flip) => {
         const depth = await find_depth([0, 10 * flip, 0], flip);
 
         expect(depth).toBeWithin(30, 60);
     });
 
     test.each([
-        ['behind it', [0, 10, 120]],
-        ['to its left', [-60, 10, 40]],
-        ['to its right', [60, 10, 40]],
-        ['above them', [0, 60, 20]],
-        ['below them', [0, -40, 20]],
-    ] as const)('leaves them out when it looks %s', async (_, goal) => {
+        ['backwards', [0, 10, 120]],
+        ['to the left', [-60, 10, 40]],
+        ['to the right', [60, 10, 40]],
+        ['above the dancers', [0, 60, 20]],
+        ['below the dancers', [0, -40, 20]],
+    ] as const)('find_depth returns null when the camera looks %s', async (_, goal) => {
         const depth = await find_depth(goal, 1);
 
         expect(depth).toBeNull();

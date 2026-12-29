@@ -40,23 +40,23 @@ export class Bassist {
     public readonly figure: Figure;
 
     public constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'nobody plays the bass');
+        assert(cast.layout.rigs !== undefined, 'the cast of the bassist has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public static async load(library: Library): Promise<Bassist> {
-        assert(library !== null, 'a player comes from the library');
+        assert(library !== null, 'the library is null');
 
         return new Bassist(await library.load(layout, address));
     }
 
     public play(music: Music, { line, time }: Part<Stopped>): void {
-        assert(music.beat >= 0, 'the music starts at zero');
-        assert(music.energy <= 1, 'nobody plays harder than hard');
-        assert(line.items.length > 0, 'there is nothing to play');
-        assert(Number.isFinite(time), 'a clock shows a time');
+        assert(music.beat >= 0, 'the beat is negative');
+        assert(music.energy <= 1, 'the energy is greater than 1');
+        assert(line.items.length > 0, 'the line has no items');
+        assert(Number.isFinite(time), 'the time is not finite');
 
         const { beat, energy } = music;
         const hands = read_hands(energy);
@@ -106,11 +106,11 @@ export class Bassist {
     }
 
     private find_height(bass: Bass, held: Held, { finger, place, stop }: Stopped): number {
-        assert(is_vector(bass.place), 'the bass stands somewhere');
-        assert(is_vector(held.place), 'a hand is somewhere');
-        assert(finger >= 0, 'an open string takes no finger');
-        assert(place >= 0, 'a hand stays on the neck');
-        assert(stop >= 0, 'a string is never longer than open');
+        assert(is_vector(bass.place), 'the position of the bass is not a valid vector');
+        assert(is_vector(held.place), 'the position of the hand is not a valid vector');
+        assert(finger >= 0, 'the finger index is negative');
+        assert(place >= 0, 'the hand position on the neck is negative');
+        assert(stop >= 0, 'the stop position on the string is negative');
 
         const pressed = finger === 0 ? place : stop;
         const goal = on_bass(bass, [0, read_stop(pressed), 0]);
@@ -120,10 +120,10 @@ export class Bassist {
     }
 
     private pluck(bass: Bass, { goal, pulled }: Stroke, hands: number): Arm {
-        assert(is_vector(bass.place), 'the bass stands somewhere');
-        assert(is_vector(goal), 'a finger plucks a string somewhere');
-        assert(pulled >= 0, 'a finger pulls a string or lets it go');
-        assert(hands >= 0, 'a hand is at rest or on the strings');
+        assert(is_vector(bass.place), 'the position of the bass is not a valid vector');
+        assert(is_vector(goal), 'the goal of the finger is not a valid vector');
+        assert(pulled >= 0, 'the pull of the string is negative');
+        assert(hands >= 0, 'the blend weight of the hands is negative');
 
         const pull = pulled * hands;
         const [x, y, z] = goal;
@@ -150,9 +150,9 @@ export class Bassist {
     }
 
     private read_neck(bass: Bass, reading: Reading<Stopped>, hands: number): Arm {
-        assert(is_vector(bass.place), 'the bass stands somewhere');
-        assert(reading.soon >= 0, 'the next note is still to come');
-        assert(hands >= 0, 'a hand is at rest or on the neck');
+        assert(is_vector(bass.place), 'the position of the bass is not a valid vector');
+        assert(reading.soon >= 0, 'the time until the next note is negative');
+        assert(hands >= 0, 'the blend weight of the hands is negative');
 
         const { last, late, next, rested, soon } = reading;
         const free = last.finger === 0 ? 2.4 : 1;
@@ -189,12 +189,12 @@ export class Bassist {
     }
 
     private show({ energy, grown, light }: Music, { last, late, rested }: Reading<Stopped>): void {
-        assert(energy >= 0, 'nobody plays less than nothing');
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(last.string < STRINGS, 'a bass has four strings');
-        assert(late >= 0, 'a string is heard after it is pulled');
-        assert(rested >= 0, 'a rest follows a note');
+        assert(energy >= 0, 'the energy is negative');
+        assert(grown >= 0, 'the growth is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(last.string < STRINGS, 'the string index is out of range');
+        assert(late >= 0, 'the time since the last note is negative');
+        assert(rested >= 0, 'the rest time is negative');
 
         const loud = last.force * read_hit(late, 1.7) * read_hit(rested, 6) * energy;
         this.cast.level('player', { grown, light });
@@ -212,9 +212,9 @@ export class Bassist {
 }
 
 function on_bass({ place, turned }: Bass, [x, y, z]: Vector): Vector {
-    assert(turned.length === 3, 'the bass leans somewhere');
-    assert(place.length === 3, 'the bass stands somewhere');
-    assert([x, y, z].every(Number.isFinite), 'a hand is somewhere');
+    assert(turned.length === 3, 'the rotation of the bass does not have 3 axes');
+    assert(place.length === 3, 'the position of the bass does not have 3 coordinates');
+    assert([x, y, z].every(Number.isFinite), 'a coordinate of the point is not finite');
 
     const { size } = layout.bass;
 
@@ -222,7 +222,7 @@ function on_bass({ place, turned }: Bass, [x, y, z]: Vector): Vector {
 }
 
 function read_bass(sway: number): Bass {
-    assert(Number.isFinite(sway), 'the bass sways by an angle');
+    assert(Number.isFinite(sway), 'the sway of the bass is not finite');
 
     const { pin, size } = layout.bass;
     const up = normalize([0.125 + 0.010 * sway, 1, -0.150]);
@@ -230,7 +230,7 @@ function read_bass(sway: number): Bass {
     const front = normalize(subtract(ahead, scale(up, dot(ahead, up))));
     const turned: Basis = [cross(up, front), up, front];
     const place = subtract(PIN, rotate(turned, [0, -pin, -size]));
-    assert(place.length === 3, 'the bass stands somewhere');
+    assert(place.length === 3, 'the position of the bass does not have 3 coordinates');
 
     return { place, turned };
 }

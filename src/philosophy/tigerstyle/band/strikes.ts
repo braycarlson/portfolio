@@ -34,13 +34,13 @@ type Pose = Omit<Strike, 'spot'>;
 type Strikes = Readonly<Partial<Record<Place, Strike>>>;
 
 function aim_at(name: Drum, [x, z]: Pair, held: Pose): Strike {
-    assert(name.length > 0, 'a drum has a name');
-    assert(Number.isFinite(x), 'a stick lands somewhere on the drum');
-    assert(Number.isFinite(z), 'a stick lands somewhere on the drum');
-    assert(held.long > 0, 'a stick has a length');
+    assert(name.length > 0, 'the drum name is empty');
+    assert(Number.isFinite(x), 'the x position of the strike is not finite');
+    assert(Number.isFinite(z), 'the z position of the strike is not finite');
+    assert(held.long > 0, 'the length of the stick is not positive');
 
     const { axis, size, top } = KIT[name];
-    assert(Math.hypot(x, z) <= size, 'a stick lands beside the drum');
+    assert(Math.hypot(x, z) <= size, 'the strike is outside the drum');
 
     const low = (x * at(axis, 0) + z * at(axis, 2)) / at(axis, 1);
 
@@ -48,8 +48,8 @@ function aim_at(name: Drum, [x, z]: Pair, held: Pose): Strike {
 }
 
 function cross_at(high: number, held: Pose): Strike {
-    assert(Number.isFinite(high), 'one stick lies above the other');
-    assert(held.long > 0, 'a stick has a length');
+    assert(Number.isFinite(high), 'the height offset of the stick is not finite');
+    assert(held.long > 0, 'the length of the stick is not positive');
 
     return { ...held, spot: add(CROSSED, [0, high, 0]) };
 }
@@ -110,22 +110,22 @@ const STRIKES: Readonly<Record<Side, Strikes>> = Object.freeze({
 });
 
 export function read_strike(side: Side, place: Place): Strike {
-    assert(side.length > 0, 'a hand is left or right');
-    assert(place.length > 0, 'a drum has a name');
+    assert(side.length > 0, 'the side is empty');
+    assert(place.length > 0, 'the drum name is empty');
 
     const strike = STRIKES[side][place];
-    assert(strike !== undefined, `the ${side} hand never plays the ${place}`);
+    assert(strike !== undefined, `the ${side} hand has no strike for the ${place}`);
 
     return strike;
 }
 
 export function read_stroke({ from, gap, share, to }: Reach, far: number): Stroke {
-    assert(from.hard > 0, 'a hit has some force');
-    assert(to.hard > 0, 'a hit has some force');
-    assert(gap > 0, 'two hits are some beats apart');
-    assert(share >= 0, 'a share is never negative');
-    assert(share <= 1, 'a share is never more than one');
-    assert(far >= 0, 'two drums are never closer than touching');
+    assert(from.hard > 0, 'the force of the last hit is not positive');
+    assert(to.hard > 0, 'the force of the next hit is not positive');
+    assert(gap > 0, 'the gap between the hits is not positive');
+    assert(share >= 0, 'the share is negative');
+    assert(share <= 1, 'the share is greater than 1');
+    assert(far >= 0, 'the distance between the strikes is negative');
 
     const seconds = gap * BEAT;
     const late = seconds * share;
@@ -147,19 +147,19 @@ export function read_stroke({ from, gap, share, to }: Reach, far: number): Strok
         moved,
         tipped: 8 * bounced * from.hard + (6 + 14 * effort) * Math.min(1, to.hard * 2) * fingers,
     };
-    assert(stroke.lift >= 0, 'a stick never sinks into a drum');
-    assert(stroke.tipped <= 34, 'a stick never tips out of the hand');
+    assert(stroke.lift >= 0, 'the lift of the stick is negative');
+    assert(stroke.tipped <= 34, 'the tipping angle of the stick is greater than 34 degrees');
 
     return stroke;
 }
 
 export function read_far(side: Side, { from, to }: Reach): number {
-    assert(side.length > 0, 'a hand is left or right');
-    assert(from.hard > 0, 'a hit has some force');
-    assert(to.hard > 0, 'a hit has some force');
+    assert(side.length > 0, 'the side is empty');
+    assert(from.hard > 0, 'the force of the last hit is not positive');
+    assert(to.hard > 0, 'the force of the next hit is not positive');
 
     const far = distance(read_strike(side, from.place).spot, read_strike(side, to.place).spot);
-    assert(Number.isFinite(far), 'two drums are some way apart');
+    assert(Number.isFinite(far), 'the distance between the strikes is not finite');
 
     return far;
 }

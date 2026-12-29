@@ -22,8 +22,8 @@ type Zone = typeof EYES;
 const pages = await Promise.all([...COLOURS, ALPHA].map((channel) => read_page(SHEET, channel)));
 
 function find_spots({ high, left, low, right }: Zone): readonly Pair[] {
-    assert(left <= right, 'the zone has no width');
-    assert(high <= low, 'the zone has no height');
+    assert(left <= right, 'the left edge is greater than the right edge');
+    assert(high <= low, 'the top edge is below the bottom edge');
 
     const [tall, wide] = [low - high + 1, right - left + 1];
 
@@ -33,7 +33,7 @@ function find_spots({ high, left, low, right }: Zone): readonly Pair[] {
 }
 
 function find_teeth(mouth: Mouth): readonly Pair[] {
-    assert(MOUTHS.includes(mouth), 'he has no such mouth');
+    assert(MOUTHS.includes(mouth), 'the mouth shape is unknown');
 
     return find_spots(TEETH).filter((spot) => (
         Math.min(...COLOURS.map((channel) => read(mouth, 'open', spot, channel))) >= WHITE_LEAST
@@ -41,20 +41,20 @@ function find_teeth(mouth: Mouth): readonly Pair[] {
 }
 
 function is_inside({ high, left, low, right }: Zone, [x, y]: Pair): boolean {
-    assert(left <= right, 'the zone has no width');
-    assert(high <= low, 'the zone has no height');
-    assert(Number.isInteger(x), 'a pixel has whole numbers');
-    assert(Number.isInteger(y), 'a pixel has whole numbers');
+    assert(left <= right, 'the left edge is greater than the right edge');
+    assert(high <= low, 'the top edge is below the bottom edge');
+    assert(Number.isInteger(x), 'the x coordinate is not an integer');
+    assert(Number.isInteger(y), 'the y coordinate is not an integer');
 
     return x >= left && x <= right && y >= high && y <= low;
 }
 
 function read(mouth: Mouth, lids: Lids, [x, y]: Pair, channel: number): number {
-    assert(MOUTHS.includes(mouth), 'he has no such mouth');
-    assert(LIDS.includes(lids), 'he has no such eyelids');
-    assert(channel < pages.length, 'the picture has no such channel');
-    assert(x < WIDE, 'the pixel lies outside of the portrait');
-    assert(y < TALL, 'the pixel lies outside of the portrait');
+    assert(MOUTHS.includes(mouth), 'the mouth shape is unknown');
+    assert(LIDS.includes(lids), 'the eyelid position is unknown');
+    assert(channel < pages.length, 'the channel index is out of range');
+    assert(x < WIDE, 'the x coordinate is outside the portrait');
+    assert(y < TALL, 'the y coordinate is outside the portrait');
 
     const { shares, wide } = at(pages, channel);
     const [column, row] = [MOUTHS.indexOf(mouth) * WIDE + x, LIDS.indexOf(lids) * TALL + y];
@@ -62,21 +62,21 @@ function read(mouth: Mouth, lids: Lids, [x, y]: Pair, channel: number): number {
     return at(shares, row * wide + column);
 }
 
-describe('his portrait', () => {
+describe('the portrait of the narrator', () => {
     const all = find_spots({ high: 0, left: 0, low: TALL - 1, right: WIDE - 1 });
 
-    test('has a drawing for every mouth and every eyelid', () => {
+    test('has a cell for each combination of mouth and eyelids', () => {
         const { tall, wide } = at(pages, ALPHA);
 
         expect([wide, tall]).toEqual([MOUTHS.length * WIDE, LIDS.length * TALL]);
     });
 
-    test('is cut out without half-clear pixels', () => {
+    test('has only fully opaque and fully transparent pixels', () => {
         expect([...new Set(at(pages, ALPHA).shares)].sort()).toEqual([0, 255]);
     });
 
     test.each(MOUTHS.flatMap((mouth) => LIDS.map((lids) => [mouth, lids] as const)))(
-        'moves nothing but the eyes and the jaw for %s and %s',
+        'only the pixels of the eyes and the jaw change for %s and %s',
         (mouth, lids) => {
             const moved = all.filter((spot) => [...COLOURS, ALPHA].some((channel) => (
                 read(mouth, lids, spot, channel) !== read('calm', 'open', spot, channel)
@@ -93,19 +93,19 @@ describe('his portrait', () => {
     );
 });
 
-describe('his teeth', () => {
-    test.each(OPEN)('show when his mouth is %s', (mouth) => {
+describe('the teeth of the narrator', () => {
+    test.each(OPEN)('are visible when the mouth is %s', (mouth) => {
         expect(find_teeth(mouth).length).toBeGreaterThanOrEqual(5);
     });
 
     test.each(MOUTHS.filter((mouth) => !OPEN.some((open) => open === mouth)))(
-        'are hidden when his mouth is %s',
+        'are hidden when the mouth is %s',
         (mouth) => {
             expect(find_teeth(mouth)).toEqual([]);
         },
     );
 
-    test.each(OPEN)('end in the shadow of the corners when his mouth is %s', (mouth) => {
+    test.each(OPEN)('have dark pixels at both ends when the mouth is %s', (mouth) => {
         const teeth = find_teeth(mouth);
         const rows = [...new Set(teeth.map(([, y]) => y))];
 
@@ -122,7 +122,7 @@ describe('his teeth', () => {
         }
     });
 
-    test('stay in their place while the jaw moves', () => {
+    test('start at the same row for all open mouths', () => {
         const highest = OPEN.map((mouth) => Math.min(...find_teeth(mouth).map(([, y]) => y)));
 
         expect(new Set(highest).size).toBe(1);

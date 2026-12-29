@@ -30,14 +30,14 @@ class LiveContext extends FakeContext {
     }
 
     public resume(): Promise<void> {
-        assert(this.state !== 'closed', 'it was closed for good');
+        assert(this.state !== 'closed', 'the audio context is closed');
         this.state = 'running';
 
         return Promise.resolve();
     }
 
     public suspend(): Promise<void> {
-        assert(this.state !== 'closed', 'it was closed for good');
+        assert(this.state !== 'closed', 'the audio context is closed');
         this.state = 'suspended';
 
         return Promise.resolve();
@@ -52,7 +52,7 @@ interface Bench {
 }
 
 function create_bench(wanted = true): Bench {
-    assert(typeof wanted === 'boolean', 'sound is wanted or it is not');
+    assert(typeof wanted === 'boolean', 'the wanted flag is not a boolean');
 
     const contexts: LiveContext[] = [];
     const workers: FakeWorker[] = [];
@@ -60,7 +60,7 @@ function create_bench(wanted = true): Bench {
     function create_context(): AudioContext {
         const context = new LiveContext();
         contexts.push(context);
-        assert(contexts.includes(context), 'the context is lost');
+        assert(contexts.includes(context), 'the context is not in the list');
 
         return context as unknown as AudioContext;
     }
@@ -68,7 +68,7 @@ function create_bench(wanted = true): Bench {
     function create_worker(): Worker {
         const worker = new FakeWorker();
         workers.push(worker);
-        assert(workers.includes(worker), 'the worker is lost');
+        assert(workers.includes(worker), 'the worker is not in the list');
 
         return worker as unknown as Worker;
     }
@@ -86,8 +86,8 @@ function create_bench(wanted = true): Bench {
     return { contexts, press, speaker, workers };
 }
 
-describe('the speaker', () => {
-    test('makes its sounds with the first moving picture and waits for a press', () => {
+describe('Speaker', () => {
+    test('loads the sounds at the first moving frame but does not create a context', () => {
         const bench = create_bench();
         bench.speaker.hear({ ...HEARD_NOTHING, cuts: true });
 
@@ -100,7 +100,7 @@ describe('the speaker', () => {
         expect(bench.contexts.length).toBe(0);
     });
 
-    test('starts with a press and starts only once', () => {
+    test('start creates 1 context and 1 worker even if it is called twice', () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.start();
@@ -111,7 +111,7 @@ describe('the speaker', () => {
         expect(context.find('source').length).toBeGreaterThan(0);
     });
 
-    test('loads nothing and starts nothing when no sound is wanted', () => {
+    test('does not create a worker or a context while the sound is off', () => {
         const bench = create_bench(false);
         bench.speaker.hear(HEARD_NOTHING);
         bench.speaker.start();
@@ -130,7 +130,7 @@ describe('the speaker', () => {
         expect(bench.contexts.length).toBe(1);
     });
 
-    test('turns off at once and is not heard again by a tap', async () => {
+    test('suspends the context and ignores taps when the sound is turned off', async () => {
         const bench = create_bench();
         const context = bench.press();
         const before = context.find('source').length;
@@ -146,7 +146,7 @@ describe('the speaker', () => {
         expect(context.state).toBe('running');
     });
 
-    test('sleeps soon after the picture stands still and wakes with it', async () => {
+    test('freeze(true) suspends the context and freeze(false) resumes it', async () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.freeze(true);
@@ -166,7 +166,7 @@ describe('the speaker', () => {
         expect(context.state).toBe('running');
     });
 
-    test('stays awake when the picture stands still for only a moment', async () => {
+    test('does not suspend the context for a short freeze', async () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.freeze(true);
@@ -176,7 +176,7 @@ describe('the speaker', () => {
         expect(context.state).toBe('running');
     });
 
-    test('stays asleep behind another window, even when it is played again', async () => {
+    test('freeze(false) does not resume the context while the page is hidden', async () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.hide(true);
@@ -191,7 +191,7 @@ describe('the speaker', () => {
         expect(context.state).toBe('running');
     });
 
-    test('is awake for a tap while the picture stands still, and only for that', async () => {
+    test('resumes the context for a tap in a still picture and suspends it again', async () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.freeze(true);
@@ -207,7 +207,7 @@ describe('the speaker', () => {
         expect(context.state).toBe('suspended');
     });
 
-    test('ends with the page', () => {
+    test('dispose closes the context and terminates the worker', () => {
         const bench = create_bench();
         const context = bench.press();
         bench.speaker.dispose();

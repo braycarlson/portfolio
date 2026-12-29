@@ -102,18 +102,18 @@ export class Singer {
     private readonly figure: Figure;
 
     constructor(cast: Cast) {
-        assert(cast.layout.rigs?.length === 1, 'one singer is on the stage');
+        assert(cast.layout.rigs?.length === 1, 'the cast does not have 1 rig');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public play(time: number, act: Act, { line, time: heard }: Part): void {
-        assert(time >= 0, 'time ran backwards');
-        assert(act.opens >= 0, 'a hand opens');
-        assert(act.snaps >= 0, 'a hand snaps');
-        assert(line.items.length > 0, 'there is nothing to sing');
-        assert(Number.isFinite(heard), 'a clock shows a time');
+        assert(time >= 0, 'the time is negative');
+        assert(act.opens >= 0, 'the opening of the hand is negative');
+        assert(act.snaps >= 0, 'the strength of the snap is negative');
+        assert(line.items.length > 0, 'the line has no items');
+        assert(Number.isFinite(heard), 'the time of the song is not finite');
 
         const { cast, figure } = this;
         const struck = act.snaps * read_strike(act.late);
@@ -134,8 +134,8 @@ export class Singer {
     }
 
     private follow(mouth: number): void {
-        assert(mouth >= 0, 'the lips never cross');
-        assert(mouth <= 1, 'a mouth only opens so far');
+        assert(mouth >= 0, 'the opening of the mouth is negative');
+        assert(mouth <= 1, 'the opening of the mouth is greater than 1');
 
         const { cast } = this;
         const head = cast.read('Head');
@@ -152,10 +152,10 @@ export class Singer {
 }
 
 export function read_mouth({ last, late, rested, soon }: Reading): number {
-    assert(last.force <= 1, 'nobody sings louder than loud');
-    assert(late >= 0, 'a note is heard after it is sung');
-    assert(soon >= 0, 'the next note is still to come');
-    assert(rested >= 0, 'a rest follows a note');
+    assert(last.force <= 1, 'the force of the note is greater than 1');
+    assert(late >= 0, 'the time since the note is negative');
+    assert(soon >= 0, 'the time until the next note is negative');
+    assert(rested >= 0, 'the rest time is negative');
 
     const wide = clamp(0.35 + last.force * 0.6 + (last.pitch - PITCH_MIDDLE) * 0.025, 0.4, 0.95);
     const shaken = 0.05 * Math.sin((late - 0.4) * Math.PI * 10) * smooth(0.4, 0.8, late);
@@ -167,7 +167,7 @@ export function read_mouth({ last, late, rested, soon }: Reading): number {
 }
 
 function read_open(time: number): Arm {
-    assert(time >= 0, 'time ran backwards');
+    assert(time >= 0, 'the time is negative');
 
     const drift: Vector = [
         Math.sin(time * 0.6) * 0.12,
@@ -179,7 +179,7 @@ function read_open(time: number): Arm {
 }
 
 function read_snap(late: number): Arm {
-    assert(Number.isFinite(late), 'a snap happens at a moment');
+    assert(Number.isFinite(late), 'the delay is not finite');
 
     const flung = smooth(0, 0.04, late) * (1 - smooth(0.34, 0.66, late));
     const press = smooth(-0.32, -0.08, late) * (1 - smooth(0, 0.05, late));
@@ -200,12 +200,12 @@ function read_stance(
     struck: number,
     { air, high }: Voice,
 ): Stance {
-    assert(near.curls.length === 5, 'a hand has five fingers');
-    assert(far.curls.length === 5, 'a hand has five fingers');
-    assert(Number.isFinite(sway), 'the singer sways');
-    assert(struck >= 0, 'a snap is never undone');
-    assert(air >= 0, 'lungs are never less than empty');
-    assert(Number.isFinite(high), 'the singer sings some note');
+    assert(near.curls.length === 5, 'the near hand does not have 5 fingers');
+    assert(far.curls.length === 5, 'the far hand does not have 5 fingers');
+    assert(Number.isFinite(sway), 'the sway is not finite');
+    assert(struck >= 0, 'the strength of the snap is negative');
+    assert(air >= 0, 'the air level is negative');
+    assert(Number.isFinite(high), 'the pitch level is not finite');
 
     return {
         arms: { Left: near, Right: far },
@@ -230,12 +230,12 @@ function read_stance(
 }
 
 export function read_strike(late: number): number {
-    assert(Number.isFinite(late), 'a snap happens at a moment');
+    assert(Number.isFinite(late), 'the delay is not finite');
 
     if (late < 0) return 0;
 
     const struck = Math.exp(-late * 5.5) * smooth(0, 0.05, late);
-    assert(struck <= 1, 'a snap is never harder than itself');
+    assert(struck <= 1, 'the strength of the snap is greater than 1');
 
     return struck;
 }

@@ -17,9 +17,9 @@ export class Joints {
     private readonly reaches: readonly Vector[];
 
     constructor(parents: readonly number[], rest: readonly Vector[]) {
-        assert(parents.length > 0, 'a player has no joints');
-        assert(parents.length === rest.length, 'every joint rests somewhere');
-        assert(parents.every((parent, slot) => parent < slot), 'a joint hangs on a later one');
+        assert(parents.length > 0, 'the list of parent joints is empty');
+        assert(parents.length === rest.length, 'the numbers of parents and rest positions differ');
+        assert(parents.every((parent, slot) => parent < slot), 'a parent is not before its joint');
 
         this.count = parents.length;
         this.parents = parents;
@@ -32,11 +32,11 @@ export class Joints {
     }
 
     public follow(slot: number, local: Basis): void {
-        assert(slot < this.count, 'the player has no such joint');
-        assert(is_basis(local), 'a joint has a turn');
+        assert(slot < this.count, 'the joint index is out of range');
+        assert(is_basis(local), 'the local rotation is not a valid basis');
 
         const parent = at(this.parents, slot);
-        assert(this.has(parent), 'the joint that holds this one was never placed');
+        assert(this.has(parent), 'the parent joint is not placed');
 
         write_affine(this.held, local, at(this.reaches, slot));
         chain(at(this.poses, slot), at(this.poses, parent), this.held);
@@ -44,28 +44,28 @@ export class Joints {
     }
 
     public has(slot: number): boolean {
-        assert(slot < this.count, 'the player has no such joint');
+        assert(slot < this.count, 'the joint index is out of range');
 
         return this.placed[slot] === 1;
     }
 
     public put(slot: number, { place, turned }: Joint): void {
-        assert(slot < this.count, 'the player has no such joint');
-        assert(is_vector(place), 'a joint is somewhere');
-        assert(is_basis(turned), 'a joint has a turn');
+        assert(slot < this.count, 'the joint index is out of range');
+        assert(is_vector(place), 'the position of the joint is not a valid vector');
+        assert(is_basis(turned), 'the rotation of the joint is not a valid basis');
 
         write_affine(at(this.poses, slot), turned, place);
         this.placed[slot] = 1;
     }
 
     public read(slot: number): Float64Array {
-        assert(this.has(slot), 'the joint was never placed');
+        assert(this.has(slot), 'the joint is not placed');
 
         return at(this.poses, slot);
     }
 
     public read_joint(slot: number): Joint {
-        assert(slot < this.count, 'the player has no such joint');
+        assert(slot < this.count, 'the joint index is out of range');
 
         const pose = this.read(slot);
 

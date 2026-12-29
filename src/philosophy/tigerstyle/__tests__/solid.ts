@@ -31,7 +31,7 @@ export interface Solid {
 export type Keep = (lead: string, place: Vector) => boolean;
 
 export function find_box(places: readonly Vector[]): Box {
-    assert(places.length > 0, 'nothing takes no room');
+    assert(places.length > 0, 'the list of positions is empty');
 
     let [low, high]: [Vector, Vector] = [[FAR, FAR, FAR], [-FAR, -FAR, -FAR]];
 
@@ -40,15 +40,15 @@ export function find_box(places: readonly Vector[]): Box {
         high = [Math.max(high[0], x), Math.max(high[1], y), Math.max(high[2], z)];
     }
 
-    assert(low[0] <= high[0], 'a box is not inside out');
+    assert(low[0] <= high[0], 'the low x of the box is greater than its high x');
 
     return { high, low };
 }
 
 export function find_room(one: Solid, other: Solid, most: number): number {
-    assert(one.corners.length > 0, 'there is nothing to measure from');
-    assert(other.corners.length > 0, 'there is nothing to measure to');
-    assert(most > 0, 'two things are some way apart');
+    assert(one.corners.length > 0, 'the first solid has no corners');
+    assert(other.corners.length > 0, 'the second solid has no corners');
+    assert(most > 0, 'the maximum distance is not positive');
 
     const both = [one, other].map(({ corners, places }) => (
         find_box(corners.map((corner) => at(places, corner)))
@@ -87,8 +87,8 @@ export function find_room(one: Solid, other: Solid, most: number): number {
 }
 
 export function find_sunk(one: Solid, other: Solid): number {
-    assert(one.corners.length > 0, 'there is nothing to go into');
-    assert(other.corners.length > 0, 'there is nothing that goes in');
+    assert(one.corners.length > 0, 'the first solid has no corners');
+    assert(other.corners.length > 0, 'the second solid has no corners');
 
     const places = [...new Set(one.corners)].map((corner) => at(one.places, corner));
     const walls = WAYS.map((way) => Math.max(...places.map((place) => dot(way, place))));
@@ -101,14 +101,14 @@ export function find_sunk(one: Solid, other: Solid): number {
         deepest = Math.max(deepest, deep);
     }
 
-    assert(deepest < FAR, 'there are no walls to go through');
+    assert(deepest < FAR, 'the depth is out of range');
 
     return deepest;
 }
 
 export function pick_solid(skin: Skin, places: readonly Vector[], keep: Keep): Solid {
-    assert(skin.count === places.length, 'every corner is somewhere');
-    assert(typeof keep === 'function', 'some of it is kept');
+    assert(skin.count === places.length, 'the numbers of points and positions differ');
+    assert(typeof keep === 'function', 'the filter callback is not a function');
 
     const kept = places.map((place, index) => keep(at(skin.leads, index), place));
     const corners: number[] = [];
@@ -119,21 +119,21 @@ export function pick_solid(skin: Skin, places: readonly Vector[], keep: Keep): S
         if (triangle.every((corner) => at(kept, corner))) corners.push(...triangle);
     }
 
-    assert(corners.length > 0, 'nothing of the skin is kept');
+    assert(corners.length > 0, 'no triangles of the skin match the filter');
 
     return { corners, places };
 }
 
 export function read_places(cast: Cast, skin: Skin): readonly Vector[] {
-    assert(cast.poses.length > 0, 'nobody is posed');
-    assert(skin.count > 0, 'there is no skin');
+    assert(cast.poses.length > 0, 'the list of poses is empty');
+    assert(skin.count > 0, 'the skin has no points');
 
     return Array.from({ length: skin.count }, (_, index) => read_point(cast, skin, index));
 }
 
 function list_cells([x, y, z]: Vector, size: number): readonly number[] {
-    assert(is_vector([x, y, z]), 'a place is somewhere');
-    assert(size > 0, 'a cell takes some room');
+    assert(is_vector([x, y, z]), 'the position is not a valid vector');
+    assert(size > 0, 'the cell size is not positive');
 
     const steps = [-size, 0, size];
 
@@ -143,9 +143,9 @@ function list_cells([x, y, z]: Vector, size: number): readonly number[] {
 }
 
 function* list_surface({ corners, places }: Solid, { high, low }: Box): Generator<Vector> {
-    assert(corners.length % 3 === 0, 'a surface is made of triangles');
-    assert(places.length > 0, 'a surface has corners');
-    assert(is_vector(high, low), 'a box has two ends');
+    assert(corners.length % 3 === 0, 'the number of corners is not a multiple of 3');
+    assert(places.length > 0, 'the list of positions is empty');
+    assert(is_vector(high, low), 'the corners of the box are not valid vectors');
 
     for (let first = 0; first < corners.length; first += 3) {
         const [one, two, three] = [0, 1, 2].map((corner) => (
@@ -173,9 +173,9 @@ function* list_surface({ corners, places }: Solid, { high, low }: Box): Generato
 }
 
 function meet(one: Box, other: Box, most: number): Box {
-    assert(is_vector(one.low, one.high), 'a box has two ends');
-    assert(is_vector(other.low, other.high), 'a box has two ends');
-    assert(most > 0, 'two things are some way apart');
+    assert(is_vector(one.low, one.high), 'the corners of the first box are not valid vectors');
+    assert(is_vector(other.low, other.high), 'the corners of the second box are not valid vectors');
+    assert(most > 0, 'the maximum distance is not positive');
 
     return {
         high: [
@@ -192,12 +192,12 @@ function meet(one: Box, other: Box, most: number): Box {
 }
 
 function read_cell([x, y, z]: Vector, size: number): number {
-    assert(is_vector([x, y, z]), 'a place is somewhere');
-    assert(size > 0, 'a cell takes some room');
+    assert(is_vector([x, y, z]), 'the position is not a valid vector');
+    assert(size > 0, 'the cell size is not positive');
 
     const [column, row, layer] = [x, y, z].map((value) => Math.floor(value / size) + HALF);
     const cell = ((column ?? 0) * ROW + (row ?? 0)) * ROW + (layer ?? 0);
-    assert(cell >= 0, 'a place lies outside the grid');
+    assert(cell >= 0, 'the cell index is negative');
 
     return cell;
 }

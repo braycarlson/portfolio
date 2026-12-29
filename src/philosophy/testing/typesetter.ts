@@ -11,10 +11,8 @@ const BREAKS_MAX = 200;
 const ENDING_LEAST = 0.4;
 const ENDING_WEIGHT = 4;
 const GAP = 0.36;
-const HEADING_WEIGHT = 2;
 const LEADING = 1.38;
 const LEADING_HEADING = 1.12;
-const LONGEST = 32;
 const SHRINK_MOST = 0.9;
 const SMALL_WORD = 3;
 const SPILL = 1000;
@@ -102,16 +100,15 @@ export class Typesetter {
     private readonly texts = new Map<string, readonly Break[]>();
 
     public find_tall(steps: readonly PageStep[], room: Room): number {
-        assert(steps.length > 0, 'there is nothing to say');
-        assert(room.width > 0, 'there is no room for words');
+        assert(steps.length > 0, 'the list of steps is empty');
+        assert(room.width > 0, 'the width of the text box is not positive');
 
-        const longest = find_longest(steps);
-        const heights = longest.map((step) => this.find_height(step, room, room.size));
+        const heights = steps.map((step) => this.find_height(step, room, room.size));
         const ordered = [...heights].sort((one, other) => other - one);
         const rare = steps.length - Math.ceil(steps.length * USUAL);
         const usual = at(ordered, rare);
 
-        const most = longest.reduce((tall, step, index) => {
+        const most = steps.reduce((tall, step, index) => {
             if (at(heights, index) <= usual) return tall;
             return Math.max(tall, this.find_height(step, room, find_least(room)));
         }, usual);
@@ -120,12 +117,12 @@ export class Typesetter {
     }
 
     public fit_step(step: PageStep, room: Room, tall: number): Note {
-        assert(step.text.length > 0, 'there is nothing to say');
-        assert(room.width > 0, 'there is no room for words');
-        assert(tall > 0, 'there is no room for words');
+        assert(step.text.length > 0, 'the text of the step is empty');
+        assert(room.width > 0, 'the width of the text box is not positive');
+        assert(tall > 0, 'the available height is not positive');
 
         const least = find_least(room);
-        assert(least <= room.size, 'the words grow when they shrink');
+        assert(least <= room.size, 'the minimum font size is greater than the usual size');
 
         let { size } = room;
 
@@ -141,12 +138,12 @@ export class Typesetter {
     public forget_fonts(): void {
         clearCache();
         this.texts.clear();
-        assert(this.texts.size === 0, 'a font is remembered');
+        assert(this.texts.size === 0, 'the text cache is not empty');
     }
 
     private count_lines(writing: Writing, room: Room): number {
-        assert(writing.words.length > 0, 'nothing is written');
-        assert(room.width > room.corner[0], 'the portrait leaves no room for words');
+        assert(writing.words.length > 0, 'the text is empty');
+        assert(room.width > room.corner[0], 'the text box is not wider than the portrait');
 
         const breaks = this.read_breaks(writing);
         const last = breaks.length - 1;
@@ -162,14 +159,14 @@ export class Typesetter {
             first = next;
         }
 
-        assert(count > 0, 'nothing is written');
+        assert(count > 0, 'the number of lines is not positive');
 
         return count;
     }
 
     private find_height(step: PageStep, room: Room, size: number): number {
-        assert(size >= find_least(room), 'the words are too small to read');
-        assert(step.text.length > 0, 'there is nothing to say');
+        assert(size >= find_least(room), 'the font size is less than the minimum');
+        assert(step.text.length > 0, 'the text of the step is empty');
 
         const above = write_heading(step, room, size);
         const high = this.count_lines(above, room) * above.leading;
@@ -180,9 +177,9 @@ export class Typesetter {
     }
 
     private read_breaks({ face, size, words }: Writing): readonly Break[] {
-        assert(face.family.length > 0, 'the words have no font');
-        assert(Number.isInteger(size), 'the words are measured in whole pixels');
-        assert(words.length > 0, 'nothing is written');
+        assert(face.family.length > 0, 'the font family is empty');
+        assert(Number.isInteger(size), 'the font size is not an integer');
+        assert(words.length > 0, 'the text is empty');
 
         const font = `${face.weight} ${size}px ${face.family}`;
         const key = `${font} ${words}`;
@@ -192,7 +189,7 @@ export class Typesetter {
         if (this.texts.size >= TEXTS_MAX) this.texts.clear();
 
         const prepared = prepareWithSegments(words, font);
-        assert(prepared.segments.join('') === words, 'a letter is lost');
+        assert(prepared.segments.join('') === words, 'the segments do not match the text');
 
         const breaks = find_breaks(prepared);
         this.texts.set(key, breaks);
@@ -201,8 +198,8 @@ export class Typesetter {
     }
 
     private set_note(step: PageStep, room: Room, size: number): Note {
-        assert(step.text.length > 0, 'there is nothing to say');
-        assert(size >= find_least(room), 'the words are too small to read');
+        assert(step.text.length > 0, 'the text of the step is empty');
+        assert(size >= find_least(room), 'the font size is less than the minimum');
 
         const above = this.write(room, write_heading(step, room, size));
         const high = above.lines.length * above.leading;
@@ -213,8 +210,8 @@ export class Typesetter {
     }
 
     private write(room: Room, writing: Writing): Block {
-        assert(room.width > room.corner[0], 'the portrait leaves no room for words');
-        assert(writing.words.length > 0, 'nothing is written');
+        assert(room.width > room.corner[0], 'the text box is not wider than the portrait');
+        assert(writing.words.length > 0, 'the text is empty');
 
         const { after, leading, size, top, words } = writing;
         const starts = find_starts(this.read_breaks(writing), writing, room);
@@ -225,16 +222,16 @@ export class Typesetter {
             words: written.slice(start, starts[index + 1]),
         }));
 
-        assert(lines.length > 0, 'nothing is written');
+        assert(lines.length > 0, 'the list of lines is empty');
 
         return { leading, lines, size, top };
     }
 }
 
 function find_breaks({ kinds, segments, widths }: PreparedTextWithSegments): readonly Break[] {
-    assert(segments.length > 0, 'nothing is written');
-    assert(kinds.length === segments.length, 'nobody knows what a segment is');
-    assert(widths.length === segments.length, 'a segment has no width');
+    assert(segments.length > 0, 'the list of segments is empty');
+    assert(kinds.length === segments.length, 'the numbers of kinds and segments differ');
+    assert(widths.length === segments.length, 'the numbers of widths and segments differ');
 
     const breaks: Break[] = [{ cost: 0, end: 0, letters: 0, start: 0 }];
     let letters = 0;
@@ -256,26 +253,17 @@ function find_breaks({ kinds, segments, widths }: PreparedTextWithSegments): rea
 }
 
 function find_indent({ leading, top }: Writing, [wide, tall]: Pair, index: number): number {
-    assert(leading > 0, 'the lines have no height');
-    assert(Math.min(top, wide, tall) >= 0, 'the portrait stands outside of the box');
-    assert(index >= 0, 'the lines are counted from zero');
+    assert(leading > 0, 'the line height is not positive');
+    assert(Math.min(top, wide, tall) >= 0, 'the top of the text or the portrait size is negative');
+    assert(index >= 0, 'the line index is negative');
 
     return top + index * leading < tall ? wide : 0;
 }
 
 function find_least({ size }: Room): number {
-    assert(size > 0, 'the words have no size');
+    assert(size > 0, 'the font size is not positive');
 
     return Math.ceil(size * SHRINK_MOST);
-}
-
-function find_longest(steps: readonly PageStep[]): readonly PageStep[] {
-    assert(steps.length > 0, 'there is nothing to say');
-    assert(steps.every(({ text }) => text.length > 0), 'a step says nothing');
-
-    const known = [...steps].sort((one, other) => weigh(other) - weigh(one));
-
-    return known.slice(0, LONGEST);
 }
 
 function find_next(
@@ -283,10 +271,10 @@ function find_next(
     first: number,
     { count, room, writing }: RowPlace,
 ): number {
-    assert(first < breaks.length - 1, 'the words are over');
-    assert(count >= 0, 'the lines are counted from zero');
-    assert(room.width > room.corner[0], 'the portrait leaves no room for words');
-    assert(writing.leading > 0, 'the lines have no height');
+    assert(first < breaks.length - 1, 'the start of the line is not before the last break');
+    assert(count >= 0, 'the number of lines is negative');
+    assert(room.width > room.corner[0], 'the text box is not wider than the portrait');
+    assert(writing.leading > 0, 'the line height is not positive');
 
     const indent = find_indent(writing, room.corner, count);
     const { start } = at(breaks, first);
@@ -305,9 +293,9 @@ function find_next(
 }
 
 function find_path({ paths, read_price }: Row, breaks: readonly Break[], index: number): Path {
-    assert(paths.length === breaks.length, 'a break has no path');
-    assert(typeof read_price === 'function', 'the lines have no price');
-    assert(index < breaks.length, 'the words are over');
+    assert(paths.length === breaks.length, 'the numbers of paths and breaks differ');
+    assert(typeof read_price === 'function', 'the read_price callback is not a function');
+    assert(index < breaks.length, 'the break index is out of range');
 
     const { cost, end } = at(breaks, index);
     const is_last = index === breaks.length - 1;
@@ -330,10 +318,10 @@ function find_starts(
     writing: Writing,
     { corner, width }: Room,
 ): readonly number[] {
-    assert(breaks.length > 1, 'nothing is written');
-    assert(breaks.length <= BREAKS_MAX, 'the words never end');
-    assert(writing.leading >= writing.size, 'the lines lie on one another');
-    assert(width > corner[0], 'the portrait leaves no room for words');
+    assert(breaks.length > 1, 'the text has fewer than 2 breaks');
+    assert(breaks.length <= BREAKS_MAX, 'the number of breaks exceeds the maximum');
+    assert(writing.leading >= writing.size, 'the line height is less than the font size');
+    assert(width > corner[0], 'the text box is not wider than the portrait');
 
     let best = NOWHERE;
     let paths = breaks.map((_, index) => (index === 0 ? HERE : NOWHERE));
@@ -342,7 +330,7 @@ function find_starts(
         const indent = find_indent(writing, corner, count);
 
         function read_price(wide: number, is_last: boolean): number {
-            assert(wide >= 0, 'the line ends before it begins');
+            assert(wide >= 0, 'the line width is negative');
 
             return price_line(writing, [indent + wide, width], is_last);
         }
@@ -355,15 +343,15 @@ function find_starts(
         if (best.cost < SPILL) break;
     }
 
-    assert(best.starts.length > 0, 'the words have no end');
+    assert(best.starts.length > 0, 'the list of line starts is empty');
 
     return best.starts.map((start) => at(breaks, start).letters);
 }
 
 function price_line(writing: Writing, [wide, width]: Pair, is_last: boolean): number {
-    assert(writing.tail >= 0, 'the arrow has no size');
-    assert(wide >= 0, 'the line ends before it begins');
-    assert(width > 0, 'there is no room for words');
+    assert(writing.tail >= 0, 'the width of the arrow is negative');
+    assert(wide >= 0, 'the line width is negative');
+    assert(width > 0, 'the width of the text box is not positive');
 
     const share = wide / width;
     const share_needed = is_last ? share + writing.tail / width : share;
@@ -371,30 +359,23 @@ function price_line(writing: Writing, [wide, width]: Pair, is_last: boolean): nu
     const missing = is_ending ? Math.max(0, ENDING_LEAST - share) : 1 - share;
     const loose = (is_ending ? ENDING_WEIGHT : 1) * missing ** 2;
     const price = share_needed > 1 ? SPILL * share_needed ** 2 : loose;
-    assert(price >= 0, 'no line is better than a full one');
+    assert(price >= 0, 'the price of the line is negative');
 
     return price;
 }
 
 function price_word(word: string): number {
-    assert(word.length > 0, 'a line ends without a word');
+    assert(word.length > 0, 'the word is empty');
 
     const usual = word.length > SMALL_WORD ? BREAK : BREAK_SMALL_WORD;
 
     return BREAKS[word.slice(-1)] ?? usual;
 }
 
-function weigh({ heading, text }: PageStep): number {
-    assert(heading.length > 0, 'the step has no heading');
-    assert(text.length > 0, 'there is nothing to say');
-
-    return HEADING_WEIGHT * heading.length + text.length;
-}
-
 function write_heading({ heading }: PageStep, room: Room, size: number): Writing {
-    assert(heading.length > 0, 'the step has no heading');
-    assert(room.heading.scale > 0, 'the heading has no size');
-    assert(size > 0, 'the words have no size');
+    assert(heading.length > 0, 'the heading of the step is empty');
+    assert(room.heading.scale > 0, 'the scale of the heading is not positive');
+    assert(size > 0, 'the font size is not positive');
 
     const title = Math.round(size * room.heading.scale);
 
@@ -411,10 +392,10 @@ function write_heading({ heading }: PageStep, room: Room, size: number): Writing
 }
 
 function write_text({ text }: PageStep, room: Room, size: number, high: number): Writing {
-    assert(text.length > 0, 'there is nothing to say');
-    assert(room.width > 0, 'there is no room for words');
-    assert(size > 0, 'the words have no size');
-    assert(high > 0, 'the text stands on its heading');
+    assert(text.length > 0, 'the text of the step is empty');
+    assert(room.width > 0, 'the width of the text box is not positive');
+    assert(size > 0, 'the font size is not positive');
+    assert(high > 0, 'the height of the heading is not positive');
 
     return {
         after: '',

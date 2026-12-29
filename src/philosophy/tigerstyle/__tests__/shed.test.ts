@@ -70,8 +70,8 @@ interface Strand {
 }
 
 async function create_bench(group = CURTAIN, fall = FALL): Promise<Bench> {
-    assert(group.startsWith('drop'), 'only the layers that fall are shed');
-    assert(fall.drag > 0, 'the air slows a stroke down');
+    assert(group.startsWith('drop'), 'the group name does not start with drop');
+    assert(fall.drag > 0, 'the drag is not positive');
 
     const cast = await create_library().load(layout, address);
     pose(cast, 20);
@@ -84,9 +84,9 @@ async function create_bench(group = CURTAIN, fall = FALL): Promise<Bench> {
 }
 
 function create_strands(bench: Bench, group: string, fall: Fall): readonly Strand[] {
-    assert(bench.strokes.length > 0, 'nothing falls');
-    assert(group.length > 0, 'the strokes share a group');
-    assert(fall.pile >= 0, 'the strokes pile up from the floor');
+    assert(bench.strokes.length > 0, 'the list of strokes is empty');
+    assert(group.length > 0, 'the group name is empty');
+    assert(fall.pile >= 0, 'the height of the pile is negative');
 
     const random = create_random(group.length * 7 + group.charCodeAt(group.length - 1));
     const levels = bench.strokes.map(() => Math.fround(0.06 + random() * fall.pile));
@@ -121,9 +121,9 @@ function create_strands(bench: Bench, group: string, fall: Fall): readonly Stran
 }
 
 function join({ nodes, rests }: Strand, from: number, to: number, strength: number): void {
-    assert(nodes.length === rests.length, 'a strand keeps its points');
-    assert(from < to, 'a link leads down the strand');
-    assert(strength >= 0, 'a link never pushes its ends apart');
+    assert(nodes.length === rests.length, 'the numbers of nodes and rest positions differ');
+    assert(from < to, 'the first node of the link is not before the second node');
+    assert(strength >= 0, 'the strength of the link is negative');
 
     const [start, end] = [at(nodes, from), at(nodes, to)];
     const long = distance(at(rests, from), at(rests, to));
@@ -134,9 +134,9 @@ function join({ nodes, rests }: Strand, from: number, to: number, strength: numb
 }
 
 function land({ level, nodes, speeds }: Strand, olds: readonly Vector[]): boolean {
-    assert(olds.length === nodes.length, 'a strand keeps its points');
-    assert(speeds.length === nodes.length, 'a strand keeps its points');
-    assert(level > 0, 'the floor is below the pile');
+    assert(olds.length === nodes.length, 'the numbers of old and new nodes differ');
+    assert(speeds.length === nodes.length, 'the numbers of speeds and nodes differ');
+    assert(level > 0, 'the rest level of the strand is not positive');
 
     let rested = true;
 
@@ -153,9 +153,9 @@ function land({ level, nodes, speeds }: Strand, olds: readonly Vector[]): boolea
 }
 
 function let_fall(strand: Strand, fall: Fall, clock: number): void {
-    assert(strand.nodes.length === NODES, 'a strand keeps its points');
-    assert(fall.drag > 0, 'the air slows a stroke down');
-    assert(clock > 0, 'nothing has fallen yet');
+    assert(strand.nodes.length === NODES, 'the strand does not have 20 nodes');
+    assert(fall.drag > 0, 'the drag is not positive');
+    assert(clock > 0, 'the clock is not positive');
 
     if (strand.rested) return;
     if (clock < strand.start) return;
@@ -202,20 +202,20 @@ function let_fall(strand: Strand, fall: Fall, clock: number): void {
 }
 
 function list_nodes(points: readonly Vector[]): readonly Vector[] {
-    assert(points.length === SHED_POINTS, 'a stroke is not drawn whole');
+    assert(points.length === SHED_POINTS, 'the stroke does not have 39 points');
 
     return points.filter((_, point) => point % 2 === 0);
 }
 
 function measure(nodes: readonly Vector[]): number {
-    assert(nodes.length > 1, 'a stroke leads from one place to another');
+    assert(nodes.length > 1, 'the stroke has fewer than 2 nodes');
 
     return nodes.slice(1).reduce((sum, node, index) => sum + distance(at(nodes, index), node), 0);
 }
 
 function pose(cast: Cast, degrees: number): void {
-    assert(cast.layout.bones.length > 0, 'nobody is posed');
-    assert(Number.isFinite(degrees), 'the singer faces somewhere');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(Number.isFinite(degrees), 'the angle is not finite');
 
     cast.put([2, 0, 1], degrees);
 
@@ -223,8 +223,8 @@ function pose(cast: Cast, degrees: number): void {
 }
 
 function read_drawn({ shed }: Bench, stroke: number): readonly Vector[] {
-    assert(shed.loose, 'the strokes still hang where they were painted');
-    assert(stroke >= 0, 'the strokes are counted from zero');
+    assert(shed.loose, 'the strokes are not released');
+    assert(stroke >= 0, 'the stroke index is negative');
 
     const { painted } = shed.ink;
 
@@ -236,9 +236,9 @@ function read_drawn({ shed }: Bench, stroke: number): readonly Vector[] {
 }
 
 function read_painted({ cast, strokes }: Bench, stroke: number, point: number): Vector {
-    assert(cast.poses.length > 0, 'nobody is posed');
-    assert(point < SHED_POINTS, 'the stroke has no such point');
-    assert(stroke < strokes.length, 'there is no such stroke');
+    assert(cast.poses.length > 0, 'the list of poses is empty');
+    assert(point < SHED_POINTS, 'the point index is out of range');
+    assert(stroke < strokes.length, 'the stroke index is out of range');
 
     const { bones, lines, weights } = at(strokes, stroke);
     const spot = Array.from(lines.subarray(point * INK_FIELDS, point * INK_FIELDS + 3));
@@ -261,11 +261,11 @@ function read_painted({ cast, strokes }: Bench, stroke: number, point: number): 
 
 afterAll(() => { mock.restore(); });
 
-describe('the curtain that falls', () => {
+describe('Shed', () => {
     test.each([
         ['curtain', CURTAIN, FALL],
         ['fringe', FRINGE, FLUTTERS],
-    ])('moves each strand of the %s by the plain laws of its fall', async (_, group, fall) => {
+    ])('moves the strands of the %s like the reference model', async (_, group, fall) => {
         const bench = await create_bench(group, fall);
         const strands = create_strands(bench, group, fall);
         bench.shed.release();
@@ -290,7 +290,7 @@ describe('the curtain that falls', () => {
         }
     });
 
-    test('hangs on the singer until each strand lets go', async () => {
+    test('a strand follows the singer until its own start time', async () => {
         const bench = await create_bench();
         const { cast, shed, strokes } = bench;
         const late = strokes.map(({ lines }) => at(lines, INK_FIELDS - 1) * FALL.late);
@@ -310,7 +310,7 @@ describe('the curtain that falls', () => {
         expect(Math.max(...hung)).toBeLessThan(1e-4);
     });
 
-    test('is not drawn again once every strand rests', async () => {
+    test('does not update the ink after all strands are at rest', async () => {
         const { shed } = await create_bench(FRINGE, { ...FLUTTERS, bend: 0, flutter: 0 });
         const fill = spyOn(shed.ink, 'fill');
         shed.release();
@@ -327,7 +327,7 @@ describe('the curtain that falls', () => {
         expect([...painted]).toEqual(rested);
     });
 
-    test('falls in the same way at 30 frames a second as at 60', async () => {
+    test('has the same result at 30 and at 60 frames per second', async () => {
         const [slow, quick] = [await create_bench(), await create_bench()];
         slow.shed.release();
         quick.shed.release();
@@ -341,7 +341,7 @@ describe('the curtain that falls', () => {
         expect(slow.shed.ink.painted).toEqual(quick.shed.ink.painted);
     });
 
-    test('tells the shader how each point lies along its stroke', async () => {
+    test('writes the distance along the stroke and the direction of each point', async () => {
         const bench = await create_bench();
         const { shed, strokes } = bench;
         shed.release();
@@ -373,7 +373,7 @@ describe('the curtain that falls', () => {
         }
     });
 
-    test('leaves from where it was painted', async () => {
+    test('release starts the strands at their painted positions', async () => {
         const bench = await create_bench();
         bench.shed.release();
 
@@ -388,7 +388,7 @@ describe('the curtain that falls', () => {
         }
     });
 
-    test('is drawn in smooth strands that keep their length all the way down', async () => {
+    test('draws smooth strands whose length is nearly constant', async () => {
         const bench = await create_bench();
         const { shed, strokes } = bench;
         shed.release();
@@ -414,7 +414,7 @@ describe('the curtain that falls', () => {
         }
     });
 
-    test('comes to rest on the floor and stays there', async () => {
+    test('the strands reach the floor and stop moving', async () => {
         const bench = await create_bench();
         const { shed, strokes } = bench;
         shed.release();

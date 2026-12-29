@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('use_spotify', () => {
-    test('a hidden tab asks for nothing until it is shown', async () => {
+    test('a hidden tab sends no request until it is visible', async () => {
         const { requests, tab } = open_browser([create_song()]);
         tab.hide();
 
@@ -45,7 +45,7 @@ describe('use_spotify', () => {
         await Bun.sleep(0);
     });
 
-    test('an open page asks again every thirty seconds', async () => {
+    test('a request is sent at intervals of 30 seconds', async () => {
         vi.useFakeTimers();
 
         const { requests } = open_browser([create_song(), create_song(), create_song()]);
@@ -74,7 +74,7 @@ describe('use_spotify', () => {
         expect(requests).toHaveLength(3);
     });
 
-    test('a page that was left asks for nothing', async () => {
+    test('no request is sent after the component is unmounted', async () => {
         const { requests, tab } = open_browser([create_song()]);
         const { leave } = visit(use_spotify);
         await Bun.sleep(0);

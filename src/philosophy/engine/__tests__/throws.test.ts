@@ -20,8 +20,8 @@ interface Way {
 }
 
 function fall({ from, top }: Thrown, seconds: number): Way {
-    assert(seconds > 0, 'a throw takes time');
-    assert(top > from[1], 'a throw goes up first');
+    assert(seconds > 0, 'the number of seconds is not positive');
+    assert(top > from[1], 'the top of the throw is not above the start');
 
     const part = seconds / PARTS;
     let height = from[1];
@@ -38,21 +38,21 @@ function fall({ from, top }: Thrown, seconds: number): Way {
 }
 
 function pick_throw(random: Random): Thrown {
-    assert(typeof random === 'function', 'a throw is picked by chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const from = [0, 1 + 2 * random(), 0] as const;
     const to = [4 * random(), 1 + 2 * random(), random()] as const;
     const top = Math.max(from[1], to[1]) + 0.05 + 3 * random();
-    assert(top > from[1], 'a throw goes up first');
+    assert(top > from[1], 'the top of the throw is not above the start');
 
     return { from, to, top };
 }
 
-describe('a throw', () => {
+describe('find_seconds and find_top', () => {
     const random = create_random(31);
     const throws = Array.from({ length: THROWS }, () => pick_throw(random));
 
-    test('lasts for as long as a body takes to go up and come down', () => {
+    test('find_seconds returns the duration of a simulated flight', () => {
         for (const thrown of throws) {
             const { from, to, top } = thrown;
             const { end, highest } = fall(thrown, find_seconds(from, to, top));
@@ -62,13 +62,13 @@ describe('a throw', () => {
         }
     });
 
-    test('that has to last so long goes as high as the one that does', () => {
+    test('find_top is the inverse of find_seconds', () => {
         for (const { from, to, top } of throws) {
             expect(find_top(from, to, find_seconds(from, to, top))).toBeCloseTo(top, 9);
         }
     });
 
-    test('can not climb further than there is time for', () => {
+    test('find_top throws if the duration is too short for the height difference', () => {
         expect(() => find_top([0, 0, 0], [1, 3, 0], 0.1)).toThrow();
         expect(() => find_top([0, 3, 0], [1, 0, 0], 0.1)).toThrow();
     });

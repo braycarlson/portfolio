@@ -16,7 +16,7 @@ export interface Shards {
 }
 
 function create_seeds(random: Random): readonly Vector[] {
-    assert(typeof random === 'function', 'the shards need a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const seeds: Vector[] = [];
 
@@ -45,8 +45,8 @@ function create_seeds(random: Random): readonly Vector[] {
 }
 
 function find_nearest(seeds: Float32Array, x: number, y: number, z: number) {
-    assert(seeds.length === SHARD_TOTAL * 4, 'a seed is missing');
-    assert(Number.isFinite(x + y + z), 'a probe is a spot on the glass');
+    assert(seeds.length === SHARD_TOTAL * 4, 'the length of the seed data is incorrect');
+    assert(Number.isFinite(x + y + z), 'the position of the probe is not finite');
 
     let closest = -2;
     let owner = 0;
@@ -65,7 +65,7 @@ function find_nearest(seeds: Float32Array, x: number, y: number, z: number) {
 }
 
 function measure_reach(seeds: Float32Array): readonly number[] {
-    assert(seeds.length === SHARD_TOTAL * 4, 'a seed is missing');
+    assert(seeds.length === SHARD_TOTAL * 4, 'the length of the seed data is incorrect');
 
     const reach = Array.from({ length: SHARD_TOTAL }, () => 0);
 
@@ -82,7 +82,7 @@ function measure_reach(seeds: Float32Array): readonly number[] {
 }
 
 export function create_shards(random: Random): Shards {
-    assert(typeof random === 'function', 'the shards need a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const homes = create_seeds(random);
     const seeds = new Float32Array(homes.flatMap((home) => [...home, 0]));

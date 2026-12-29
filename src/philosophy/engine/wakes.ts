@@ -65,8 +65,8 @@ export interface Swell {
 }
 
 function fade_at(far: number, reach: number): Pair {
-    assert(far >= 0, 'a distance can not be negative');
-    assert(reach > 0, 'the waves start somewhere');
+    assert(far >= 0, 'the distance is negative');
+    assert(reach > 0, 'the reach of the waves is not positive');
 
     const wide = (1 - REACH_KEPT) * reach;
     const share = clamp((far - REACH_KEPT * reach) / wide, 0, 1);
@@ -75,20 +75,20 @@ function fade_at(far: number, reach: number): Pair {
 }
 
 function far_of(column: number): number {
-    assert(column < COLUMNS, 'the profile ends before that');
+    assert(column < COLUMNS, 'the column index is out of range');
 
     return FAR_MAX * (column / (COLUMNS - 1)) ** 2;
 }
 
 function slice_of(depth: number, size: number): number {
-    assert(Number.isFinite(depth), 'a slice lies at some depth');
-    assert(size > 0, 'whatever is sliced can be seen');
+    assert(Number.isFinite(depth), 'the depth of the slice is not finite');
+    assert(size > 0, 'the size of the wader is not positive');
 
     return Math.PI * Math.max(0, size ** 2 - depth ** 2);
 }
 
 export function create_spread(curves: RingCurves): Spread {
-    assert(curves.heights.length > 0, 'the waves have no shape');
+    assert(curves.heights.length > 0, 'the list of wave heights is empty');
 
     const heights = new Float32Array(COLUMNS * WAVES);
     const slopes = new Float32Array(COLUMNS * WAVES);
@@ -124,9 +124,9 @@ export class Wake {
     public surge = 0;
 
     constructor(spread: Spread, [x, y, z]: Vector, seed: number) {
-        assert(spread.heights.length === COLUMNS * WAVES, 'the waves are cut short');
-        assert(is_vector([x, y, z]), 'whatever wades is at a spot');
-        assert(Number.isFinite(seed), 'no two falls look the same');
+        assert(spread.heights.length === COLUMNS * WAVES, 'the length of the spread is incorrect');
+        assert(is_vector([x, y, z]), 'the position of the wake is not a valid vector');
+        assert(Number.isFinite(seed), 'the seed of the wake is not finite');
 
         this.center = [x, z];
         this.seed = seed;
@@ -134,8 +134,8 @@ export class Wake {
     }
 
     private push(from: number, to: number, size: number): void {
-        assert(Number.isFinite(from + to), 'whatever wades is at some depth');
-        assert(size > 0, 'whatever wades can be seen');
+        assert(Number.isFinite(from + to), 'the start or the end depth is not finite');
+        assert(size > 0, 'the size of the wader is not positive');
 
         const low = Math.max(0, Math.min(from, to) - size);
         const high = Math.max(from, to) + size;
@@ -158,7 +158,7 @@ export class Wake {
     }
 
     private rise(pace: number): void {
-        assert(Number.isFinite(pace), 'the water in the middle moves at some pace');
+        assert(Number.isFinite(pace), 'the speed of the water level is not finite');
 
         const peaks = this.hole === 0 && pace < this.pace && this.pace > SPURT_PACE;
         this.spurt = peaks && !this.spurted ? this.pace : 0;
@@ -167,7 +167,7 @@ export class Wake {
     }
 
     private spill(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { profile, reach, spread, swings } = this;
         const shown = 1 - smooth(LIFE_SECONDS - FADE_SECONDS, LIFE_SECONDS, this.clock);
@@ -200,7 +200,7 @@ export class Wake {
     }
 
     private swing(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { swings } = this;
 
@@ -229,7 +229,7 @@ export class Wake {
 
     public get reach(): number {
         const reach = Math.min(FAR_MAX, REACH_FIRST + PACE_LONGEST * this.late);
-        assert(reach > 0, 'the waves start somewhere');
+        assert(reach > 0, 'the reach of the waves is not positive');
 
         return reach;
     }
@@ -237,7 +237,7 @@ export class Wake {
     public get rough(): number {
         const broken = smooth(0, ROUGH_WIDE, this.widest);
         const rough = ROUGH_MOST * broken * (1 - smooth(0, ROUGH_SECONDS, this.clock));
-        assert(rough >= 0, 'water is smooth or rough');
+        assert(rough >= 0, 'the roughness is negative');
 
         return rough;
     }
@@ -247,7 +247,7 @@ export class Wake {
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.clock = this.hole > 0 ? 0 : this.clock + elapsed;
         this.late += elapsed;
@@ -256,8 +256,8 @@ export class Wake {
     }
 
     public follow(from: Vector, to: Vector, size: number): void {
-        assert(is_vector(from, to), 'whatever wades goes from one spot to another');
-        assert(size > 0, 'whatever wades can be seen');
+        assert(is_vector(from, to), 'the start or the end position is not a valid vector');
+        assert(size > 0, 'the size of the wader is not positive');
 
         this.push(-from[1], -to[1], size);
 
@@ -277,7 +277,7 @@ export class Wake {
     }
 
     public height_at(x: number, z: number): number {
-        assert(Number.isFinite(x + z), 'the water is read at a spot');
+        assert(Number.isFinite(x + z), 'the position is not finite');
 
         const [aside, along] = [x - this.center[0], z - this.center[1]];
         const far = Math.hypot(aside, along);
@@ -294,13 +294,13 @@ export class Wake {
         const even = mix(low, at(this.profile, (left + 1) * PARTS), column - left);
         const ahead = this.lead[0] * aside + this.lead[1] * along;
         const height = even * (1 + ahead / Math.hypot(far, LEAD_NEAR));
-        assert(Number.isFinite(height), 'the water is out of range');
+        assert(Number.isFinite(height), 'the water height is not finite');
 
         return height;
     }
 
     public read(x: number, z: number): Swell {
-        assert(Number.isFinite(x + z), 'the water is read at a spot');
+        assert(Number.isFinite(x + z), 'the position is not finite');
 
         let height = 0;
         let slope_x = 0;

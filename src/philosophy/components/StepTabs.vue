@@ -48,7 +48,7 @@ const tabs = useTemplateRef<HTMLElement>('tabs');
 const lit = computed(() => ended || is_lit(next, step, steps.length));
 
 function follow(event: MouseEvent): void {
-    assert(next.href.length > 0, 'the way on leads somewhere');
+    assert(next.href.length > 0, 'the link of the next scene is empty');
 
     if (next.kind === 'Next story') return;
 

@@ -62,10 +62,10 @@ export class Playback implements Viewer {
     public readonly world: World;
 
     constructor({ camera, measure, scene, world }: PlaybackOptions) {
-        assert(camera instanceof Camera, 'a scene is seen through a camera');
-        assert(typeof measure === 'function', 'the page can not be measured');
+        assert(camera instanceof Camera, 'the camera is not an instance of Camera');
+        assert(typeof measure === 'function', 'the measure callback is not a function');
         assert(scene.seconds.length > 0, 'the scene has no steps');
-        assert(world.balls.length > 0, 'a scene needs a world with balls in it');
+        assert(world.balls.length > 0, 'the world has no balls');
 
         this.camera = camera;
         this.measure = measure;
@@ -82,7 +82,7 @@ export class Playback implements Viewer {
     }
 
     private aim(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const { height, width } = this.measure();
 
@@ -95,7 +95,7 @@ export class Playback implements Viewer {
     }
 
     private enter(step: number): void {
-        assert(step < this.scene.steps.length, 'the scene has no such step');
+        assert(step < this.scene.steps.length, 'the step index is out of range');
 
         this.begun = true;
         this.clock = 0;
@@ -104,8 +104,8 @@ export class Playback implements Viewer {
     }
 
     private find_close(view: View, wanted: CloseUp): Lens {
-        assert(view.lens.distance > 0, 'the camera stands back from what it looks at');
-        assert(wanted.zoom_max >= 1, 'a close up is never further away');
+        assert(view.lens.distance > 0, 'the camera distance is not positive');
+        assert(wanted.zoom_max >= 1, 'the maximum zoom is less than 1');
 
         if (this.close?.view !== view) this.close = null;
         if (this.close?.wanted !== wanted) this.close = null;
@@ -119,7 +119,7 @@ export class Playback implements Viewer {
     private find_goal(): Lens {
         const { close_up, framing } = this.scene;
         const layout = this.measure();
-        assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
+        assert(Math.min(layout.width, layout.height) > 0, 'the page size is not positive');
 
         if (this.aims?.layout !== layout) this.aims = { layout, views: new Map() };
 
@@ -131,8 +131,8 @@ export class Playback implements Viewer {
     }
 
     private leads_to({ seconds, step }: Moment): boolean {
-        assert(seconds >= 0, 'a moment comes after the start of its step');
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(seconds >= 0, 'the step time is negative');
+        assert(step >= 0, 'the step index is negative');
 
         if (!this.begun) return false;
 
@@ -142,14 +142,14 @@ export class Playback implements Viewer {
     private load(): Scene {
         this.world.reset();
         const scene = new this.scene_class(this.world);
-        assert(scene.steps.length === this.scene_class.seconds.length, 'a step has no length');
+        assert(scene.steps.length === this.scene_class.seconds.length, 'the step counts differ');
         scene.prepare();
 
         return scene;
     }
 
     private rewind(step: number): void {
-        assert(step >= 0, 'the steps are counted from zero');
+        assert(step >= 0, 'the step index is negative');
 
         this.scene = this.load();
         this.focus = this.scene.focus;
@@ -175,7 +175,7 @@ export class Playback implements Viewer {
 
     public get over(): boolean {
         const late = this.clock - this.step_seconds;
-        assert(Number.isFinite(late), 'a step takes some time');
+        assert(Number.isFinite(late), 'the time since the end of the step is not finite');
 
         if (late < 0) return false;
 
@@ -188,13 +188,13 @@ export class Playback implements Viewer {
 
     public get share(): number {
         const share = clamp(this.clock / this.step_seconds, 0, 1);
-        assert(share >= 0, 'a step can not be played less than not at all');
+        assert(share >= 0, 'the share is negative');
 
         return share;
     }
 
     public advance(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const paced = this.world.advance(elapsed);
         this.scene.advance(paced, elapsed);
@@ -205,14 +205,14 @@ export class Playback implements Viewer {
     }
 
     public begin(step: number): void {
-        assert(step < this.scene.steps.length, 'the scene has no such step');
+        assert(step < this.scene.steps.length, 'the step index is out of range');
 
         this.sought = null;
         this.enter(step);
     }
 
     public chase(budget: number): void {
-        assert(budget > 0, 'a chase takes time');
+        assert(budget > 0, 'the time budget is not positive');
 
         const { sought } = this;
 
@@ -243,15 +243,15 @@ export class Playback implements Viewer {
     }
 
     public seek({ seconds, step }: Moment): void {
-        assert(step < this.scene.steps.length, 'the scene has no such step');
-        assert(seconds >= 0, 'a moment comes after the start of its step');
+        assert(step < this.scene.steps.length, 'the step index is out of range');
+        assert(seconds >= 0, 'the step time is negative');
 
         this.sought = { seconds, step };
     }
 
     public settle(): void {
         const { height, width } = this.measure();
-        assert(Math.min(height, width) > 0, 'the page has no size');
+        assert(Math.min(height, width) > 0, 'the page size is not positive');
 
         this.camera.snap(this.find_goal());
         this.size = `${width} ${height}`;
@@ -262,7 +262,7 @@ export class Playback implements Viewer {
     }
 
     public still(step: number): void {
-        assert(step < this.scene.steps.length, 'the scene has no such step');
+        assert(step < this.scene.steps.length, 'the step index is out of range');
 
         this.begun = false;
         this.sought = null;

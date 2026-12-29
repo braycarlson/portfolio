@@ -7,8 +7,8 @@ export interface UniformPlace {
 }
 
 export function is_sent(sent: Float32Array, values: ArrayLike<number>): boolean {
-    assert(values.length > 0, 'there is nothing to send');
-    assert(sent !== values, 'the numbers are compared with themselves');
+    assert(values.length > 0, 'the list of values is empty');
+    assert(sent !== values, 'the sent values and the new values are the same array');
 
     if (sent.length !== values.length) return false;
 
@@ -23,14 +23,14 @@ export function list_uniforms(
     gl: WebGL2RenderingContext,
     handle: WebGLProgram,
 ): readonly UniformPlace[] {
-    assert(!gl.isContextLost(), 'the drawing context is lost');
-    assert(gl.isProgram(handle), 'there is no program to read');
+    assert(!gl.isContextLost(), 'the WebGL context is lost');
+    assert(gl.isProgram(handle), 'the handle is not a WebGL program');
 
     const total = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number;
 
     return Array.from({ length: total }, (_, index) => index).flatMap((index) => {
         const info = gl.getActiveUniform(handle, index);
-        assert(info !== null, 'the program lost one of its uniforms');
+        assert(info !== null, 'the program has no uniform at this index');
 
         const { name, type } = info;
         const place = gl.getUniformLocation(handle, name);

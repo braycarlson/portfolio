@@ -22,7 +22,7 @@ function find_clock(): number {
 }
 
 async function load_atlas(strips: readonly number[]): Promise<Atlas> {
-    assert(strips.length > 0, 'there is nothing to load');
+    assert(strips.length > 0, 'the list of strips is empty');
 
     const { gl } = open_graphics(SIZE);
     const queue = new Queue({ read_clock: find_clock, wait_for_frame: wait, wait_for_turn: wait });
@@ -36,8 +36,8 @@ async function wait(): Promise<void> {
     return Promise.resolve();
 }
 
-describe('the atlas', () => {
-    test.each(PARTS)('holds the $part of every strip in its place', async (one) => {
+describe('Atlas', () => {
+    test.each(PARTS)('load copies the $part of each strip to its position', async (one) => {
         const { part, share, stack } = one;
         const { handle, levels } = (await load_atlas(EVERYTHING))[stack];
         const lost: string[] = [];
@@ -59,7 +59,7 @@ describe('the atlas', () => {
         expect(lost).toEqual([]);
     });
 
-    test.each(EVERYTHING)('puts strip %d nowhere else', async (strip) => {
+    test.each(EVERYTHING)('load fills rows only in the page of strip %d', async (strip) => {
         const { layer, tall } = at(STRIPS, strip);
         const { colors } = await load_atlas([strip]);
 

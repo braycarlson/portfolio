@@ -12,16 +12,16 @@ const LANE_FIRST = 17;
 const LANE_SECOND = 48;
 
 export function read_lane(lane: number): number {
-    assert(lane >= 0, 'the lanes are counted from the kerb');
-    assert(lane < LANES, 'the road has six lanes');
+    assert(lane >= 0, 'the lane index is negative');
+    assert(lane < LANES, 'the lane index is out of range');
 
     return lane === 0 ? LANE_FIRST : LANE_SECOND + (lane - 1) * LANE_WIDE;
 }
 
 export function read_spot(along: number, across: number, high = 0): Vector {
-    assert(Number.isFinite(along), 'a street is measured along the kerb');
-    assert(Number.isFinite(across), 'a street is measured from the kerb');
-    assert(Number.isFinite(high), 'a place has a height');
+    assert(Number.isFinite(along), 'the position along the street is not finite');
+    assert(Number.isFinite(across), 'the position across the street is not finite');
+    assert(Number.isFinite(high), 'the height is not finite');
 
     return [
         KERB[0] + ALONG[0] * along + ACROSS[0] * across,

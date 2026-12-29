@@ -239,10 +239,10 @@ export class MakeTheRoadsBigger implements Scene {
     private world = 0;
 
     private constructor(street: Cast, bus: Cast, cars: readonly Cast[], trails: Ink) {
-        assert(bus.layout.bones.length === 4, 'the bus and its band hang on four bones');
-        assert(cars.length === CARS, 'the queue is not complete');
-        assert(street.layout.rigs !== undefined, 'nobody waits at the kerb');
-        assert(trails !== null, 'there is no ink for the lights');
+        assert(bus.layout.bones.length === 4, 'the bus does not have 4 bones');
+        assert(cars.length === CARS, 'the number of cars is incorrect');
+        assert(street.layout.rigs !== undefined, 'the street cast has no rigs');
+        assert(trails !== null, 'the ink of the trails is null');
 
         this.bus = bus;
         this.cars = cars;
@@ -253,7 +253,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     public static async load(library: Library): Promise<MakeTheRoadsBigger> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [street, bus, ...cars] = await Promise.all([
             library.load(street_layout, street_address),
@@ -268,8 +268,8 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { spent, started } = now;
 
@@ -326,7 +326,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private halt(): void {
-        assert(this.flowing >= 0, 'time ran backwards');
+        assert(this.flowing >= 0, 'the flow time is negative');
 
         const along = this.moved + read_away(this.flowing, 0);
         this.moved = along < QUEUE_FAR ? along : QUEUE_BACK;
@@ -334,7 +334,7 @@ export class MakeTheRoadsBigger implements Scene {
 
     private paint(): void {
         this.trails.clear();
-        assert(this.passed >= 0, 'time ran backwards');
+        assert(this.passed >= 0, 'the elapsed time is negative');
 
         for (let lane = 0; lane < LANES; lane += 1) {
             const since = Math.max(0, this.passed - 1.2 - lane * 0.32);
@@ -346,7 +346,7 @@ export class MakeTheRoadsBigger implements Scene {
 
     private pose_bus(): void {
         const { bus, ride } = this;
-        assert(Number.isFinite(ride.along), 'the bus is lost');
+        assert(Number.isFinite(ride.along), 'the position of the bus is not finite');
 
         const beat = this.world / BEAT * Math.PI;
         const sway = Math.sin(beat / 2) * 0.5;
@@ -359,7 +359,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private pose_cars(started: number): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         for (const [index, car] of this.cars.entries()) {
             const slot = read_slot(this.waited, index);
@@ -377,7 +377,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private pose_man(spent: number): void {
-        assert(spent >= 0, 'time ran backwards');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const { clock, man, step } = this;
         const time = clock % LOOP;
@@ -429,7 +429,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private read_glows(started: number): readonly Glow[] {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const lit = smooth(0.8, 2.6, started);
         const near = this.cars.slice(0, 2).flatMap((car): readonly Glow[] => (
@@ -459,7 +459,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private read_look(): Look {
-        assert(this.high >= 0, 'the camera is up or down');
+        assert(this.high >= 0, 'the camera height is negative');
 
         return {
             ...LOOK,
@@ -469,7 +469,7 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private show(started: number): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         const { flow, passed, street } = this;
         const grown = smooth(0.4, 3.2, started);
@@ -505,9 +505,9 @@ export class MakeTheRoadsBigger implements Scene {
     }
 
     private sound(name: string, from: number, fits: boolean): void {
-        assert(name.length > 0, 'a horn makes some sound');
-        assert(from >= 0, 'a horn sounds after the scene has opened');
-        assert(typeof fits === 'boolean', 'a word fits the picture or not');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(from >= 0, 'the start time is negative');
+        assert(typeof fits === 'boolean', 'the fits flag is not a boolean');
 
         const late = this.honked % HONK_EVERY - from;
         const hushed = smooth(0, 0.6, this.flow);
@@ -523,7 +523,7 @@ export class MakeTheRoadsBigger implements Scene {
 }
 
 function read_vector([x = 0, y = 0, z = 0]: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'a place is somewhere');
+    assert(Number.isFinite(x + y + z), 'the position is not finite');
 
     return [x, y, z];
 }

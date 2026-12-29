@@ -16,9 +16,9 @@ export class Trail {
     private waited = 0;
 
     constructor(rows: number, life: number, wait: number) {
-        assert(rows > 0, 'a trail has at least one row');
-        assert(life > 0, 'smoke lives for a while');
-        assert(wait > 0, 'the rows follow each other');
+        assert(rows > 0, 'the number of rows is not positive');
+        assert(life > 0, 'the lifetime of the smoke is not positive');
+        assert(wait > 0, 'the interval between the rows is not positive');
 
         this.births = new Float64Array(rows).fill(NEVER);
         this.life = life;
@@ -30,8 +30,8 @@ export class Trail {
     }
 
     public advance(step: number, breathes: boolean): boolean {
-        assert(step > 0, 'smoke only moves forward');
-        assert(typeof breathes === 'boolean', 'somebody breathes or nobody does');
+        assert(step > 0, 'the time step is not positive');
+        assert(typeof breathes === 'boolean', 'the breathes flag is not a boolean');
 
         this.clock += step;
         this.waited += step;
@@ -74,7 +74,7 @@ export class Trail {
         const rows = this.births.length;
         const count = ages.first + ages.count;
         const first = this.row - count + 1;
-        assert(count <= rows, 'the trail is longer than its rows');
+        assert(count <= rows, 'the length of the trail exceeds the number of rows');
 
         if (first >= 0) return [{ count, first }];
 
@@ -82,7 +82,7 @@ export class Trail {
     }
 
     private is_alive(age: number): boolean {
-        assert(age >= 0, 'the rows are counted from the newest');
+        assert(age >= 0, 'the age of the row is negative');
 
         const { births, row } = this;
         const born = births[row >= age ? row - age : row - age + births.length] ?? NEVER;

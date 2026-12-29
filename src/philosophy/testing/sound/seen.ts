@@ -38,43 +38,43 @@ interface Picture {
 }
 
 export function find_things({ things }: Seen, sheet: SheetName, start: string): Thing[] {
-    assert(!things.has('angela'), 'she is not a thing');
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
-    assert(start.length > 0, 'a thing has a name');
+    assert(!things.has('angela'), 'the map of things contains the sheet angela');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(start.length > 0, 'the name prefix is empty');
 
     return (things.get(sheet) ?? []).filter(({ name }) => name.startsWith(start));
 }
 
 export function is_near(seen: Seen, x: number): boolean {
-    assert(seen.now.aspect > 0, 'the picture has no width');
-    assert(Number.isFinite(x), 'the sound comes from nowhere');
+    assert(seen.now.aspect > 0, 'the aspect ratio is not positive');
+    assert(Number.isFinite(x), 'the x coordinate of the sound is not finite');
 
     return Math.abs(find_side(seen, x)) <= HEARD_WIDE;
 }
 
 export function pan_to(seen: Seen, x: number): number {
-    assert(seen.now.aspect > 0, 'the picture has no width');
-    assert(Number.isFinite(x), 'the sound comes from nowhere');
+    assert(seen.now.aspect > 0, 'the aspect ratio is not positive');
+    assert(Number.isFinite(x), 'the x coordinate of the sound is not finite');
 
     const pan = clamp(find_side(seen, x), -1, 1) * PAN_MOST;
-    assert(Math.abs(pan) <= PAN_MOST, 'the sound comes from outside of the picture');
+    assert(Math.abs(pan) <= PAN_MOST, 'the pan exceeds the maximum');
 
     return pan;
 }
 
 export function read_number(name: string): number {
-    assert(name.includes('-'), `${name} has no number`);
+    assert(name.includes('-'), `the name ${name} contains no hyphen`);
 
     const number = Number(name.slice(name.lastIndexOf('-') + 1));
-    assert(Number.isInteger(number), `${name} has no number`);
-    assert(number >= 0, 'the pictures are counted from zero');
+    assert(Number.isInteger(number), `the number in ${name} is not an integer`);
+    assert(number >= 0, 'the number in the name is negative');
 
     return number;
 }
 
 export function read_seen(moment: Moment, now: Now): Seen {
-    assert(moment.sprites.length > 0, 'nobody is there');
-    assert(now.clock >= 0, 'the step has not begun');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
+    assert(now.clock >= 0, 'the step time is negative');
 
     const acted = new Map<ActorName, Acted>();
     const things = new Map<SheetName, Thing[]>();
@@ -97,20 +97,20 @@ export function read_seen(moment: Moment, now: Now): Seen {
 }
 
 function find_side({ moment, now }: Seen, x: number): number {
-    assert(moment.camera.tall > 0, 'the picture has no height');
-    assert(now.aspect > 0, 'the picture has no width');
-    assert(Number.isFinite(x), 'the sound comes from nowhere');
+    assert(moment.camera.tall > 0, 'the view height of the camera is not positive');
+    assert(now.aspect > 0, 'the aspect ratio is not positive');
+    assert(Number.isFinite(x), 'the x coordinate of the sound is not finite');
 
     const { focus, tall } = moment.camera;
     const side = (x - focus[0]) / (tall * now.aspect / 2) + now.left;
-    assert(Number.isFinite(side), 'the picture is nowhere');
+    assert(Number.isFinite(side), 'the screen position of the sound is not finite');
 
     return side;
 }
 
 function is_actor(sheet: SheetName): sheet is ActorName {
-    assert(sheet in SHEETS, 'nothing is drawn on this sheet');
-    assert(ACTORS.length > 0, 'nobody was ever drawn');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(ACTORS.length > 0, 'the list of actors is empty');
 
     const actors: readonly SheetName[] = ACTORS;
 
@@ -118,14 +118,14 @@ function is_actor(sheet: SheetName): sheet is ActorName {
 }
 
 function read_films(): ReadonlyMap<SheetName, readonly (Picture | null)[]> {
-    assert(ACTORS.length > 0, 'nobody was ever drawn');
+    assert(ACTORS.length > 0, 'the list of actors is empty');
 
     return new Map(ACTORS.map((actor) => {
         const pictures: (Picture | null)[] = SHEETS[actor].frames.map(() => null);
 
         for (const [film, { frames }] of Object.entries(SHEETS[actor].films)) {
             for (const [picture, frame] of frames.entries()) {
-                assert(frame < pictures.length, `${film} shows a picture nobody drew`);
+                assert(frame < pictures.length, `a frame of the film ${film} is out of range`);
                 pictures[frame] ??= { film, picture };
             }
         }
@@ -136,14 +136,14 @@ function read_films(): ReadonlyMap<SheetName, readonly (Picture | null)[]> {
 
 function read_names(): ReadonlyMap<SheetName, readonly string[]> {
     const sheets = Object.keys(SHEETS) as SheetName[];
-    assert(sheets.length > 0, 'nothing was ever drawn');
+    assert(sheets.length > 0, 'the list of sprite sheets is empty');
 
     return new Map(sheets.map((sheet) => {
         const names = SHEETS[sheet].frames.map(() => NAMELESS);
 
         for (const [name, frame] of Object.entries(SHEETS[sheet].names)) {
-            assert(frame < names.length, `${name} is a picture nobody drew`);
-            assert(names[frame] === NAMELESS, `${name} shares its picture with another thing`);
+            assert(frame < names.length, `the frame of ${name} is out of range`);
+            assert(names[frame] === NAMELESS, `the frame of ${name} already has a name`);
             names[frame] = name;
         }
 

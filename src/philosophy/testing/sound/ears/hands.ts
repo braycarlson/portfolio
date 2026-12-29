@@ -31,8 +31,8 @@ const GESTURES: readonly Gesture[] = Object.freeze([
 ]);
 
 export function hear_hands(after: Seen, before: Seen): Strike[] {
-    assert(after.now.step === before.now.step, 'she belongs to another step');
-    assert(GESTURES.length > 0, 'her hands do nothing');
+    assert(after.now.step === before.now.step, 'the 2 moments belong to different steps');
+    assert(GESTURES.length > 0, 'the list of gestures is empty');
 
     const [now, old] = [after.acted.get('angela'), before.acted.get('angela')];
 
@@ -52,13 +52,13 @@ export function hear_hands(after: Seen, before: Seen): Strike[] {
 }
 
 function find_holds(names: readonly string[]): Stages {
-    assert(names.length > 0, 'her arms never move');
-    assert(COMES < THERE, 'an arm is on its way before it is there');
+    assert(names.length > 0, 'the list of film names is empty');
+    assert(COMES < THERE, 'the first stage is not less than the second stage');
 
     return new Map(names.flatMap((name) => {
         const { frames, parts = {} } = find_film('angela', name);
         const [from = 0, to = 0] = parts[HOLD] ?? [];
-        assert(from < to, `nothing is held in ${name}`);
+        assert(from < to, `the held part of the film ${name} is empty`);
 
         return frames.map((frame, picture) => (
             [frame, picture >= from && picture < to ? THERE : COMES] as const
@@ -69,8 +69,8 @@ function find_holds(names: readonly string[]): Stages {
 function find_reads(): Stages {
     const { frames, parts = {} } = find_film('angela', 'write');
     const [from = 0, to = 0] = parts[HOLD] ?? [];
-    assert(from > 0, 'she writes before she takes her notebook');
-    assert(from < to, 'she never writes');
+    assert(from > 0, 'the start of the held part is not positive');
+    assert(from < to, 'the held part of the film is empty');
 
     return new Map(frames.slice(from - 1, to).map((frame, index) => (
         [frame, index === 0 ? COMES : THERE] as const
@@ -79,8 +79,8 @@ function find_reads(): Stages {
 
 function find_sits(): Stages {
     const { frames } = find_film('angela', 'sit');
-    assert(frames.length > SITS, 'she never sits down');
-    assert(SITS > 0, 'she sat already');
+    assert(frames.length > SITS, 'the index of the first sitting picture is out of range');
+    assert(SITS > 0, 'the index of the first sitting picture is not positive');
 
     return new Map(frames.slice(SITS).map((frame) => [frame, THERE] as const));
 }
@@ -88,12 +88,12 @@ function find_sits(): Stages {
 function find_stands(): Stages {
     const films = Object.values(SHEETS.angela.films);
 
-    const stands = films.flatMap(({ frames, lamp = [] }) => (
+    const stands = new Set(films.flatMap(({ frames, lamp = [] }) => (
         frames.filter((_, picture) => (lamp[picture]?.[1] ?? Infinity) <= STANDS)
-    ));
+    )));
 
-    assert(stands.length > 0, 'the lantern never stands on the ground');
-    assert(stands.length < SHEETS.angela.frames.length, 'she never holds her lantern');
+    assert(stands.size > 0, 'there are no frames with a standing lantern');
+    assert(stands.size < SHEETS.angela.frames.length, 'all frames have a standing lantern');
 
-    return new Map(stands.map((frame) => [frame, THERE] as const));
+    return new Map([...stands].map((frame) => [frame, THERE] as const));
 }

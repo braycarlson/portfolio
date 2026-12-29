@@ -24,15 +24,15 @@ export class Voice {
     private spot: number;
 
     constructor(context: BaseAudioContext, clip: Clip, entry: Entry, goal: AudioNode) {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(clip.long > clip.lead, 'a clip has something to play');
-        assert(entry.from >= -clip.lead - SLACK, 'a voice enters after its clip begins');
-        assert(goal.numberOfInputs > 0, 'nobody listens to the voice');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(clip.long > clip.lead, 'the clip is not longer than its lead');
+        assert(entry.from >= -clip.lead - SLACK, 'the start position is before the clip begins');
+        assert(goal.numberOfInputs > 0, 'the destination node has no inputs');
 
         const { fade, from, level, loops, until, when } = entry;
         const whole = clip.long - clip.lead;
         const last = Math.min(until, whole);
-        assert(from < last, 'a voice enters before its clip ends');
+        assert(from < last, 'the start position is not before the end position');
 
         this.entrance = context.createGain();
         this.exit = context.createGain();
@@ -69,28 +69,28 @@ export class Voice {
     }
 
     public read_left(spot: number, now: number): number {
-        assert(Number.isFinite(spot), 'a clip has places');
-        assert(now >= 0, 'the sound has a time');
+        assert(Number.isFinite(spot), 'the position in the clip is not finite');
+        assert(now >= 0, 'the audio time is negative');
 
         const left = (spot - this.read_spot(now)) / this.rate;
-        assert(Number.isFinite(left), 'the voice never gets there');
+        assert(Number.isFinite(left), 'the remaining time is not finite');
 
         return left;
     }
 
     public read_spot(now: number): number {
-        assert(Number.isFinite(now), 'the sound has a time');
+        assert(Number.isFinite(now), 'the audio time is not finite');
 
         const spot = this.spot + (now - this.read) * this.rate;
-        assert(Number.isFinite(spot), 'the voice is lost');
+        assert(Number.isFinite(spot), 'the position in the clip is not finite');
 
         return spot;
     }
 
     public steer(rate: number, now: number): void {
-        assert(rate > 0.9, 'a voice is steered gently');
-        assert(rate < 1.1, 'a voice is steered gently');
-        assert(now >= 0, 'the sound has a time');
+        assert(rate > 0.9, 'the playback rate is not greater than 0.9');
+        assert(rate < 1.1, 'the playback rate is not less than 1.1');
+        assert(now >= 0, 'the audio time is negative');
 
         if (now < this.read) return;
         if (rate === this.rate) return;
@@ -102,8 +102,8 @@ export class Voice {
     }
 
     public stop(now: number, fade: number): void {
-        assert(now >= 0, 'the sound has a time');
-        assert(fade > 0, 'a voice fades, it is not cut');
+        assert(now >= 0, 'the audio time is negative');
+        assert(fade > 0, 'the fade time is not positive');
 
         if (this.ended) return;
         if (now > this.ends - CUT * 2) return;
@@ -114,9 +114,9 @@ export class Voice {
     }
 
     private enter(level: number, when: number, fade: number): void {
-        assert(level >= 0, 'a voice is loud or silent');
-        assert(when >= 0, 'the sound has a time');
-        assert(fade >= 0, 'a voice comes in at once or slowly');
+        assert(level >= 0, 'the level is negative');
+        assert(when >= 0, 'the start time of the sound is negative');
+        assert(fade >= 0, 'the fade time is negative');
 
         const { gain } = this.entrance;
         gain.setValueAtTime(fade > 0 ? 0 : level, when);

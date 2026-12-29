@@ -17,10 +17,10 @@ export class Trial implements Bench {
     private readonly sight: Sight;
 
     constructor(gpu: Gpu, picture: Picture, sight: Sight) {
-        assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(typeof picture.draw === 'function', 'there is nothing to draw with');
-        assert(Math.min(sight.height, sight.width) > 0, 'the picture has no size');
-        assert(sight.density > 0, 'the picture has no pixels');
+        assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(typeof picture.draw === 'function', 'the draw method is not a function');
+        assert(Math.min(sight.height, sight.width) > 0, 'the picture size is not positive');
+        assert(sight.density > 0, 'the pixel density is not positive');
 
         this.gpu = gpu;
         this.picture = picture;
@@ -28,8 +28,8 @@ export class Trial implements Bench {
     }
 
     private resize(detail: number): void {
-        assert(detail > 0, 'the picture has no detail');
-        assert(detail <= 1, 'the picture has more detail than the screen');
+        assert(detail > 0, 'the detail level is not positive');
+        assert(detail <= 1, 'the detail level is greater than 1');
 
         if (this.detail === detail) return;
 
@@ -41,7 +41,7 @@ export class Trial implements Bench {
     }
 
     public draw(detail: number): void {
-        assert(detail > 0, 'the picture has no detail');
+        assert(detail > 0, 'the detail level is not positive');
 
         this.resize(detail);
         this.picture.draw(this.sight.frame);

@@ -10,8 +10,8 @@ export interface Road {
 }
 
 export function follow(points: readonly Vector[], share: number): Vector {
-    assert(points.length > 1, 'a path leads from one place to another');
-    assert(Number.isFinite(share), 'a path is followed by a share');
+    assert(points.length > 1, 'the path has fewer than 2 points');
+    assert(Number.isFinite(share), 'the share along the path is not finite');
 
     const last = points.length - 1;
     const along = clamp(share, 0, 1) * last;
@@ -36,8 +36,8 @@ export function follow(points: readonly Vector[], share: number): Vector {
 }
 
 export function survey(points: readonly Vector[], count: number): Road {
-    assert(points.length > 1, 'a road leads from one place to another');
-    assert(count > 1, 'a road is measured at more than one place');
+    assert(points.length > 1, 'the road has fewer than 2 points');
+    assert(count > 1, 'the number of places is less than 2');
 
     const last = count * FINE - 1;
     const fine: Vector[] = [];
@@ -55,7 +55,7 @@ export function survey(points: readonly Vector[], count: number): Road {
         before = place;
     }
 
-    assert(long > 0, 'the road goes nowhere');
+    assert(long > 0, 'the length of the road is not positive');
 
     for (let index = 0; index < count; index += 1) {
         const goal = long * index / (count - 1);
@@ -76,9 +76,9 @@ export function survey(points: readonly Vector[], count: number): Road {
 }
 
 export function walk({ long, places }: Road, far: number): Vector {
-    assert(long > 0, 'the road goes nowhere');
-    assert(places.length > 1, 'a road leads from one place to another');
-    assert(Number.isFinite(far), 'a walk goes some way');
+    assert(long > 0, 'the length of the road is not positive');
+    assert(places.length > 1, 'the road has fewer than 2 places');
+    assert(Number.isFinite(far), 'the distance along the road is not finite');
 
     const last = places.length - 1;
     const spot = clamp(far / long, 0, 1) * last;

@@ -23,8 +23,8 @@ const BOATS: readonly number[] = Object.freeze(
 );
 
 function count_warm(frame: number, lamp: readonly number[]): number {
-    assert(frame >= 0, 'the drawings are counted from zero');
-    assert(lamp.length === 2, 'the lantern hangs nowhere');
+    assert(frame >= 0, 'the frame index is negative');
+    assert(lamp.length === 2, 'the lamp position does not have 2 coordinates');
 
     const { cell: [x, y], left, page, top } = at(SHEETS.angela.frames, frame);
     const { shares, wide } = at(GLASS, page);
@@ -47,26 +47,26 @@ function count_warm(frame: number, lamp: readonly number[]): number {
 }
 
 function find_boats({ sprites }: Moment): number[] {
-    assert(sprites.length > 0, 'the harbor is empty');
+    assert(sprites.length > 0, 'the list of sprites is empty');
 
     const boats = sprites.filter(({ frame, sheet }) => sheet === 'town' && BOATS.includes(frame));
-    assert(boats.length > 0, 'the boats are missing');
+    assert(boats.length > 0, 'the list of boats is empty');
 
     return boats.map(({ place }) => place[0]);
 }
 
 function find_glow(moment: Moment): number {
-    assert(moment.sprites.length > 0, 'nobody is there');
+    assert(moment.sprites.length > 0, 'the list of sprites is empty');
 
     const angela = moment.sprites.filter(({ glow, sheet }) => sheet === 'angela' && glow);
-    assert(angela.length === 1, 'she carries one lantern');
+    assert(angela.length === 1, 'there is not exactly 1 sprite of Angela with a glow');
 
     return at(angela, 0).glow ?? 0;
 }
 
 function show(mood: Mood): Moment {
-    assert(mood.exposure > 0, 'the picture stays black');
-    assert(HARBOR.length > 0, 'the harbor is empty');
+    assert(mood.exposure > 0, 'the exposure is not positive');
+    assert(HARBOR.length > 0, 'the harbor set has no sprites');
 
     return compose({
         area: 'town',
@@ -78,17 +78,17 @@ function show(mood: Mood): Moment {
     });
 }
 
-describe('her lantern', () => {
-    test('turns grey as a whole in every picture', () => {
+describe('the lantern of Angela', () => {
+    test('the glow channel covers all drawn pixels near the lamp in each frame', () => {
         for (const { frames, lamp } of Object.values(SHEETS.angela.films)) {
-            assert(lamp !== undefined, 'she left her lantern behind');
+            assert(lamp !== undefined, 'the film has no lamp positions');
             const warm = frames.map((frame, picture) => count_warm(frame, at(lamp, picture)));
 
             expect(Math.max(...warm)).toBe(0);
         }
     });
 
-    test('is out in the morning', () => {
+    test('is off in the mood MORNING', () => {
         const moment = show(MORNING);
 
         expect(moment.halos).toHaveLength(0);
@@ -96,7 +96,7 @@ describe('her lantern', () => {
         expect(find_glow(moment)).toBe(-1);
     });
 
-    test('burns when it is dark', () => {
+    test('is on in the moods DUSK, GLOW, NIGHT, STORM and SUNSET', () => {
         for (const mood of [DUSK, GLOW, NIGHT, STORM, SUNSET]) {
             const moment = show(mood);
 
@@ -106,7 +106,7 @@ describe('her lantern', () => {
         }
     });
 
-    test('never burns lower as the day ends', () => {
+    test('the glow does not decrease from morning to sunset', () => {
         const glows = Array.from({ length: 21 }, (_, index) => (
             find_glow(show(mix_moods(MORNING, SUNSET, index / 20)))
         ));
@@ -114,7 +114,7 @@ describe('her lantern', () => {
         expect(glows).toEqual(glows.toSorted((left, right) => left - right));
     });
 
-    test('is out in every step of the integration scene', () => {
+    test('is off in each step of the integration scene', () => {
         const scene = SCENES.integration;
         assert(scene !== undefined, 'the scene is missing');
 
@@ -127,7 +127,7 @@ describe('her lantern', () => {
 });
 
 describe('the boats', () => {
-    test('stay behind when the street passes', () => {
+    test('drift less than 10 units per second relative to the street', () => {
         const scene = SCENES['end-to-end'];
         assert(scene !== undefined, 'the scene is missing');
 
@@ -135,8 +135,8 @@ describe('the boats', () => {
             const [from, to] = [clock, clock + STEP].map((now) => (
                 scene.read({ aspect: 1.78, before: 0, clock: now, left: 0, step: 0, time: now })
             ));
-            assert(from !== undefined, 'the walk has not begun');
-            assert(to !== undefined, 'the walk is over');
+            assert(from !== undefined, 'the first moment is missing');
+            assert(to !== undefined, 'the second moment is missing');
 
             const places = find_boats(from);
 
@@ -149,10 +149,10 @@ describe('the boats', () => {
         }
     });
 
-    test('come back to the same place after one round of the street', () => {
+    test('are at the same positions after a distance of one period', () => {
         const [here, there] = [sail(3), sail(3, 0, PERIOD)].map(({ sprites = [] }) => sprites);
-        assert(here !== undefined, 'the boats are missing');
-        assert(there !== undefined, 'the boats sank');
+        assert(here !== undefined, 'the sprites at the start are missing');
+        assert(there !== undefined, 'the sprites after one period are missing');
 
         for (const [index, { place }] of there.entries()) {
             expect(Math.abs(place[0] - at(here, index).place[0])).toBeLessThan(CLOSE);

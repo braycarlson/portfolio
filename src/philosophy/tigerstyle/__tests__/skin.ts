@@ -18,9 +18,9 @@ export interface Skin {
 }
 
 export function find_depth(top: readonly Vector[], under: readonly Vector[], up: Vector): number {
-    assert(top.length > 0, 'nothing lies on top');
-    assert(under.length > 0, 'nothing lies below');
-    assert(length(up) > 0, 'up is a direction');
+    assert(top.length > 0, 'the list of top positions is empty');
+    assert(under.length > 0, 'the list of lower positions is empty');
+    assert(length(up) > 0, 'the length of the up vector is not positive');
 
     const across = normalize(cross(up, Math.abs(up[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
     const along = cross(up, across);
@@ -37,14 +37,14 @@ export function find_depth(top: readonly Vector[], under: readonly Vector[], up:
         deepest = Math.max(deepest, (heights.get(cell) ?? -Infinity) - high);
     }
 
-    assert(!Number.isNaN(deepest), 'a depth is a number');
+    assert(!Number.isNaN(deepest), 'the depth is not a number');
 
     return deepest;
 }
 
 export function find_nearest(ones: readonly Vector[], others: readonly Vector[]): number {
-    assert(ones.length > 0, 'there is nothing to measure from');
-    assert(others.length > 0, 'there is nothing to measure to');
+    assert(ones.length > 0, 'the first list of positions is empty');
+    assert(others.length > 0, 'the second list of positions is empty');
 
     let least = Infinity;
 
@@ -61,14 +61,14 @@ export function find_nearest(ones: readonly Vector[], others: readonly Vector[])
 }
 
 export async function load_skin(layout: CastLayout, address: string): Promise<Skin> {
-    assert(layout.bones.length > 0, 'the cast has no bones');
-    assert(address.length > 0, 'a skin is read from a file');
+    assert(layout.bones.length > 0, 'the list of bones is empty');
+    assert(address.length > 0, 'the file address is empty');
 
     const pack = await Pack.load(address, layout.arrays);
     const [bones, places, weights] = [pack.read('bone'), pack.read('place'), pack.read('weight')];
     const corners = pack.read('index');
     const count = places.length / 3;
-    assert(weights.length === count * HOLDS, 'every point hangs on four bones');
+    assert(weights.length === count * HOLDS, 'the number of weights is not 4 per point');
 
     const leads = Array.from({ length: count }, (_, index) => {
         const first = index * HOLDS;
@@ -82,18 +82,18 @@ export async function load_skin(layout: CastLayout, address: string): Promise<Sk
 }
 
 export function list_points(skin: Skin, keep: (bone: string) => boolean): readonly number[] {
-    assert(skin.count > 0, 'there is no skin');
-    assert(typeof keep === 'function', 'some points are kept');
+    assert(skin.count > 0, 'the skin has no points');
+    assert(typeof keep === 'function', 'the filter callback is not a function');
 
     const points = skin.leads.flatMap((lead, index) => keep(lead) ? [index] : []);
-    assert(points.length > 0, 'nothing of the skin is kept');
+    assert(points.length > 0, 'no points of the skin match the filter');
 
     return points;
 }
 
 function project(places: readonly Vector[], axes: readonly Vector[]): readonly Vector[] {
-    assert(places.length > 0, 'there is nothing to look at');
-    assert(axes.length === 3, 'a view has three axes');
+    assert(places.length > 0, 'the list of positions is empty');
+    assert(axes.length === 3, 'the list does not have 3 axes');
 
     const [across, along, up] = [at(axes, 0), at(axes, 1), at(axes, 2)];
 
@@ -105,8 +105,8 @@ function project(places: readonly Vector[], axes: readonly Vector[]): readonly V
 }
 
 export function read_point({ poses }: Cast, skin: Skin, index: number): Vector {
-    assert(poses.length > 0, 'nobody is posed');
-    assert(index < skin.count, 'the skin has no such point');
+    assert(poses.length > 0, 'the list of poses is empty');
+    assert(index < skin.count, 'the point index is out of range');
 
     const { bones, places, weights } = skin;
     const place: [number, number, number] = [0, 0, 0];

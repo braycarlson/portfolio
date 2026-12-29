@@ -15,8 +15,8 @@ export const STAND_STILL: Stand = Object.freeze({
 });
 
 export function hold_place(place: Vector, { foot, lean, shift }: Stand): Vector {
-    assert(is_vector(foot, place, shift), 'a stand holds something somewhere');
-    assert(is_basis(lean), 'a stand leans some way or stands upright');
+    assert(is_vector(foot, place, shift), 'the foot, position or shift is not a valid vector');
+    assert(is_basis(lean), 'the lean of the stand is not a valid basis');
 
     return add(add(foot, shift), rotate(lean, subtract(place, foot)));
 }

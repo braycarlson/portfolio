@@ -20,7 +20,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
     (_, piece) => {
         const frames = list_frames(piece.long * 2);
 
-        test('is played with fingers that a hand can spread so far', () => {
+        test('adjacent fingers are 1 to 2 keys apart', () => {
             for (const clock of frames) {
                 const keys = Array.from({ length: FINGERS }, (__, finger) => (
                     read_finger(piece, finger, clock).key
@@ -41,7 +41,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
             }
         });
 
-        test('never crosses the hands', () => {
+        test('the hands do not cross', () => {
             for (const clock of frames) {
                 const [right, left] = [HAND - 1, HAND].map((thumb) => (
                     read_place(piece, thumb, clock)
@@ -51,7 +51,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
             }
         });
 
-        test('is silent while he takes a breath', () => {
+        test('no key is pressed and no string vibrates before the piece starts', () => {
             for (const clock of [-0.5, -0.3, -0.12]) {
                 for (let finger = 0; finger < FINGERS; finger += 1) {
                     const { down, ring } = read_finger(piece, finger, clock);
@@ -62,7 +62,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
             }
         });
 
-        test('strikes the middle of a key and stays on it until it is let go', () => {
+        test('a finger is at the middle of its key from the strike to the release', () => {
             for (const { finger, from, to } of piece.presses) {
                 const keys = [from - 0.06, from + 0.03, to].map((clock) => (
                     read_finger(piece, finger, clock + piece.long).key
@@ -74,7 +74,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
             }
         });
 
-        test('never lets a hand or a finger jump', () => {
+        test('the hands and fingers move without jumps', () => {
             const jump = find_jump(piece.long * 2, (clock) => (
                 Array.from({ length: FINGERS }, (__, finger) => {
                     const { down, raised } = read_finger(piece, finger, clock);
@@ -86,7 +86,7 @@ describe.each(NAMES.map((name, index) => [name, at(PIECES, index)] as const))(
             expect(jump).toBeLessThan(0.4);
         });
 
-        test('lets a key ring on until it fades', () => {
+        test('the vibration of a string is strongest directly after the strike', () => {
             for (const { finger, from, to } of piece.presses) {
                 const [start, end] = [from + FRAME, Math.max(from + FRAME * 2, to - FRAME)];
 

@@ -69,11 +69,11 @@ export const SCENE = Object.freeze<Scene>({
 });
 
 function light_lantern(kind: Kind, [x, y, z]: Vector, time: number): Part {
-    assert(y > 0, 'a lantern hangs above the ground');
-    assert(z < 0, 'the lanterns hang behind the path');
-    assert(Math.abs(x) <= PERIOD, 'the forest ends before this lantern');
-    assert(kind.length > 0, 'a lantern has a shape');
-    assert(time >= 0, 'time ran backwards');
+    assert(y > 0, 'the y coordinate of the lantern is not positive');
+    assert(z < 0, 'the z coordinate of the lantern is not negative');
+    assert(Math.abs(x) <= PERIOD, 'the x coordinate of the lantern is out of range');
+    assert(kind.length > 0, 'the kind of the lantern is empty');
+    assert(time >= 0, 'the time is negative');
 
     const place: Vector = [pass(x, time), y, z];
 
@@ -81,15 +81,15 @@ function light_lantern(kind: Kind, [x, y, z]: Vector, time: number): Part {
 }
 
 function pass(x: number, time: number): number {
-    assert(Number.isFinite(x), 'the thing stands nowhere');
-    assert(time >= 0, 'time ran backwards');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
+    assert(time >= 0, 'the time is negative');
 
     return wrap(x - SPEED * time + PERIOD / 2, PERIOD) - PERIOD / 2;
 }
 
 function read(now: Now): Moment {
-    assert(now.aspect > 0, 'the picture has no width');
-    assert(now.time >= 0, 'the scene has not begun');
+    assert(now.aspect > 0, 'the aspect ratio is not positive');
+    assert(now.time >= 0, 'the scene time is negative');
 
     const { time } = now;
     const way = SPEED * time;

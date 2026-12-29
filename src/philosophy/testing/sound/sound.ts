@@ -63,9 +63,9 @@ export class Sound {
     private voices: readonly Voice[] = [];
 
     constructor(context: AudioContext, effects: Clips, library: Library) {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(effects.find('tap').length > 0, 'the effects are empty');
-        assert(Object.keys(library.places).length > 0, 'nothing is recorded anywhere');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(effects.find('tap').length > 0, 'the effects have no clips named tap');
+        assert(Object.keys(library.places).length > 0, 'the library has no places');
 
         this.context = context;
         this.desk = new Desk(context);
@@ -74,14 +74,14 @@ export class Sound {
     }
 
     public static async open(context: AudioContext, library: Library): Promise<Sound> {
-        assert(context.sampleRate > 0, 'the sound has no speed');
-        assert(library.effects.address.length > 0, 'the effects have an address');
+        assert(context.sampleRate > 0, 'the sample rate is not positive');
+        assert(library.effects.address.length > 0, 'the address of the effects is empty');
 
         return new Sound(context, await Clips.load(context, library.effects), library);
     }
 
     public async close(): Promise<void> {
-        assert(this.context.sampleRate > 0, 'the sound has no speed');
+        assert(this.context.sampleRate > 0, 'the sample rate is not positive');
 
         this.awake = false;
         this.calls += 1;
@@ -90,9 +90,9 @@ export class Sound {
     }
 
     public follow({ id, moment, now }: Sight): void {
-        assert(id.length > 0, 'a page has a name');
-        assert(moment.sprites.length > 0, 'nobody is there');
-        assert(now.clock >= 0, 'the step has not begun');
+        assert(id.length > 0, 'the page id is empty');
+        assert(moment.sprites.length > 0, 'the list of sprites is empty');
+        assert(now.clock >= 0, 'the step time is negative');
 
         if (!this.awake) return;
         if (this.context.state !== 'running') return;
@@ -109,7 +109,7 @@ export class Sound {
     }
 
     public keep(ids: readonly string[]): void {
-        assert(ids.length > 0, 'the visitor is nowhere');
+        assert(ids.length > 0, 'the list of page ids is empty');
 
         const near = new Set(ids.map(find_place));
 
@@ -120,11 +120,11 @@ export class Sound {
             this.places.delete(place);
         }
 
-        assert(this.places.size <= near.size, 'a place far away is kept');
+        assert(this.places.size <= near.size, 'there are more loaded places than near places');
     }
 
     public async prepare(id: string): Promise<void> {
-        assert(id.length > 0, 'a page has a name');
+        assert(id.length > 0, 'the page id is empty');
 
         const place = find_place(id);
         const loading = this.loading.get(place) ?? this.load(place);
@@ -140,7 +140,7 @@ export class Sound {
     }
 
     public async rest(): Promise<void> {
-        assert(REST_LONG > FADE_REST, 'the sound is not cut, it is faded');
+        assert(REST_LONG > FADE_REST, 'the rest time is not longer than the fade time');
 
         if (this.context.state === 'closed') return;
 
@@ -158,10 +158,10 @@ export class Sound {
     }
 
     public touch(name: TouchName): void {
-        assert(name.length > 0, 'a touch has a name');
+        assert(name.length > 0, 'the touch name is empty');
 
         const takes = this.effects.find(name);
-        assert(takes.length > 0, `nobody recorded ${name}`);
+        assert(takes.length > 0, `the sound ${name} has no clips`);
 
         if (!this.awake) return;
 
@@ -169,7 +169,7 @@ export class Sound {
     }
 
     public async wake(): Promise<void> {
-        assert(FADE_WAKE > 0, 'the sound is not switched, it is faded');
+        assert(FADE_WAKE > 0, 'the fade time is not positive');
 
         const { state } = this.context;
 
@@ -185,14 +185,14 @@ export class Sound {
     }
 
     private choose(name: string, takes: readonly Clip[]): Clip {
-        assert(name.length > 0, 'a sound has a name');
-        assert(takes.length > 0, `nobody recorded ${name}`);
+        assert(name.length > 0, 'the sound name is empty');
+        assert(takes.length > 0, `the sound ${name} has no clips`);
 
         const last = this.turns.get(name) ?? -1;
         const skips = Math.floor(this.draw() * Math.max(takes.length - 1, 0));
         const turn = (last + 1 + skips) % takes.length;
         this.turns.set(name, turn);
-        assert(takes.length < 2 || turn !== last, 'the same take is heard twice in a row');
+        assert(takes.length < 2 || turn !== last, 'the chosen clip is the same as the last clip');
 
         return at(takes, turn);
     }
@@ -208,43 +208,43 @@ export class Sound {
         this.scenery = null;
         this.voices = [];
         scenery?.hall.disconnect();
-        assert(all.every(({ ended }) => ended), 'some sound goes on');
+        assert(all.every(({ ended }) => ended), 'a voice has not ended');
     }
 
     private draw(): number {
         this.counted = (this.counted + GOLDEN) % 1;
-        assert(this.counted >= 0, 'the share is negative');
-        assert(this.counted < 1, 'the share is more than all');
+        assert(this.counted >= 0, 'the quasi-random number is negative');
+        assert(this.counted < 1, 'the quasi-random number is not less than 1');
 
         return this.counted;
     }
 
     private find_takes(name: string): readonly Clip[] {
-        assert(name.length > 0, 'a sound has a name');
+        assert(name.length > 0, 'the sound name is empty');
 
         const near = this.scenery?.clips.find(name) ?? [];
         const takes = near.length > 0 ? near : this.effects.find(name);
-        assert(takes.every(({ long }) => long > 0), `${name} is silent`);
+        assert(takes.every(({ long }) => long > 0), `a clip duration of ${name} is not positive`);
 
         return takes;
     }
 
     private async load(place: PlaceName): Promise<void> {
-        assert(place in this.library.places, `nobody recorded the ${place}`);
+        assert(place in this.library.places, `the library has no place ${place}`);
 
         const clips = await Clips.load(this.context, this.library.places[place]);
         const walls = cut_walls(this.context, at(clips.find('room'), 0));
         this.places.set(place, { clips, walls });
-        assert(clips.find('air').length === 1, 'the place has no air');
+        assert(clips.find('air').length === 1, 'the place does not have exactly 1 air clip');
     }
 
     private say(clip: Clip, { hand, level, pan, rate, room }: Way): void {
-        assert(clip.long > 0, 'nobody hears an empty clip');
-        assert(typeof hand === 'boolean', 'the visitor makes the sound, or the world does');
-        assert(level > 0, 'nobody hears a silent sound');
-        assert(Math.abs(pan) <= 1, 'the sound comes from outside of the picture');
-        assert(rate > 0, 'a sound moves forwards');
-        assert(room >= 0, 'the walls hear a sound or they do not');
+        assert(clip.long > 0, 'the duration of the clip is not positive');
+        assert(typeof hand === 'boolean', 'the hand flag is not a boolean');
+        assert(level > 0, 'the level is not positive');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
+        assert(rate > 0, 'the playback rate is not positive');
+        assert(room >= 0, 'the reverb level is negative');
 
         this.voices = this.voices.filter(({ ended }) => !ended);
 
@@ -266,10 +266,10 @@ export class Sound {
     }
 
     private strike({ level, name, note, pan }: Strike): void {
-        assert(level > 0, 'nobody hears a silent sound');
-        assert(name.length > 0, 'a sound has a name');
-        assert(note === null || note >= 0, 'the notes are counted from zero');
-        assert(Math.abs(pan) <= 1, 'the sound comes from outside of the picture');
+        assert(level > 0, 'the level is not positive');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(note === null || note >= 0, 'the note index is negative');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
         const takes = this.find_takes(name);
 
@@ -281,10 +281,10 @@ export class Sound {
     }
 
     private sustain({ level, name, pan }: Flow): void {
-        assert(level >= 0, 'a sound is loud or silent');
-        assert(level <= 1, 'the sound is too loud');
-        assert(name.length > 0, 'a sound has a name');
-        assert(Math.abs(pan) <= 1, 'the sound comes from outside of the picture');
+        assert(level >= 0, 'the level is negative');
+        assert(level <= 1, 'the level is greater than 1');
+        assert(name.length > 0, 'the sound name is empty');
+        assert(Math.abs(pan) <= 1, 'the pan is not between -1 and 1');
 
         const voice = this.flows.get(name);
 
@@ -318,7 +318,7 @@ export class Sound {
     }
 
     private travel(place: PlaceName): void {
-        assert(place in this.library.places, `nobody recorded the ${place}`);
+        assert(place in this.library.places, `the library has no place ${place}`);
 
         if (this.scenery?.place === place) return;
 
@@ -348,7 +348,7 @@ export class Sound {
 
         const hall = this.desk.open_hall(walls, HALLS[place]);
         this.scenery = { air, clips, hall, place };
-        assert(!air.ended, 'the air of the place is heard');
+        assert(!air.ended, 'the ambient sound of the place has already ended');
     }
 }
 
@@ -361,7 +361,7 @@ interface Way {
 }
 
 function wait(seconds: number): Promise<void> {
-    assert(seconds >= 0, 'a wait goes forwards');
+    assert(seconds >= 0, 'the wait time is negative');
 
     return new Promise((resolve) => { setTimeout(resolve, seconds * 1000); });
 }

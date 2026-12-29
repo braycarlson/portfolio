@@ -8,21 +8,21 @@ const FRAMES = 90;
 const JUMP_MOST = 0.06;
 
 function play(rest: Rest, wanted: boolean, frames = FRAMES): readonly number[] {
-    assert(rest instanceof Rest, 'nobody comes to rest');
-    assert(frames > 0, 'time does not stand still');
+    assert(rest instanceof Rest, 'the object is not an instance of Rest');
+    assert(frames > 0, 'the number of frames is not positive');
 
     return Array.from({ length: frames }, () => rest.advance(FRAME, wanted) / FRAME);
 }
 
-describe('a picture that comes to rest', () => {
-    test('goes at its own speed until then', () => {
+describe('Rest', () => {
+    test('the speed is 1 while no rest is requested', () => {
         const rest = new Rest();
 
         expect(play(rest, false)).toEqual(Array.from({ length: FRAMES }, () => 1));
         expect(rest.deep).toBeFalse();
     });
 
-    test('slows down gently, stands still, and gets going again just as gently', () => {
+    test('the speed decreases to 0 and increases to 1 in small steps', () => {
         const rest = new Rest();
         const down = play(rest, true);
 
@@ -43,7 +43,7 @@ describe('a picture that comes to rest', () => {
         expect(up.toSorted((one, other) => one - other)).toEqual([...up]);
     });
 
-    test('goes on from the speed it has when somebody changes their mind', () => {
+    test('a change of direction continues from the current speed', () => {
         const rest = new Rest();
         const slower = play(rest, true, 20);
         const [first] = play(rest, false, 1);

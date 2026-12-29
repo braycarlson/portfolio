@@ -51,15 +51,15 @@ const RENDERS: Readonly<Record<SoundName, (random: Random, index: number) => Flo
     });
 
 export function render_sound({ index, name }: SoundId): Float32Array {
-    assert(name in RENDERS, 'nobody knows how to make that sound');
-    assert(index >= 0, 'the sounds are counted from zero');
+    assert(name in RENDERS, 'the sound has no render function');
+    assert(index >= 0, 'the sound index is negative');
 
     const { loudness, total } = describe_sound(name);
-    assert(index < total, 'there are fewer of these');
+    assert(index < total, 'the sound index is out of range');
 
     const random = create_random(SEEDS * SOUND_NAMES.indexOf(name) + index);
     const samples = RENDERS[name](random, index);
-    assert(samples.length > 0, 'the sound is empty');
+    assert(samples.length > 0, 'the list of samples is empty');
 
     return loudness === null ? samples : level_to(samples, loudness);
 }

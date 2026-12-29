@@ -55,8 +55,8 @@ interface Sight {
 }
 
 function create_close_up({ path }: Framing, random: Random): CloseUp {
-    assert(path.length > 0, 'there is nothing to look at closely');
-    assert(typeof random === 'function', 'a close up needs a source of chance');
+    assert(path.length > 0, 'the path of the framing is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const about = at(path, Math.floor(random() * path.length));
 
@@ -70,7 +70,7 @@ function create_close_up({ path }: Framing, random: Random): CloseUp {
 }
 
 function create_framing(random: Random): Framing {
-    assert(typeof random === 'function', 'a picture needs a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const angle = {
         fov: 30 + 15 * random(),
@@ -88,8 +88,8 @@ function create_framing(random: Random): Framing {
 }
 
 function create_layout([width, height]: readonly [number, number], random: Random): Layout {
-    assert(Math.min(width, height) > 0, 'the page has no size');
-    assert(typeof random === 'function', 'a page needs a source of chance');
+    assert(Math.min(width, height) > 0, 'the page size is not positive');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const wide = width > height;
     const left = Math.max(24, 0.04 * width);
@@ -117,10 +117,39 @@ function create_layout([width, height]: readonly [number, number], random: Rando
     };
 }
 
+function create_layout_full(size: readonly [number, number], random: Random): Layout {
+    assert(Math.min(...size) > 0, 'the page size is not positive');
+    assert(typeof random === 'function', 'the random source is not a function');
+
+    const [width] = size;
+    const layout = create_layout(size, random);
+    const { header, script } = layout;
+    const { bottom, left } = header;
+
+    return {
+        ...layout,
+        header: { ...header, right: width - left },
+        script: { ...script, left, top: bottom },
+    };
+}
+
+function find_bounds(framing: Framing, layout: Layout): Pair {
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(Math.min(layout.height, layout.width) > 0, 'the page size is not positive');
+
+    const look = look_through(find_view(framing, layout).lens, layout.width / layout.height);
+    const spots = framing.path.map((spot) => project(look, spot));
+
+    return [
+        Math.max(...spots.map(([x]) => Math.abs(x))),
+        Math.max(...spots.map(([, y]) => Math.abs(y))),
+    ];
+}
+
 function find_clearing(sight: Sight, view: View, layout: Layout): Clearing {
-    assert(sight.lens.distance > 0, 'the camera stands back from what it looks at');
-    assert(view.path_room.left < view.path_room.right, 'the path has no room');
-    assert(Math.min(layout.height, layout.width) > 0, 'the page has no size');
+    assert(sight.lens.distance > 0, 'the camera distance is not positive');
+    assert(view.path_room.left < view.path_room.right, 'the room for the path has no width');
+    assert(Math.min(layout.height, layout.width) > 0, 'the page size is not positive');
 
     const { bar_bottom, header, height, width } = layout;
     const look = look_through({ ...sight.lens, shift: [0, 0] }, width / height);
@@ -140,8 +169,8 @@ function find_clearing(sight: Sight, view: View, layout: Layout): Clearing {
 }
 
 function is_clear(clearing: Clearing, [x, y]: Pair): boolean {
-    assert(clearing.kept.length > 0, 'the picture has nothing in it');
-    assert(Number.isFinite(x + y), 'a picture is moved by some distance');
+    assert(clearing.kept.length > 0, 'the list of projected points is empty');
+    assert(Number.isFinite(x + y), 'the shift is not finite');
 
     const { beside, kept, left, outside, top, under_bar, under_header } = clearing;
 
@@ -161,20 +190,20 @@ function is_clear(clearing: Clearing, [x, y]: Pair): boolean {
 }
 
 function middle_of(framing: Framing, lens: Lens, aspect: number): number {
-    assert(framing.path.length > 0, 'the picture has nothing in it');
-    assert(lens.distance > 0, 'the camera stands back from what it looks at');
-    assert(aspect > 0, 'the picture has no width');
+    assert(framing.path.length > 0, 'the path of the framing is empty');
+    assert(lens.distance > 0, 'the camera distance is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
 
     const look = look_through({ ...lens, shift: [0, 0] }, aspect);
     const across = framing.path.map((spot) => project(look, spot)[0]);
     const middle = (Math.min(...across) + Math.max(...across)) / 2;
-    assert(Number.isFinite(middle), 'the picture is behind the camera');
+    assert(Number.isFinite(middle), 'the middle of the path is not finite');
 
     return middle;
 }
 
 function pick_spot(random: Random): Vector {
-    assert(typeof random === 'function', 'a spot needs a source of chance');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return [20 * random(), 4 * random(), 8 * random() - 4];
 }
@@ -182,7 +211,7 @@ function pick_spot(random: Random): Vector {
 describe.each(SIZES)('a picture %d wide and %d high', (width, height) => {
     const aspect = width / height;
 
-    test.each(CASES)('keeps all of its path in its room, case %d', (seed) => {
+    test.each(CASES)('find_view places the path inside path_room, case %d', (seed) => {
         const random = create_random(seed);
         const framing = create_framing(random);
         const { lens, path_room } = find_view(framing, create_layout([width, height], random));
@@ -198,7 +227,7 @@ describe.each(SIZES)('a picture %d wide and %d high', (width, height) => {
         }
     });
 
-    test.each(CASES)('can not come nearer without leaving the middle, case %d', (seed) => {
+    test.each(CASES)('a closer view does not fit or is less centered, case %d', (seed) => {
         const random = create_random(seed);
         const framing = create_framing(random);
         const layout = create_layout([width, height], random);
@@ -221,7 +250,7 @@ describe.each(SIZES)('a picture %d wide and %d high', (width, height) => {
         expect(central.some((x) => GRID.some((y) => is_clear(clearing, [x, y])))).toBe(false);
     });
 
-    test.each(CASES)('comes as close as the words allow, case %d', (seed) => {
+    test.each(CASES)('move_closer uses the largest zoom that fits, case %d', (seed) => {
         const random = create_random(seed);
         const framing = create_framing(random);
         const layout = create_layout([width, height], random);
@@ -253,7 +282,7 @@ describe.each(SIZES)('a picture %d wide and %d high', (width, height) => {
         expect(GRID.some((x) => GRID.some((y) => is_clear(clearing, [x, y])))).toBe(false);
     });
 
-    test.each(CASES)('has no stone standing half out of it, case %d', (seed) => {
+    test.each(CASES)('each stone is left of the margin or above the floor, case %d', (seed) => {
         const random = create_random(seed);
         const angle = { ...create_framing(random).landscape, yaw: 10 + 50 * random() };
         const row = create_row(-6 * random(), 2 * random(), 10);
@@ -277,36 +306,63 @@ describe.each(SIZES)('a picture %d wide and %d high', (width, height) => {
     });
 });
 
-describe('a window that the words fill', () => {
-    test.each(CASES)('still shows all of the path behind them, case %d', (seed) => {
+describe('find_view with text that fills the window', () => {
+    test.each(CASES)('the path is inside the picture, case %d', (seed) => {
         const random = create_random(seed);
         const framing = create_framing(random);
-        const [width, height] = [260 + 240 * random(), 150 + 150 * random()];
-        const page = create_layout([width, height], random);
-        const { bar_bottom, controls_top, header, script } = page;
-        const right = width - header.left;
+        const size = [260 + 240 * random(), 150 + 150 * random()] as const;
+        const [x, y] = find_bounds(framing, create_layout_full(size, random));
 
-        const layout = {
-            bar_bottom,
-            controls_top,
-            header: { ...header, right },
-            height,
-            script: { ...script, left: header.left, top: header.bottom },
-            width,
-        };
+        expect(Math.max(x, y)).toBeLessThan(1 + TINY);
+    });
 
-        const look = look_through(find_view(framing, layout).lens, width / height);
+    test.each([
+        [1, 1],
+        [200, 900],
+        [320, 400],
+        [500, 60],
+        [1900, 30],
+        [1900, 100],
+    ])('the path is inside a picture of %d by %d', (width, height) => {
+        const bounds = CASES.flatMap((seed) => {
+            const random = create_random(seed);
+            const framing = create_framing(random);
 
-        for (const spot of framing.path) {
-            const [x, y] = project(look, spot);
+            return find_bounds(framing, create_layout_full([width, height], random));
+        });
 
-            expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1 + TINY);
-        }
+        expect(Math.max(...bounds)).toBeLessThan(1 + TINY);
+    });
+
+    test.each([
+        [1, 900],
+        [40, 900],
+        [100, 900],
+    ])('the path is inside the height of a picture of %d by %d', (width, height) => {
+        const bounds = CASES.map((seed) => {
+            const random = create_random(seed);
+            const framing = create_framing(random);
+
+            return find_bounds(framing, create_layout_full([width, height], random))[1];
+        });
+
+        expect(Math.max(...bounds)).toBeLessThan(1 + TINY);
     });
 });
 
-describe('a ball', () => {
-    test.each(CASES)('counts as inside only when all of it is, case %d', (seed) => {
+describe('find_view on a hidden page', () => {
+    test.each(CASES)('the path is inside the picture, case %d', (seed) => {
+        const box = { bottom: 0, left: 0, right: 0, top: 0 };
+        const page = { bar_bottom: 0, controls_top: 0, header: box, script: box };
+        const framing = create_framing(create_random(seed));
+        const [x, y] = find_bounds(framing, { ...page, height: 1, width: 1 });
+
+        expect(Math.max(x, y)).toBeLessThan(1 + TINY);
+    });
+});
+
+describe('is_inside', () => {
+    test.each(CASES)('returns true only for a fully visible ball, case %d', (seed) => {
         const random = create_random(seed);
         const framing = create_framing(random);
         const [width, height] = at(SIZES, seed % SIZES.length);

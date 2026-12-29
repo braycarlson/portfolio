@@ -11,8 +11,8 @@ const UNEVEN = Object.freeze(Array.from({ length: 49 }, (_, index): Vector => {
     return [Math.cos(angle) * RADIUS, 3, Math.sin(angle) * RADIUS];
 }));
 
-describe('a path', () => {
-    test('passes through every one of its corners', () => {
+describe('follow', () => {
+    test('passes through each point of the path', () => {
         for (const [index, corner] of CORNERS.entries()) {
             const passed = follow(CORNERS, index / (CORNERS.length - 1));
 
@@ -20,7 +20,7 @@ describe('a path', () => {
         }
     });
 
-    test('has no corner in it', () => {
+    test('the distance between consecutive samples changes gradually', () => {
         const parts = 4000;
         const spots = Array.from({ length: parts }, (_, index) => follow(CORNERS, index / parts));
         const strides = spots.slice(1).map((spot, index) => distance(at(spots, index), spot));
@@ -33,13 +33,13 @@ describe('a path', () => {
 });
 
 describe('a road', () => {
-    test('around a circle is as long as the circle', () => {
+    test('a road around a circle has the length of the circumference', () => {
         const { long } = survey(UNEVEN, 400);
 
         expect(long / (2 * Math.PI * RADIUS)).toBeCloseTo(1, 3);
     });
 
-    test('is walked in even strides, however unevenly its corners lie', () => {
+    test('survey returns evenly spaced places for unevenly spaced points', () => {
         const { long, places } = survey(UNEVEN, 600);
         const strides = places.slice(1).map((place, index) => distance(at(places, index), place));
         const gaps = UNEVEN.slice(1).map((place, index) => distance(at(UNEVEN, index), place));
@@ -49,7 +49,7 @@ describe('a road', () => {
         expect(Math.min(...strides)).toBeGreaterThan(long / 599 * 0.99);
     });
 
-    test('starts at its first corner and ends at its last', () => {
+    test('walk clamps the distance to the ends of the road', () => {
         const road = survey(CORNERS, 120);
         const [first, last] = [at(CORNERS, 0), at(CORNERS, CORNERS.length - 1)];
 

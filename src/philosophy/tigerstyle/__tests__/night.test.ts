@@ -73,7 +73,7 @@ interface Speed {
 type Frame = (now: number) => void;
 
 function find_scene(id: string): Scene {
-    assert(id.length > 0, 'a scene has a name');
+    assert(id.length > 0, 'the scene id is empty');
 
     const found = LOADED.get(id);
     assert(found !== undefined, `there is no scene called ${id}`);
@@ -82,16 +82,16 @@ function find_scene(id: string): Scene {
 }
 
 function read_moments(pictures: readonly Drawn[]): readonly (readonly number[])[] {
-    assert(pictures.length > 0, 'nothing was drawn');
-    assert(pictures.every(({ moment }) => moment.length > 2), 'a picture shows a moment');
+    assert(pictures.length > 0, 'the list of pictures is empty');
+    assert(pictures.every(({ moment }) => moment.length > 2), 'a moment has fewer than 3 values');
 
     return pictures.map(({ moment }) => moment);
 }
 
 function weigh({ fixed, pixels }: Load, count: number): number {
-    assert(fixed >= 0, 'work of a fixed size takes some time or none');
-    assert(pixels > 0, 'a picture has pixels');
-    assert(count > 0, 'the picture has no size');
+    assert(fixed >= 0, 'the fixed time is negative');
+    assert(pixels > 0, 'the time per pixel is not positive');
+    assert(count > 0, 'the number of pixels is not positive');
 
     return fixed + pixels * count / UNIT;
 }
@@ -136,11 +136,11 @@ class FakeComputer {
     };
 
     constructor(speed: Speed) {
-        assert(speed.busy >= 0, 'other work takes some time or none');
-        assert(speed.heaviest > 0, 'drawing takes time');
+        assert(speed.busy >= 0, 'the time of other work is negative');
+        assert(speed.heaviest > 0, 'the heaviest draw time is not positive');
 
         const { cap, refresh = REFRESH_MS } = speed;
-        assert(cap >= refresh, 'no browser is quicker than its screen');
+        assert(cap >= refresh, 'the frame interval is shorter than the refresh interval');
 
         this.speed = speed;
         spyOn(performance, 'now').mockImplementation(() => this.read_clock());
@@ -157,7 +157,7 @@ class FakeComputer {
 
     private look(): void {
         const size = this.canvas.width + 'x' + this.canvas.height;
-        assert(size !== '0x0', 'the picture has no size');
+        assert(size !== '0x0', 'the picture size is zero');
 
         this.sizes.add(size);
 
@@ -166,14 +166,14 @@ class FakeComputer {
 
     private read_clock(): number {
         const { grain = 0 } = this.speed;
-        assert(this.now > 0, 'the clock never started');
-        assert(grain >= 0, 'a clock is coarse or it is exact');
+        assert(this.now > 0, 'the clock is not positive');
+        assert(grain >= 0, 'the resolution of the clock is negative');
 
         return grain === 0 ? this.now : Math.floor(this.now / grain) * grain;
     }
 
     private spend(whole: number): number {
-        assert(whole >= 0, 'time ran backwards');
+        assert(whole >= 0, 'the time at full size is negative');
         assert(this.share <= 1, 'the picture is larger than the screen');
 
         return whole * this.share ** 2;
@@ -181,15 +181,15 @@ class FakeComputer {
 
     private time({ fixed, pixels }: Load): number {
         const { base = 0, heaviest, spared = 0 } = this.speed;
-        assert(fixed >= 0, 'work of a fixed size takes some time or none');
-        assert(pixels > 0, 'a picture has pixels');
-        assert(spared < 1, 'a larger picture takes longer');
+        assert(fixed >= 0, 'the fixed time is negative');
+        assert(pixels > 0, 'the time per pixel is not positive');
+        assert(spared < 1, 'the spared share is not less than 1');
 
         const count = this.share ** 2 * FULL;
         const large = Math.max(0, count - UNIT);
         const load = heaviest / weigh(OPENING.peak, FULL);
         const spent = base + load * weigh({ fixed, pixels }, count - spared * large);
-        assert(spent > 0, 'drawing takes time');
+        assert(spent > 0, 'the draw time is not positive');
 
         return spent;
     }
@@ -197,7 +197,7 @@ class FakeComputer {
     private work(): number {
         const slow = this.speed.sleepy ? SLEEP_SPEED + (1 - SLEEP_SPEED) * this.awake : 1;
         const spent = slow * this.frame_ms;
-        assert(spent > 0, 'drawing takes time');
+        assert(spent > 0, 'the draw time is not positive');
 
         this.awake = Math.min(1, this.awake + spent / WAKE_MS);
 
@@ -206,29 +206,29 @@ class FakeComputer {
 
     public get frame_ms(): number {
         const { start } = this.scene;
-        assert(start.pixels > 0, 'a picture has pixels');
+        assert(start.pixels > 0, 'the time per pixel at the start is not positive');
 
         return this.time(start);
     }
 
     public get heaviest_ms(): number {
         const { peak } = this.scene;
-        assert(peak.pixels > 0, 'a picture has pixels');
+        assert(peak.pixels > 0, 'the time per pixel at the peak is not positive');
 
         return this.time(peak);
     }
 
     public get share(): number {
         const { height, width } = this.canvas;
-        assert(Math.min(height, width) > 0, 'the picture has no size');
+        assert(Math.min(height, width) > 0, 'the picture size is not positive');
 
         return Math.sqrt(width * height / FULL);
     }
 
     public async ask(id: string, step: number): Promise<void> {
-        assert(id.length > 0, 'a scene has a name');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(this.night !== null, 'there is nothing to ask for yet');
+        assert(id.length > 0, 'the scene id is empty');
+        assert(step >= 0, 'the step index is negative');
+        assert(this.night !== null, 'the night is null');
 
         this.waiting += 1;
         await this.night.prepare(id);
@@ -237,8 +237,8 @@ class FakeComputer {
     }
 
     public clear(): void {
-        assert(this.next !== null, 'there is no scene to open');
-        assert(this.queued >= 0, 'time ran backwards');
+        assert(this.next !== null, 'the next scene is null');
+        assert(this.queued >= 0, 'the queued time is negative');
 
         this.clears += 1;
         this.queued += PREPARE_MS;
@@ -246,8 +246,8 @@ class FakeComputer {
     }
 
     public draw(picture: Picture, fade: number): void {
-        assert(picture.casts.length > 0, 'there is nobody to draw');
-        assert(fade >= 0, 'the picture can not be darker than dark');
+        assert(picture.casts.length > 0, 'the list of casts is empty');
+        assert(fade >= 0, 'the fade is negative');
 
         const { clock, shot, time } = picture;
         this.drawn = this.canvas.width + 'x' + this.canvas.height;
@@ -264,8 +264,8 @@ class FakeComputer {
     public finish(): void {
         const { burst = [0, 0], hiccup = 0, late = 0, trip = 0 } = this.speed;
         const [first, last] = burst;
-        assert(Math.min(hiccup, late, trip) >= 0, 'time ran backwards');
-        assert(first <= last, 'other work ends after it begins');
+        assert(Math.min(hiccup, late, trip) >= 0, 'a delay is negative');
+        assert(first <= last, 'the burst ends before it starts');
 
         const disturbed = this.trips >= first && this.trips < last;
         const drawn = this.queued > 0;
@@ -278,16 +278,16 @@ class FakeComputer {
     }
 
     public async run(seconds: number): Promise<number> {
-        assert(seconds > 0, 'a run takes time');
+        assert(seconds > 0, 'the number of seconds is not positive');
 
         const { busy, cap, overlaps = false, refresh = REFRESH_MS } = this.speed;
         const began = this.now;
         let count = 0;
 
         while (this.now < began + seconds * 1000) {
-            assert(count < FRAMES_MAX, 'the run has no end');
-            assert(this.frames.length > 0, 'the picture stopped moving');
-            assert(this.frames.length <= this.waiting, 'the picture is drawn twice');
+            assert(count < FRAMES_MAX, 'the number of frames exceeds the limit');
+            assert(this.frames.length > 0, 'no animation frame is requested');
+            assert(this.frames.length <= this.waiting, 'too many animation frames are requested');
 
             const spent = this.debt + this.frame_ms + this.spend(busy);
             const refreshes = spent / refresh;
@@ -306,13 +306,13 @@ class FakeComputer {
         }
 
         const spent = (this.now - began) / count;
-        assert(spent > 0, 'a picture takes time');
+        assert(spent > 0, 'the mean frame time is not positive');
 
         return spent;
     }
 
     public async start(id = 'opening'): Promise<void> {
-        assert(id.length > 0, 'a scene has a name');
+        assert(id.length > 0, 'the scene id is empty');
 
         this.next = find_scene(id);
 
@@ -322,12 +322,12 @@ class FakeComputer {
         night.listen(({ step }) => { at(this.pictures, this.pictures.length - 1).told = step; });
         await night.show({ id, step: 0 });
         void night.play();
-        assert(this.frames.length === 1, 'the picture does not move');
+        assert(this.frames.length === 1, 'the number of requested animation frames is not 1');
     }
 
     public async stop(): Promise<void> {
-        assert(this.night !== null, 'there is nothing to stop yet');
-        assert(this.frames.length > 0, 'the picture does not move');
+        assert(this.night !== null, 'the night is null');
+        assert(this.frames.length > 0, 'no animation frame is requested');
 
         this.night.dispose();
         this.now += REFRESH_MS;
@@ -335,13 +335,13 @@ class FakeComputer {
         for (const frame of this.frames.splice(0)) frame(this.now);
 
         await Bun.sleep(0);
-        assert(this.frames.length === 0, 'the picture still moves');
+        assert(this.frames.length === 0, 'an animation frame is still requested');
     }
 
     public async visit(id: string, step = 0): Promise<void> {
-        assert(id.length > 0, 'a scene has a name');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(this.night !== null, 'the visit has not begun');
+        assert(id.length > 0, 'the scene id is empty');
+        assert(step >= 0, 'the step index is negative');
+        assert(this.night !== null, 'the night is null');
 
         const { night } = this;
         let arrived = false;
@@ -357,13 +357,13 @@ class FakeComputer {
             await Bun.sleep(0);
         }
 
-        assert(arrived, 'the scene never opened');
+        assert(arrived, 'the scene did not open');
         this.waiting = 1;
     }
 
     public widen(share: number): void {
-        assert(share > 0, 'the window has a size');
-        assert(share <= 1, 'the window is larger than the screen');
+        assert(share > 0, 'the share is not positive');
+        assert(share <= 1, 'the share is greater than 1');
 
         this.canvas.clientHeight = share * TALL;
         this.canvas.clientWidth = share * WIDE;
@@ -372,7 +372,7 @@ class FakeComputer {
 }
 
 async function count_cells(handheld: boolean): Promise<readonly number[]> {
-    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+    assert(typeof handheld === 'boolean', 'the handheld flag is not a boolean');
 
     const graphics = new FakeGraphics();
     const cells = new Set<number>();
@@ -407,7 +407,7 @@ async function count_cells(handheld: boolean): Promise<readonly number[]> {
     graphics.watch = note;
 
     const night = await Night.open(canvas as unknown as HTMLCanvasElement, true, 'opening');
-    assert(night !== null, 'the night did not open');
+    assert(night !== null, 'the night is null');
     await night.show({ id: 'opening', step: 0 });
     night.dispose();
 
@@ -419,9 +419,9 @@ async function film(
     step: number,
     run: (computer: FakeComputer) => Promise<unknown>,
 ): Promise<readonly Drawn[]> {
-    assert(id.length > 0, 'a scene has a name');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(typeof run === 'function', 'nothing happens');
+    assert(id.length > 0, 'the scene id is empty');
+    assert(step >= 0, 'the step index is negative');
+    assert(typeof run === 'function', 'the run callback is not a function');
 
     const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 9 });
     await computer.start(id);
@@ -429,7 +429,7 @@ async function film(
     await computer.run(FILM_SECONDS);
     computer.pictures = [];
     await run(computer);
-    assert(computer.pictures.length > 1, 'nothing was drawn');
+    assert(computer.pictures.length > 1, 'fewer than 2 pictures were drawn');
 
     return computer.pictures;
 }
@@ -447,7 +447,7 @@ describe('a change of scene', () => {
         ];
     });
 
-    test.each(leaves)('lets %s go on with step %i until it is dark', async (...leave) => {
+    test.each(leaves)('%s continues with step %i until it is dark', async (...leave) => {
         const [id, step, next, step_next] = leave;
         const stays = await film(id, step, (computer) => computer.run(1));
         const goes = await film(id, step, (computer) => computer.visit(next, step_next));
@@ -458,7 +458,7 @@ describe('a change of scene', () => {
         expect(new Set(goes.slice(0, dark).map(({ told }) => told))).toEqual(new Set([step]));
     });
 
-    test('never changes what the eye sees by more than a twentieth in a frame', async () => {
+    test('the light changes by less than 0.05 per frame', async () => {
         const pictures = await film('assertions', 0, async (computer) => {
             await computer.visit('logical-interfaces');
             await computer.run(1);
@@ -478,7 +478,7 @@ describe('a change of scene', () => {
         expect(at(jumps, jumps.length - 1)).toBeLessThan(LIGHT_STEP_FIRST);
     });
 
-    test('lights a scene again that is asked for before it is dark', async () => {
+    test('a scene that is requested again before it is dark continues', async () => {
         const stays = await film('dimensionality', 0, (computer) => computer.run(2));
         let clears = 0;
 
@@ -501,7 +501,7 @@ describe('a change of scene', () => {
         expect(clears).toBe(0);
     });
 
-    test('opens a scene once when somebody goes back and forth', async () => {
+    test('opens the new scene once after several fast requests', async () => {
         let clears = 0;
 
         const pictures = await film('dimensionality', 0, async (computer) => {
@@ -518,7 +518,7 @@ describe('a change of scene', () => {
         expect(at(pictures, pictures.length - 1)).toMatchObject({ light: 1, told: 1 });
     });
 
-    test('opens nothing once it is thrown away', async () => {
+    test('does not open the new scene after dispose', async () => {
         let clears = 0;
 
         await film('dimensionality', 0, async (computer) => {
@@ -544,7 +544,7 @@ describe('the smoke', () => {
 });
 
 describe('the picture', () => {
-    test('stays sharp on a computer that keeps up', async () => {
+    test('has the full size on a computer that is fast enough', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 12.6 });
         await computer.start();
         await computer.run(20);
@@ -552,7 +552,7 @@ describe('the picture', () => {
         expect(computer.share).toBe(1);
     });
 
-    test.each([30, 40])('stays sharp at the %i frames a second of a power saver', async (rate) => {
+    test.each([30, 40])('has the full size at a limit of %i frames per second', async (rate) => {
         const computer = new FakeComputer({ busy: 0, cap: 1000 / rate, heaviest: 12.6 });
         await computer.start();
         await computer.run(20);
@@ -565,7 +565,7 @@ describe('the picture', () => {
         [1, 40],
         [3, 25],
         [5, 16],
-    ])('is as large as a computer with %d ms of other work can draw', async (base, heaviest) => {
+    ])('fits the frame budget with %d ms of fixed work', async (base, heaviest) => {
         const computer = new FakeComputer({ base, busy: 0, cap: REFRESH_MS, heaviest });
         await computer.start();
 
@@ -573,7 +573,7 @@ describe('the picture', () => {
         expect(computer.heaviest_ms).toBeWithin(BUDGET_MS * 0.99, BUDGET_MS * 1.01);
     });
 
-    test.each([20, 28, 40])('fits on a phone whose clock sleeps, at %d ms', async (heaviest) => {
+    test.each([20, 28, 40])('fits a phone with a low idle clock, at %d ms', async (heaviest) => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest, sleepy: true };
         const computer = new FakeComputer(speed);
         const began = performance.now();
@@ -584,7 +584,7 @@ describe('the picture', () => {
         expect(performance.now() - began).toBeLessThan(1500);
     });
 
-    test('gets sharper on a phone that was timed too slow', async () => {
+    test('becomes larger on a phone that is faster than measured', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 40 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -597,7 +597,7 @@ describe('the picture', () => {
         expect(spent).toBeLessThan(REFRESH_MS * 1.03);
     });
 
-    test('gets softer on a phone that was timed too fast', async () => {
+    test('becomes smaller on a phone that is slower than measured', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 20 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -610,7 +610,7 @@ describe('the picture', () => {
         expect(spent).toBeLessThan(REFRESH_MS * 1.03);
     });
 
-    test.each([140, 170, 200])('is small enough on a slow phone, at %d ms', async (heaviest) => {
+    test.each([140, 170, 200])('is small enough for a slow phone, at %d ms', async (heaviest) => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -624,7 +624,7 @@ describe('the picture', () => {
     test.each([
         [false, 0.36],
         [true, 0.21],
-    ])('is never too small to be read (handheld: %p)', async (handheld, least) => {
+    ])('has a minimum size (handheld: %p)', async (handheld, least) => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld, heaviest: 3000 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -633,7 +633,7 @@ describe('the picture', () => {
         expect(computer.share).toBeCloseTo(least, 2);
     });
 
-    test('keeps its size on a phone while the next scene is loaded', async () => {
+    test('does not change its size on a phone while a scene loads', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 28 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -649,7 +649,7 @@ describe('the picture', () => {
         expect(computer.share).toBeLessThan(share);
     });
 
-    test.each([20, 28])('is no softer than a 90 Hz phone needs, at %d ms', async (heaviest) => {
+    test.each([20, 28])('does not shrink to reach 90 Hz, at %d ms', async (heaviest) => {
         const refresh = 1000 / 90;
         const speed = { busy: 0, cap: refresh, handheld: true, heaviest, overlaps: true, refresh };
         const computer = new FakeComputer(speed);
@@ -661,7 +661,7 @@ describe('the picture', () => {
         expect(spent).toBeLessThan(REFRESH_MS);
     });
 
-    test('is timed never while it plays on a phone', async () => {
+    test('is not measured while it plays on a phone', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 40 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -671,7 +671,7 @@ describe('the picture', () => {
         expect(computer.timings).toBe(timings);
     });
 
-    test('is not made tiny for work that its size cannot change', async () => {
+    test('is reduced only a little for work that does not depend on its size', async () => {
         const computer = new FakeComputer({ base: 12, busy: 0, cap: REFRESH_MS, heaviest: 9 });
         await computer.start();
 
@@ -688,8 +688,8 @@ describe('the picture', () => {
     });
 
     test.each([
-        ['the way to the graphics card and back', { trip: 3 }],
-        ['timings that other work delays', { late: 5 }],
+        ['the round trip time to the graphics card', { trip: 3 }],
+        ['delayed timings', { late: 5 }],
     ])('does not depend on %s', async (_, trouble) => {
         const speed = { busy: 0, cap: REFRESH_MS, heaviest: 30 };
         const calm = new FakeComputer(speed);
@@ -704,7 +704,7 @@ describe('the picture', () => {
         [10, 20],
         [24, 30],
         [60, 30],
-    ])('is not spoiled by other work for %d round trips at %d ms', async (trips, heaviest) => {
+    ])('fits despite other work for %d round trips at %d ms', async (trips, heaviest) => {
         const speed = { busy: 0, cap: REFRESH_MS, heaviest };
 
         for (let first = BURST_FIRST_MIN; first < BURST_FIRST_MAX; first += 1) {
@@ -727,7 +727,7 @@ describe('the picture', () => {
         [30, 300],
         [100, 500],
         [400, 1000],
-    ])('takes a short time to find its size at %d ms', async (heaviest, most) => {
+    ])('the size is found in a short time at %d ms', async (heaviest, most) => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest });
         const began = performance.now();
         await computer.start();
@@ -736,9 +736,9 @@ describe('the picture', () => {
     });
 
     test.each([
-        ['is busy with something else', { busy: 24, cap: REFRESH_MS, heaviest: 1 }],
-        ['turns out to be slower', { busy: 16, cap: REFRESH_MS, heaviest: 12.6 }],
-    ])('gets smaller on a computer that %s, until it keeps up', async (_, speed) => {
+        ['runs other work', { busy: 24, cap: REFRESH_MS, heaviest: 1 }],
+        ['is slower than measured', { busy: 16, cap: REFRESH_MS, heaviest: 12.6 }],
+    ])('becomes smaller on a computer that %s', async (_, speed) => {
         const computer = new FakeComputer({ ...speed, busy: 0 });
         await computer.start();
         computer.speed = speed;
@@ -752,7 +752,7 @@ describe('the picture', () => {
         expect(computer.share).toBeGreaterThan(0.6);
     });
 
-    test.each(SCENES)('leaves room for the heaviest moment of %s', async (id) => {
+    test.each(SCENES)('fits the budget at the heaviest moment of %s', async (id) => {
         const speed = { base: 1, busy: 0, cap: REFRESH_MS, heaviest: 28 };
         const first = new FakeComputer(speed);
         await first.start(id);
@@ -764,7 +764,7 @@ describe('the picture', () => {
         expect(later.share).toBeCloseTo(first.share, 2);
     });
 
-    test.each(SCENES)('is never lighter than at the start of %s', async (id) => {
+    test.each(SCENES)('costs more at the peak than at the start of %s', async (id) => {
         const { peak, start } = await load_scene(id, create_library());
 
         expect(Math.min(start.fixed, start.pixels)).toBeGreaterThan(0);
@@ -774,7 +774,7 @@ describe('the picture', () => {
         }
     });
 
-    test('changes its size for a new scene without being timed', async () => {
+    test('changes its size for a new scene without a measurement', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 30 });
         await computer.start('logical-interfaces');
         await computer.run(3);
@@ -786,7 +786,7 @@ describe('the picture', () => {
         expect(computer.timings).toBe(0);
     });
 
-    test('grows when a computer gets quicker after a scene change', async () => {
+    test('becomes larger when the computer is faster after a scene change', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 40 });
         await computer.start();
         computer.speed = { ...computer.speed, heaviest: 20 };
@@ -802,7 +802,7 @@ describe('the picture', () => {
     test.each([
         ['page', 0],
         ['scene', 100],
-    ])('gets its detail back once the work that slowed a new %s is done', async (_, seconds) => {
+    ])('returns to the full size after the slow start of a new %s', async (_, seconds) => {
         const computer = new FakeComputer({
             busy: 0,
             cap: REFRESH_MS,
@@ -828,7 +828,7 @@ describe('the picture', () => {
     test.each([
         [0, 0.98],
         [4, 0.7],
-    ])('grows when a computer with %d ms of base work speeds up', async (base, least) => {
+    ])('grows when a computer with %d ms of fixed work speeds up', async (base, least) => {
         const speed = { base, busy: 0, cap: REFRESH_MS, heaviest: 45 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -838,7 +838,7 @@ describe('the picture', () => {
         expect(computer.heaviest_ms).toBeWithin(BUDGET_MS * least, BUDGET_MS * 1.01);
     });
 
-    test('keeps its size on a computer that is only a little quicker', async () => {
+    test('does not change its size when the computer is slightly faster', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 45 });
         await computer.start();
         computer.speed = { ...computer.speed, heaviest: 36 };
@@ -849,7 +849,7 @@ describe('the picture', () => {
         expect(computer.sizes.size).toBe(1);
     });
 
-    test('keeps its size when the way to the graphics card is slow for a moment', async () => {
+    test('does not change its size when the round trip to the GPU is slow', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 45 });
         await computer.start();
         computer.speed = { ...computer.speed, hiccup: 4 };
@@ -863,7 +863,7 @@ describe('the picture', () => {
     test.each([
         ['gets smaller', { busy: 0, heaviest: 1 }, { busy: 24, heaviest: 1 }],
         ['gets larger', { busy: 0, heaviest: 45 }, { busy: 0, heaviest: 9 }],
-    ])('is never blank while it %s', async (_, before, after) => {
+    ])('is not blank while it %s', async (_, before, after) => {
         const computer = new FakeComputer({ ...before, cap: REFRESH_MS });
         await computer.start();
         await computer.run(1);
@@ -876,9 +876,9 @@ describe('the picture', () => {
     });
 
     test.each([
-        ['now and then on a computer that draws it small', { heaviest: 45 }, 1, 10],
-        ['never on a computer that draws all of it', { heaviest: 9 }, 0, 0],
-    ])('is timed %s', async (_, { heaviest }, least, most) => {
+        ['at intervals on a computer that draws a reduced size', { heaviest: 45 }, 1, 10],
+        ['never on a computer that draws the full size', { heaviest: 9 }, 0, 0],
+    ])('is measured %s', async (_, { heaviest }, least, most) => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest });
         await computer.start();
         computer.timings = 0;
@@ -887,7 +887,7 @@ describe('the picture', () => {
         expect(computer.timings).toBeWithin(least, most + 1);
     });
 
-    test('is timed seldom while a computer can not keep up', async () => {
+    test('is measured fewer than 25 times in 20 seconds on a slow computer', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, heaviest: 25 };
         const computer = new FakeComputer(speed);
         await computer.start();
@@ -904,7 +904,7 @@ describe('the picture', () => {
         ['a smaller window', 1, 1, 0.5],
         ['a larger window', 1, 0.5, 1],
         ['a screen with more pixels', 1.25, 0.5, 0.5],
-    ])('has every pixel of %s', async (_, density, before, after) => {
+    ])('has the full resolution of %s', async (_, density, before, after) => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 5 });
         computer.widen(before);
         await computer.start();
@@ -922,7 +922,7 @@ describe('the picture', () => {
         expect(resize.mock.lastCall).toEqual([(density * after) ** 2 * FULL]);
     });
 
-    test('stays sharp on a computer that is late for another reason', async () => {
+    test('has the full size when frames are late for another reason', async () => {
         const speed = { busy: 0, cap: REFRESH_MS, heaviest: 5 };
         const computer = new FakeComputer(speed);
         await computer.start();

@@ -28,7 +28,7 @@ function build_clock(): Sprite[] {
     };
 
     const plants = plant_caves(53, CLEAR);
-    assert(plants.length > 0, 'nothing grows around the clock');
+    assert(plants.length > 0, 'the list of plants is empty');
 
     return sort_deep([...plants, pillar, ...string_up(ROPE)]);
 }

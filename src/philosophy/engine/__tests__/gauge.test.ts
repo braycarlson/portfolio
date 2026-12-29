@@ -50,16 +50,16 @@ class FakeComputer implements Bench {
     private readonly seen = new Set<number>();
 
     constructor(price: Price, habits: Habits) {
-        assert(price.whole > 0, 'a picture is never free');
-        assert((habits.idle ?? 0) >= 0, 'an answer takes time');
-        assert((habits.tick ?? 1) > 0, 'the clock ticks forwards');
+        assert(price.whole > 0, 'the variable time is not positive');
+        assert((habits.idle ?? 0) >= 0, 'the idle time is negative');
+        assert((habits.tick ?? 1) > 0, 'the clock resolution is not positive');
 
         this.habits = habits;
         this.price = price;
     }
 
     public draw(detail: number): void {
-        assert(detail > 0, 'the picture has no detail');
+        assert(detail > 0, 'the detail level is not positive');
 
         const more = this.seen.has(detail) ? 0 : this.habits.first ?? 0;
         this.pictures += 1;
@@ -74,7 +74,7 @@ class FakeComputer implements Bench {
     public read_clock(): number {
         const { tick } = this.habits;
         const now = tick === undefined ? this.spent : tick * Math.floor(this.spent / tick);
-        assert(now <= this.spent, 'the clock runs ahead');
+        assert(now <= this.spent, 'the clock is greater than the elapsed time');
 
         return now;
     }
@@ -87,18 +87,18 @@ class FakeComputer implements Bench {
 }
 
 function find_cost({ fixed, whole }: Price, detail: number): number {
-    assert(fixed >= 0, 'a picture is never done before it is begun');
-    assert(whole >= 0, 'a sharper picture is never done sooner');
-    assert(detail > 0, 'the picture has no detail');
-    assert(detail <= 1, 'the picture has more detail than the screen');
+    assert(fixed >= 0, 'the fixed time is negative');
+    assert(whole >= 0, 'the variable time is negative');
+    assert(detail > 0, 'the detail level is not positive');
+    assert(detail <= 1, 'the detail level is greater than 1');
 
     return fixed + whole * detail ** 2;
 }
 
-describe('the time of one picture', () => {
+describe('time_drawing', () => {
     afterEach(() => { mock.restore(); });
 
-    test.each([0.1, 1, 1000 / 60, 100])('is told by a clock that ticks every %d ms', (tick) => {
+    test.each([0.1, 1, 1000 / 60, 100])('approximates the time with ticks of %d ms', (tick) => {
         for (const cost of [0.5, 5, 20, 60]) {
             let now = 1000;
             let queued = 500;
@@ -126,13 +126,13 @@ describe('the time of one picture', () => {
     });
 });
 
-describe.each(COMPUTERS)('what a picture costs on $name', (computer) => {
+describe.each(COMPUTERS)('the measured price of a picture on $name', (computer) => {
     test.each<[string, Habits]>([
-        ['alone', {}],
-        ['when an answer takes a while', { idle: 5 }],
-        ['when the first picture of a size takes longer', { first: 40 }],
-        ['when the clock ticks once in a millisecond', { idle: 1, tick: 1 }],
-    ])('is known before it is shown, %s', async (_, habits) => {
+        ['without delays', {}],
+        ['with an idle time of 5 ms', { idle: 5 }],
+        ['with a slower first picture at each size', { first: 40 }],
+        ['with a clock resolution of 1 ms', { idle: 1, tick: 1 }],
+    ])('find_price predicts the drawing time at each detail level, %s', async (_, habits) => {
         const price = await find_price(new FakeComputer(computer, habits));
 
         for (const detail of DETAILS) {
@@ -142,14 +142,14 @@ describe.each(COMPUTERS)('what a picture costs on $name', (computer) => {
         }
     });
 
-    test('is found out with a few pictures', async () => {
+    test('find_price draws at most 16 pictures', async () => {
         const bench = new FakeComputer(computer, { idle: 1 });
         await find_price(bench);
         expect(bench.pictures).toBeLessThanOrEqual(PICTURES_MOST);
         expect(bench.spent).toBeLessThan(40 + PICTURES_MOST * find_cost(computer, 0.6));
     });
 
-    test('is known on a phone whose clock sleeps between two pictures', async () => {
+    test('find_lasting_price adds a reserve of 30 percent under frequency scaling', async () => {
         const habits = { idle: 4, sleepy: true };
         const price = await find_lasting_price(new FakeComputer(computer, habits));
 
@@ -160,13 +160,13 @@ describe.each(COMPUTERS)('what a picture costs on $name', (computer) => {
         }
     });
 
-    test('is found out within a second of drawing without a rest', async () => {
+    test('find_lasting_price needs less than 920 ms more than find_price', async () => {
         const [lasting, plain] = [{ idle: 1 }, { idle: 1 }].map((habits) => (
             new FakeComputer(computer, habits)
         ));
 
-        assert(lasting !== undefined, 'nobody draws without a rest');
-        assert(plain !== undefined, 'nobody draws with a rest');
+        assert(lasting !== undefined, 'the computer for find_lasting_price is missing');
+        assert(plain !== undefined, 'the computer for find_price is missing');
         await find_lasting_price(lasting);
         await find_price(plain);
 

@@ -47,9 +47,9 @@ afterAll(() => {
 });
 
 function find_room({ casts, inks, shot }: Picture): number {
-    assert(inks.length > 0, 'the trumpet makes no sound');
-    assert(casts.length > 1, 'there is nobody to listen');
-    assert(shot.angle > 0, 'nobody looks at the bar');
+    assert(inks.length > 0, 'the picture has no inks');
+    assert(casts.length > 1, 'the picture has fewer than 2 casts');
+    assert(shot.angle > 0, 'the angle of the shot is not positive');
 
     const cast = at(casts, 1);
     const { painted } = at(inks, 0);
@@ -69,14 +69,14 @@ function find_room({ casts, inks, shot }: Picture): number {
         least = Math.min(least, deep - (farthest.get(cell) ?? -Infinity));
     }
 
-    assert(least > -Infinity, 'the sound is somewhere');
+    assert(least > -Infinity, 'the smallest distance is negative infinity');
 
     return least;
 }
 
 function look(eye: Vector, ahead: Vector, place: Vector): Seen {
-    assert(distance(eye, place) > 0, 'the camera is not inside of anything');
-    assert(dot(ahead, ahead) > 0, 'the camera looks somewhere');
+    assert(distance(eye, place) > 0, 'the distance between the eye and the point is zero');
+    assert(dot(ahead, ahead) > 0, 'the view direction has zero length');
 
     const right = normalize(cross(ahead, [0, 1, 0]));
     const off = subtract(place, eye);
@@ -88,8 +88,8 @@ function look(eye: Vector, ahead: Vector, place: Vector): Seen {
 }
 
 function read_face(cast: Cast, prefix: string): Vector {
-    assert(cast.poses.length > 0, 'nobody is posed');
-    assert(prefix.length > 0, 'a listener is told apart by a name');
+    assert(cast.poses.length > 0, 'the list of poses is empty');
+    assert(prefix.length > 0, 'the prefix of the listener is empty');
 
     const { names, rest } = find_rig(cast, prefix);
     const head = at(rest, names.indexOf('Head'));
@@ -99,7 +99,7 @@ function read_face(cast: Cast, prefix: string): Vector {
 }
 
 describe('the listeners at the bar', () => {
-    test('sit in front of the sound at every moment', () => {
+    test('are more than 0.5 in front of the painted sound', () => {
         const rooms: number[] = [];
         let started = play_run(scene, { frame: FRAME, seconds: 6, started: 0, step: 0 }, skip);
 
@@ -119,7 +119,7 @@ describe('the listeners at the bar', () => {
         expect(Math.min(...rooms)).toBeGreaterThan(0.5);
     }, LONG);
 
-    test('turn their heads far but slowly and without a jerk', () => {
+    test('turn their heads by more than 40 degrees without fast movements', () => {
         const run = { frame: FRAME, started: 20, step: 1 };
         const faces = LISTENERS.map((): Vector[] => []);
         play_run(scene, { ...run, seconds: 2, step: 0 }, skip);

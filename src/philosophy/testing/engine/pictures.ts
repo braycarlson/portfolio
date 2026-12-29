@@ -16,8 +16,8 @@ export interface Pictures {
 }
 
 export function create_pictures(gpu: Gpu, size: Size): Pictures {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(Math.min(size.width, size.height) > 0, 'the picture has no size');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(Math.min(size.width, size.height) > 0, 'the picture size is not positive');
 
     const { gl, light } = gpu;
     const half = shrink(size, 2);
@@ -39,8 +39,8 @@ export function create_pictures(gpu: Gpu, size: Size): Pictures {
 }
 
 export function drop_pictures(gpu: Gpu, pictures: Pictures): void {
-    assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(pictures.blooms.length === BLOOMS, 'the light spreads in steps');
+    assert(!gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(pictures.blooms.length === BLOOMS, 'the number of bloom pictures is incorrect');
 
     const { blooms, ...others } = pictures;
 
@@ -48,22 +48,22 @@ export function drop_pictures(gpu: Gpu, pictures: Pictures): void {
 }
 
 export function find_disc({ height, width }: Size, share: number): readonly number[] {
-    assert(Math.min(width, height) > 0, 'the picture has no size');
-    assert(share > 0, 'nothing is blurred');
+    assert(Math.min(width, height) > 0, 'the picture size is not positive');
+    assert(share > 0, 'the blur radius is not positive');
 
     return [height * share, 1 / width, 1 / height];
 }
 
 export function is_same(left: Size, right: Size): boolean {
-    assert(left.width > 0, 'the first picture has no width');
-    assert(right.width > 0, 'the second picture has no width');
+    assert(left.width > 0, 'the width of the first picture is not positive');
+    assert(right.width > 0, 'the width of the second picture is not positive');
 
     return left.width === right.width ? left.height === right.height : false;
 }
 
 function shrink({ height, width }: Size, by: number): Size {
-    assert(by >= 1, 'a picture shrinks or it stays');
-    assert(Math.min(width, height) > 0, 'the picture has no size');
+    assert(by >= 1, 'the reduction factor is less than 1');
+    assert(Math.min(width, height) > 0, 'the picture size is not positive');
 
     return {
         height: Math.max(1, Math.round(height / by)),

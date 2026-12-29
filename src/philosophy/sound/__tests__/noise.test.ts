@@ -7,19 +7,19 @@ import { create_samples, SAMPLE_RATE } from '../samples';
 import { measure_powers, share_of } from './spectrum';
 
 function level_between(samples: Float32Array, from: number, to: number): number {
-    assert(samples.length > 0, 'silence has no level');
-    assert(to > from, 'the part ends after it starts');
+    assert(samples.length > 0, 'the list of samples is empty');
+    assert(to > from, 'the end of the part is not after its start');
 
     const part = samples.slice(Math.round(from * SAMPLE_RATE), Math.round(to * SAMPLE_RATE));
 
     const level = Math.sqrt(part.reduce((sum, sample) => sum + sample ** 2, 0) / part.length);
-    assert(level > 0, 'nothing is left of the noise');
+    assert(level > 0, 'the level is not positive');
 
     return level;
 }
 
 describe('noise', () => {
-    test('has every pitch in it and leans neither up nor down', () => {
+    test('has a flat spectrum and no DC offset', () => {
         const noise = create_noise(create_random(9), 2 ** 16);
         const mean = noise.reduce((sum, sample) => sum + sample, 0) / noise.length;
         const powers = measure_powers(noise);
@@ -29,7 +29,7 @@ describe('noise', () => {
         expect(share_of(powers, 6000, 12_000)).toBeCloseTo(0.25, 1);
     });
 
-    test('in a burst falls to a third in the time it is told to fade in', () => {
+    test('in a burst decays to about a third during the fade time', () => {
         const samples = create_samples(2);
         const fade = 0.25;
 
@@ -49,7 +49,7 @@ describe('noise', () => {
         expect(level_between(samples, 0.01, 0.03)).toBeLessThan(1.15);
     });
 
-    test('in a burst has only the pitches its filters let through', () => {
+    test('in a burst contains only frequencies that pass the filters', () => {
         const samples = create_samples(1);
 
         add_burst(samples, create_random(4), {

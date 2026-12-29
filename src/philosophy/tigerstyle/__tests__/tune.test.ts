@@ -89,8 +89,8 @@ const letters = find_box(list_points(stage, (bone) => bone === 'world')
     .filter(([, high]) => high > SIGN_LOW));
 
 function find_touch({ casts }: Picture, bits: readonly Bit[]): number {
-    assert(casts.length > players.length, 'the band is on stage');
-    assert(bits.length > 0, 'nobody plays');
+    assert(casts.length > players.length, 'the picture does not have more casts than players');
+    assert(bits.length > 0, 'the list of ink points is empty');
 
     const cells = new Map<string, Vector[]>();
 
@@ -116,8 +116,8 @@ function find_touch({ casts }: Picture, bits: readonly Bit[]): number {
 }
 
 function list_bits({ painted, size }: Ink): readonly Bit[] {
-    assert(painted.length > 0, 'nobody plays');
-    assert(size.points > 2, 'a line has more than two points');
+    assert(painted.length > 0, 'the ink has no painted points');
+    assert(size.points > 2, 'the line has fewer than 3 points');
 
     return Array.from({ length: painted.length / INK_FIELDS }, (_, index): Bit => {
         const first = index * INK_FIELDS;
@@ -133,7 +133,7 @@ function list_bits({ painted, size }: Ink): readonly Bit[] {
 }
 
 function list_cells(place: Vector): readonly string[] {
-    assert(is_vector(place), 'a place is somewhere');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     const sides = [-CELL, 0, CELL];
 
@@ -143,14 +143,14 @@ function list_cells(place: Vector): readonly string[] {
 }
 
 function read_cell(place: Vector): string {
-    assert(is_vector(place), 'a place is somewhere');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     return place.map((along) => Math.floor(along / CELL)).join(' ');
 }
 
 function read_places({ ink }: Tune, stroke: number): readonly Vector[] {
-    assert(stroke >= 0, 'the strokes are counted from zero');
-    assert(ink.painted.length > 0, 'nobody plays');
+    assert(stroke >= 0, 'the stroke index is negative');
+    assert(ink.painted.length > 0, 'the ink has no painted points');
 
     const { points } = ink.size;
 
@@ -162,8 +162,8 @@ function read_places({ ink }: Tune, stroke: number): readonly Vector[] {
 }
 
 function read_shade(eye: Vector, place: Vector, wall: number): Vector {
-    assert(is_vector(eye, place), 'somebody looks at something');
-    assert(eye[2] > wall, 'nobody sits behind the wall');
+    assert(is_vector(eye, place), 'the eye or the position is not a valid vector');
+    assert(eye[2] > wall, 'the eye is not in front of the wall');
 
     return add(eye, scale(subtract(place, eye), (eye[2] - wall) / (eye[2] - place[2])));
 }
@@ -171,7 +171,7 @@ function read_shade(eye: Vector, place: Vector, wall: number): Vector {
 afterAll(() => { mock.restore(); });
 
 describe('the melody', () => {
-    test.each([0.4, 9, 60, 110])('swells with every note on its first %d units', (end) => {
+    test.each([0.4, 9, 60, 110])('swells around the notes on the first %d units', (end) => {
         const random = create_random(end * 10);
         const spots = Array.from({ length: 14 }, () => random() * 110);
         const swells = read_swells(spots, end);
@@ -187,7 +187,7 @@ describe('the melody', () => {
         }
     });
 
-    test('leaves each horn as one line between two thin ones', () => {
+    test('each horn has a center line between two lines at equal distances', () => {
         const tune = new Tune(create_library());
         tune.flow(12.3, 1, SOUNDINGS);
 
@@ -211,7 +211,7 @@ describe('the melody', () => {
         }
     });
 
-    test('says nothing before a horn is heard', () => {
+    test('has no ink before a horn is heard', () => {
         const tune = new Tune(create_library());
         tune.flow(12.3, 1, SOUNDINGS.map((sounding) => ({ ...sounding, grown: 0 })));
 
@@ -221,7 +221,7 @@ describe('the melody', () => {
 });
 
 describe('the melody on the stage', () => {
-    test.each(SEATS)('runs behind the letters, seen from %p', async ({ aspect, lean }) => {
+    test.each(SEATS)('is drawn behind the letters, seen from %p', async ({ aspect, lean }) => {
         const scene = await load_scene('biodigital-jazz', library);
         const crossed = new Set<string>();
         let hidden = 0;
@@ -250,7 +250,7 @@ describe('the melody on the stage', () => {
         expect(hidden).toBeGreaterThan(50_000);
     }, LONG);
 
-    test('touches no player, no horn, and no cymbal', async () => {
+    test('does not touch a player, a horn or a cymbal', async () => {
         const scene = await load_scene('biodigital-jazz', library);
         const gaps: number[] = [];
         let looked = PLAYS_FROM;
@@ -268,7 +268,7 @@ describe('the melody on the stage', () => {
         expect(Math.min(...gaps)).toBeGreaterThan(TOUCH);
     }, LONG);
 
-    test('lights the bulbs in front of a note in the color of its horn', async () => {
+    test('bulbs at a note are bright and colored bulbs match a nearby line', async () => {
         const scene = await load_scene('biodigital-jazz', library);
         let colored = 0;
         let lit = 0;
@@ -305,7 +305,7 @@ describe('the melody on the stage', () => {
         expect(colored).toBeGreaterThan(1000);
     }, LONG);
 
-    test('is bright by the horns and half as bright behind the letters', () => {
+    test('is half as bright behind the letters as at the horns', () => {
         const tune = new Tune(library);
         const lights = new Map<string, number>();
 

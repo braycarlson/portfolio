@@ -21,14 +21,14 @@ export function find_files(page: string): readonly string[] {
     ));
 
     const files = [...new Set(names.filter((name) => name.startsWith(ASSETS)))];
-    assert(files.length <= FILES_MOST, `the page names too many files: ${files.length}`);
+    assert(files.length <= FILES_MOST, `the page contains too many files: ${files.length}`);
 
     return files;
 }
 
 export async function prefetch_pages(pages: readonly string[]): Promise<void> {
-    assert(pages.length > 0, 'there is no page to prefetch');
-    assert(pages.every((page) => page.startsWith('/')), 'a page of this site begins with a slash');
+    assert(pages.length > 0, 'the list of pages is empty');
+    assert(pages.every((page) => page.startsWith('/')), 'a page path does not start with a slash');
 
     if (saves_data()) return;
 
@@ -39,11 +39,11 @@ export async function prefetch_pages(pages: readonly string[]): Promise<void> {
 }
 
 async function prefetch(address: string): Promise<string> {
-    assert(address.startsWith('/'), 'only files of this site are prefetched');
+    assert(address.startsWith('/'), 'the address does not start with a slash');
 
     const answer = await fetch(address, { priority: 'low' });
 
-    if (!answer.ok) throw new Error(`${address} answered ${answer.status}`);
+    if (!answer.ok) throw new Error(`${address} returned ${answer.status}`);
 
     return answer.text();
 }

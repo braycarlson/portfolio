@@ -44,8 +44,8 @@ class FakeScreen {
         kind: string,
         { 'preserveDrawingBuffer': keeps = false }: WebGLContextAttributes,
     ): null {
-        assert(kind === 'webgl2', 'the pictures are drawn by the graphics chip');
-        assert(typeof keeps === 'boolean', 'a picture stays or it goes');
+        assert(kind === 'webgl2', 'the context type is not webgl2');
+        assert(typeof keeps === 'boolean', 'the preserveDrawingBuffer flag is not a boolean');
 
         this.keeps = keeps;
 
@@ -54,56 +54,56 @@ class FakeScreen {
 }
 
 async function open_club(canvas: HTMLCanvasElement, still: boolean): Promise<Night | null> {
-    assert(canvas.isConnected, 'the canvas is not on the page');
-    assert(typeof still === 'boolean', 'the pictures move or they do not');
+    assert(canvas.isConnected, 'the canvas is not in the document');
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
     return Night.open(canvas, still, FIRST);
 }
 
 async function open_hunt(canvas: HTMLCanvasElement, still: boolean): Promise<Watch | null> {
-    assert(canvas.isConnected, 'the canvas is not on the page');
-    assert(typeof still === 'boolean', 'the pictures move or they do not');
+    assert(canvas.isConnected, 'the canvas is not in the document');
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
-    const loader = new Loader(() => Promise.reject(new Error('nothing is loaded')));
+    const loader = new Loader(() => Promise.reject(new Error('the loader is disabled')));
 
     return Watch.open(canvas, { loader, need: find_need(FIRST), still });
 }
 
 function open_stones(canvas: HTMLCanvasElement): Stage | null {
-    assert(canvas.isConnected, 'the canvas is not on the page');
+    assert(canvas.isConnected, 'the canvas is not in the document');
 
     return Stage.open({ canvas } as StageOptions);
 }
 
 async function show_twice(name: string, still: boolean): Promise<FakeScreen> {
-    assert(name in PAGES, `there is no page called ${name}`);
-    assert(typeof still === 'boolean', 'the pictures move or they do not');
+    assert(name in PAGES, `the page ${name} does not exist`);
+    assert(typeof still === 'boolean', 'the still flag is not a boolean');
 
     const screen = new FakeScreen();
     const opened = await PAGES[name]?.(screen.canvas, still);
-    assert(opened === null, 'there is no graphics chip to open');
+    assert(opened === null, 'the page opened without a WebGL context');
 
     screen.draw();
     screen.present();
-    assert(screen.shows, 'a new picture is always shown');
+    assert(screen.shows, 'the first picture is not shown');
 
     screen.present();
 
     return screen;
 }
 
-describe('a browser that shows the same picture twice', () => {
-    test.each(NAMES)('still has the picture of %s when nothing may move', async (name) => {
+describe('a frame that is presented twice', () => {
+    test.each(NAMES)('the picture of %s is still shown with reduced motion', async (name) => {
         const screen = await show_twice(name, true);
         expect(screen.shows).toBe(true);
     });
 
-    test('still has a picture that can be paused at any time', async () => {
+    test('the picture of a page that can be paused is still shown', async () => {
         const screen = await show_twice(PAUSED, false);
         expect(screen.shows).toBe(true);
     });
 
-    test.each(MOVING)('waits for the next picture of %s while it moves', async (name) => {
+    test.each(MOVING)('the picture of %s is not preserved while it moves', async (name) => {
         const screen = await show_twice(name, false);
         expect(screen.shows).toBe(false);
     });

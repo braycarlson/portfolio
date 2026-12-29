@@ -33,16 +33,16 @@ export interface Ripple {
 const RIPPLE_NONE: Ripple = Object.freeze({ height: 0, slope: 0 });
 
 function wave_at(index: number): number {
-    assert(index < WAVES, 'there are not that many waves');
+    assert(index < WAVES, 'the wave index is out of range');
 
     const wave = WAVE_MAX * (index + 0.5) / WAVES;
-    assert(wave > 0, 'a wave has a length');
+    assert(wave > 0, 'the wave number is not positive');
 
     return wave;
 }
 
 function spread_rings(curves: RingCurves): RingCurves {
-    assert(curves.heights.length > 0, 'the waves have no shape');
+    assert(curves.heights.length > 0, 'the list of wave heights is empty');
 
     const total = COLUMNS * WAVES;
     const heights = new Float32Array(total);
@@ -60,8 +60,8 @@ function spread_rings(curves: RingCurves): RingCurves {
 }
 
 function bob_at(rate: number, late: number): number {
-    assert(rate > 0, 'a wave goes up and down at some rate');
-    assert(late >= 0, 'a wave starts with the push');
+    assert(rate > 0, 'the rate of the wave is not positive');
+    assert(late >= 0, 'the time since the push is negative');
 
     const real = BOB_DRAG ** 2 - BOB_RATE ** 2 + rate ** 2;
     const imaginary = 2 * BOB_DRAG * BOB_RATE;
@@ -72,13 +72,13 @@ function bob_at(rate: number, late: number): number {
     const driven = left * (x * Math.sin(BOB_RATE * late) + y * Math.cos(BOB_RATE * late));
     const push = x * BOB_RATE - y * BOB_DRAG;
     const height = driven - y * Math.cos(rate * late) - push / rate * Math.sin(rate * late);
-    assert(Number.isFinite(height), 'the wave is out of range');
+    assert(Number.isFinite(height), 'the wave height is not finite');
 
     return height;
 }
 
 function create_swings(row: number): readonly [Float32Array, Float32Array] {
-    assert(row < ROWS, 'the table has fewer rows');
+    assert(row < ROWS, 'the row index is out of range');
 
     const late = LATE_MAX * row / (ROWS - 1);
     const fading = 1 - smooth(0.7, 1, row / (ROWS - 1));
@@ -98,7 +98,7 @@ function create_swings(row: number): readonly [Float32Array, Float32Array] {
 }
 
 function create_table(curves: RingCurves): Float32Array {
-    assert(curves.heights.length > 0, 'the waves have no shape');
+    assert(curves.heights.length > 0, 'the list of wave heights is empty');
 
     const { heights, slopes } = spread_rings(curves);
     const table = new Float32Array(COLUMNS * ROWS * PARTS);
@@ -127,7 +127,7 @@ function create_table(curves: RingCurves): Float32Array {
 }
 
 function level_presses(table: Float32Array): Float32Array {
-    assert(table.length === COLUMNS * ROWS * PARTS, 'the table is cut short');
+    assert(table.length === COLUMNS * ROWS * PARTS, 'the length of the table is incorrect');
 
     let deepest = 0;
 
@@ -135,7 +135,7 @@ function level_presses(table: Float32Array): Float32Array {
         deepest = Math.max(deepest, Math.abs(table[place] ?? 0));
     }
 
-    assert(deepest > 0, 'a push makes a wave');
+    assert(deepest > 0, 'the maximum depth of a press is not positive');
 
     return table.map((value, place) => (place % PARTS < 2 ? value / deepest : value));
 }
@@ -144,15 +144,15 @@ export class Ripples {
     public readonly table: Float32Array;
 
     constructor(curves: RingCurves = create_ring_curves(RIPPLES.curve_reach)) {
-        assert(curves.heights.length > 0, 'the waves have no shape');
+        assert(curves.heights.length > 0, 'the list of wave heights is empty');
 
         this.table = create_table(curves);
     }
 
     private read(place: number, across: number, down: number): number {
-        assert(place >= 0, 'the table starts at zero');
-        assert(across <= 1, 'the spot lies between two columns');
-        assert(down <= 1, 'the spot lies between two rows');
+        assert(place >= 0, 'the table index is negative');
+        assert(across <= 1, 'the share between the columns is greater than 1');
+        assert(down <= 1, 'the share between the rows is greater than 1');
 
         const { table } = this;
         const under = place + COLUMNS * PARTS;
@@ -163,9 +163,9 @@ export class Ripples {
     }
 
     public at(kind: RippleKind, far: number, late: number): Ripple {
-        assert(kind.length > 0, 'a ripple has a kind');
-        assert(far >= 0, 'a distance can not be negative');
-        assert(late >= 0, 'a ripple starts with the push');
+        assert(kind.length > 0, 'the ripple kind is empty');
+        assert(far >= 0, 'the distance is negative');
+        assert(late >= 0, 'the age of the ripple is negative');
 
         if (far >= FAR_MAX) return RIPPLE_NONE;
         if (late >= LATE_MAX) return RIPPLE_NONE;
@@ -187,8 +187,8 @@ export function create_ripple_texture(
     gl: WebGL2RenderingContext,
     table: Float32Array,
 ): WebGLTexture {
-    assert(!gl.isContextLost(), 'the drawing context is lost');
-    assert(table.length === COLUMNS * ROWS * PARTS, 'the table is cut short');
+    assert(!gl.isContextLost(), 'the WebGL context is lost');
+    assert(table.length === COLUMNS * ROWS * PARTS, 'the length of the table is incorrect');
 
     const { CLAMP_TO_EDGE, FLOAT, LINEAR, RGBA, TEXTURE_2D } = gl;
     const texture = gl.createTexture();

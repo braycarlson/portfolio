@@ -35,27 +35,27 @@ export interface Script {
 }
 
 export function find_passage({ places, runs, starts }: Script, x: number): number {
-    assert(places.length > runs.length, 'the script has no end');
-    assert(starts.length === places.length, 'somebody is nowhere for a while');
-    assert(Number.isFinite(x), 'nobody can pass this place');
+    assert(places.length > runs.length, 'the script has too few places');
+    assert(starts.length === places.length, 'the numbers of start times and places differ');
+    assert(Number.isFinite(x), 'the x coordinate is not finite');
 
     const index = runs.findIndex((run, beat) => (
         run !== null && at(places, beat)[0] <= x && x <= at(places, beat + 1)[0]
     ));
 
     const run = at(runs, index);
-    assert(run !== null, 'nobody passes this place');
+    assert(run !== null, 'the run is null');
 
     const [from, to] = [at(places, index)[0], at(places, index + 1)[0]];
     const time = at(starts, index) + find_since(run, (x - from) / (to - from) * run.long);
-    assert(time <= at(starts, index + 1), 'the place is passed too late');
+    assert(time <= at(starts, index + 1), 'the time of the passage is after the end of the beat');
 
     return time;
 }
 
 export function perform(script: Script, clock: number): Role {
-    assert(script.starts.length > script.beats.length, 'the script has no end');
-    assert(clock >= 0, 'the scene has not begun');
+    assert(script.starts.length > script.beats.length, 'the script has too few start times');
+    assert(clock >= 0, 'the step time is negative');
 
     const { beats, changes, places, runs, sheet, starts } = script;
     const later = starts.findIndex((start) => start > clock);
@@ -90,11 +90,11 @@ export function perform(script: Script, clock: number): Role {
 }
 
 export function write_script(sheet: SheetName, from: Pair, beats: readonly Beat[]): Script {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(from.every(Number.isFinite), 'the script begins nowhere');
-    assert(beats.length > 0, 'the script is empty');
-    assert(beats.length <= BEATS_MOST, 'the script is too long');
-    assert(!at(beats, beats.length - 1).to, 'the script ends on the way');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(from.every(Number.isFinite), 'the start position is not finite');
+    assert(beats.length > 0, 'the list of beats is empty');
+    assert(beats.length <= BEATS_MOST, 'the number of beats exceeds the maximum');
+    assert(!at(beats, beats.length - 1).to, 'the script has no beat after the last run');
 
     const places: Pair[] = [from];
 
@@ -128,8 +128,8 @@ function find_changes(
     beats: readonly Beat[],
     runs: readonly (Run | null)[],
 ): Change[] {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(beats.length === runs.length, 'nobody knows who runs');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(beats.length === runs.length, 'the numbers of beats and runs differ');
 
     const ends = beats.map(({ film }, index): Change => {
         const run = at(runs, index);
@@ -155,9 +155,9 @@ function find_runs(
     places: readonly Pair[],
     beats: readonly Beat[],
 ): (Run | null)[] {
-    assert(sheet in SHEETS, 'nobody is drawn on this sheet');
-    assert(places.length === beats.length + 1, 'somebody is nowhere for a while');
-    assert(beats.length <= BEATS_MOST, 'the script is too long');
+    assert(sheet in SHEETS, 'the sprite sheet does not exist');
+    assert(places.length === beats.length + 1, 'the number of places does not match the beats');
+    assert(beats.length <= BEATS_MOST, 'the number of beats exceeds the maximum');
 
     const runs: (Run | null)[] = [];
 
@@ -184,9 +184,9 @@ function find_runs(
 }
 
 function find_way(film: Film, clock: number, [from, to]: Span): number {
-    assert(film.seconds.length > 0, 'the film is empty');
-    assert(clock >= 0, 'the film has not begun');
-    assert(from < to, 'this part of the film is empty');
+    assert(film.seconds.length > 0, 'the film has no frame durations');
+    assert(clock >= 0, 'the film time is negative');
+    assert(from < to, 'the frame range is empty');
 
     const { travel } = film;
 
@@ -202,7 +202,7 @@ function find_way(film: Film, clock: number, [from, to]: Span): number {
     const passed = left - count_seconds(film, [from, picture]);
     const share = clamp(passed / at(film.seconds, picture), 0, 1);
     const way = runs * length + mix(before, at(travel, picture), share) - start;
-    assert(way >= 0, 'the animal goes backwards');
+    assert(way >= 0, 'the distance is negative');
 
     return way;
 }

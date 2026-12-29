@@ -24,8 +24,8 @@ export interface Row {
 type Arranger = (cue: Cue, row: Row) => readonly Part[];
 
 function lap_of(force: number, gain: number): readonly Part[] {
-    assert(force >= 0, 'nothing hits with less than no force');
-    assert(gain > 0, 'the water can be heard');
+    assert(force >= 0, 'the force is negative');
+    assert(gain > 0, 'the gain is not positive');
 
     if (force < LAP_FORCE) return [];
 
@@ -33,13 +33,13 @@ function lap_of(force: number, gain: number): readonly Part[] {
 }
 
 function play_ball({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'two balls touch with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: force, name: 'touch' }];
 }
 
 function play_bowl({ force }: Cue): readonly Part[] {
-    assert(force >= 0, 'nothing lands with less than no force');
+    assert(force >= 0, 'the force is negative');
 
     if (force < BOWL_FORCE) return [{ gain: force ** 0.8, name: 'chime' }];
 
@@ -47,13 +47,13 @@ function play_bowl({ force }: Cue): readonly Part[] {
 }
 
 function play_close({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'the water closes with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: 0.85 * force ** 0.5, name: 'close', rate: rate_for(force) }];
 }
 
 function play_crack({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a stone cracks with some force');
+    assert(force > 0, 'the force is not positive');
 
     const wide = Math.min(1, force);
 
@@ -61,7 +61,7 @@ function play_crack({ force }: Cue): readonly Part[] {
 }
 
 function play_cube({ force }: Cue): readonly Part[] {
-    assert(force >= 0, 'nothing lands with less than no force');
+    assert(force >= 0, 'the force is negative');
 
     return [
         { gain: force ** 0.6, name: 'thud' },
@@ -71,13 +71,13 @@ function play_cube({ force }: Cue): readonly Part[] {
 }
 
 function play_deck({ force }: Cue): readonly Part[] {
-    assert(force >= 0, 'nothing lands with less than no force');
+    assert(force >= 0, 'the force is negative');
 
     return [{ gain: force ** 0.6, name: 'deck' }, ...lap_of(force, 0.9)];
 }
 
 function play_drop({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a drop has a size');
+    assert(force > 0, 'the force is not positive');
 
     const size = clamp(force, 0.2, 1.6);
 
@@ -85,65 +85,65 @@ function play_drop({ force }: Cue): readonly Part[] {
 }
 
 function play_jam({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a cube jams with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: force, name: 'jam' }];
 }
 
 function play_mirror({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a mirror is hit with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: force, name: 'knock' }];
 }
 
 function play_plunge({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'whatever falls has some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: 0.9 * Math.max(0.1, force) ** 0.6, name: 'plunge', rate: rate_for(force) }];
 }
 
 function play_rise({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'whatever comes up has some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: clamp(force, 0.2, 1.5) ** 0.7, name: 'rise' }];
 }
 
 function play_shard({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a piece of glass lands with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: clamp(4 * force, 0.4, 1.5), name: 'shard' }];
 }
 
 function play_shatter({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'glass breaks with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: force, name: 'shatter' }];
 }
 
 function play_snap({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a stone breaks with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: force, name: 'snap' }];
 }
 
 function play_spurt({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'water jumps up with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: 1.4 * force, name: 'drop', rate: 0.5 }];
 }
 
 function play_stir({ force }: Cue): readonly Part[] {
-    assert(force > 0, 'a hand moves the water with some force');
+    assert(force > 0, 'the force is not positive');
 
     return [{ gain: 0.6 * force, name: 'lap', rate: 1.15 }];
 }
 
 function play_stone({ force, stone, worn }: Cue, { total, tune }: Row): readonly Part[] {
-    assert(force >= 0, 'nothing lands with less than no force');
-    assert(stone !== null, 'only a stone sounds like a stone');
-    assert(worn >= 0, 'a stone can not be better than whole');
-    assert(total > 0, 'a path has at least one stone');
-    assert(tune >= 0, 'the tunes are counted from zero');
+    assert(force >= 0, 'the force is negative');
+    assert(stone !== null, 'the stone index is null');
+    assert(worn >= 0, 'the wear is negative');
+    assert(total > 0, 'the number of stones is not positive');
+    assert(tune >= 0, 'the tune index is negative');
 
     const dull = clamp(worn, 0, 1);
 
@@ -160,10 +160,10 @@ function play_stone({ force, stone, worn }: Cue, { total, tune }: Row): readonly
 }
 
 function rate_for(force: number): number {
-    assert(force > 0, 'only what has some force can be heard');
+    assert(force > 0, 'the force is not positive');
 
     const rate = clamp(force ** -0.2, 0.85, 1.4);
-    assert(rate > 0, 'nothing sounds backwards');
+    assert(rate > 0, 'the playback rate is not positive');
 
     return rate;
 }
@@ -189,12 +189,12 @@ const ARRANGERS: Readonly<Record<CueKind, Arranger>> = Object.freeze({
 });
 
 export function arrange(cue: Cue, row: Row): readonly Part[] {
-    assert(cue.kind in ARRANGERS, 'nobody knows how that sounds');
-    assert(row.total > 0, 'a path has at least one stone');
+    assert(cue.kind in ARRANGERS, 'the cue kind has no arranger');
+    assert(row.total > 0, 'the number of stones is not positive');
 
     const force = Math.min(cue.force, FORCE_MOST);
     const parts = ARRANGERS[cue.kind]({ ...cue, force }, row);
-    assert(parts.every(({ gain }) => Number.isFinite(gain)), 'a part is out of range');
+    assert(parts.every(({ gain }) => Number.isFinite(gain)), 'the gain of a part is not finite');
 
     return parts;
 }

@@ -9,9 +9,9 @@ export class StillClock {
     private world = 0;
 
     public read(id: string, step: number, spent: number): Moment {
-        assert(id.length > 0, 'a page has a name');
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(spent >= 0, 'time ran backwards');
+        assert(id.length > 0, 'the page id is empty');
+        assert(step >= 0, 'the step index is negative');
+        assert(spent >= 0, 'the elapsed time is negative');
 
         const stays = id === this.id;
         const waits = stays && step === this.step;

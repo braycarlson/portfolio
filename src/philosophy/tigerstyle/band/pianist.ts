@@ -25,23 +25,23 @@ export class Pianist {
     public readonly figure: Figure;
 
     private constructor(cast: Cast) {
-        assert(cast.layout.rigs !== undefined, 'nobody plays the piano');
+        assert(cast.layout.rigs !== undefined, 'the cast of the pianist has no rigs');
 
         this.cast = cast;
         this.figure = new Figure(cast);
     }
 
     public static async load(library: Library): Promise<Pianist> {
-        assert(library !== null, 'a player comes from the library');
+        assert(library !== null, 'the library is null');
 
         return new Pianist(await library.load(layout, address));
     }
 
     public play(music: Music, { hands, time }: Duet): void {
-        assert(music.beat >= 0, 'the music starts at zero');
-        assert(music.energy <= 1, 'nobody plays harder than hard');
-        assert(hands.Left.every === hands.Right.every, 'both hands play one song');
-        assert(Number.isFinite(time), 'a clock shows a time');
+        assert(music.beat >= 0, 'the beat is negative');
+        assert(music.energy <= 1, 'the energy is greater than 1');
+        assert(hands.Left.every === hands.Right.every, 'the loop lengths of the hands differ');
+        assert(Number.isFinite(time), 'the time is not finite');
 
         const { beat, energy } = music;
         const [left, right] = [
@@ -94,9 +94,9 @@ export class Pianist {
     }
 
     private show({ grown, light }: Music, struck: number): void {
-        assert(grown >= 0, 'paint grows from nothing');
-        assert(light >= 0, 'nothing is darker than black');
-        assert(struck >= 0, 'nobody plays less than nothing');
+        assert(grown >= 0, 'the growth is negative');
+        assert(light >= 0, 'the light level is negative');
+        assert(struck >= 0, 'the strength of the strike is negative');
 
         for (const part of PARTS) this.cast.level(part, { even: 0, grown, light });
 
@@ -105,8 +105,8 @@ export class Pianist {
 }
 
 function read_push(line: Line<Chord>, time: number): number {
-    assert(line.items.length > 0, 'a hand has nothing to play');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(line.items.length > 0, 'the line has no items');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     const { last, late, next, soon } = read_line(line, time);
     const before = smooth(-0.08, 0, -soon) * next.force;
@@ -116,9 +116,9 @@ function read_push(line: Line<Chord>, time: number): number {
 }
 
 function read_strong({ every, items }: Line<Chord>, time: number): number {
-    assert(every >= 0, 'a line goes round forwards');
-    assert(items.length > 0, 'a hand has nothing to play');
-    assert(Number.isFinite(time), 'a clock shows a time');
+    assert(every >= 0, 'the loop length is negative');
+    assert(items.length > 0, 'the list of items is empty');
+    assert(Number.isFinite(time), 'the time is not finite');
 
     let most = 0;
 
@@ -130,7 +130,7 @@ function read_strong({ every, items }: Line<Chord>, time: number): number {
         most = Math.max(most, smooth(-0.55, 0, late) * (1 - smooth(0.2, 1, late)));
     }
 
-    assert(most <= 1, 'nobody plays harder than hard');
+    assert(most <= 1, 'the strength of the chord is greater than 1');
 
     return most;
 }

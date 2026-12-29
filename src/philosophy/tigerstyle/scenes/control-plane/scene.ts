@@ -153,10 +153,10 @@ export class ControlPlane implements Scene {
     private world = 0;
 
     private constructor(cast: Cast, section: readonly Saxophonist[], lanes: Ink, notes: Ink) {
-        assert(cast.layout.rigs !== undefined, 'nobody leads the band');
-        assert(section.length === PLAYERS, 'the section is not complete');
-        assert(lanes !== null, 'the sound is missing');
-        assert(notes !== null, 'the notes are missing');
+        assert(cast.layout.rigs !== undefined, 'the cast has no rigs');
+        assert(section.length === PLAYERS, 'the number of saxophonists is incorrect');
+        assert(lanes !== null, 'the ink of the lanes is null');
+        assert(notes !== null, 'the ink of the notes is null');
 
         this.cast = cast;
         this.lanes = lanes;
@@ -167,7 +167,7 @@ export class ControlPlane implements Scene {
     }
 
     public static async load(library: Library): Promise<ControlPlane> {
-        assert(library !== null, 'a scene takes its props from the library');
+        assert(library !== null, 'the library is null');
 
         const [cast, ...section] = await Promise.all([
             library.load(layout, address),
@@ -181,8 +181,8 @@ export class ControlPlane implements Scene {
     }
 
     public play(now: Now): Picture {
-        assert(now.spent >= 0, 'time ran backwards');
-        assert(now.step < STILLS.length, 'the scene has no such step');
+        assert(now.spent >= 0, 'the elapsed time is negative');
+        assert(now.step < STILLS.length, 'the step index is out of range');
 
         const { spent, started } = now;
 
@@ -240,8 +240,8 @@ export class ControlPlane implements Scene {
     }
 
     private paint({ flights }: Score, since: number): void {
-        assert(flights.length === PLAYERS, 'every horn has a sound');
-        assert(since >= 0, 'the step has not begun');
+        assert(flights.length === PLAYERS, 'the number of flights is incorrect');
+        assert(since >= 0, 'the step time is negative');
 
         this.flights = since < LEAVE_SECONDS
             ? this.left.map((flight) => read_leaving(flight, since))
@@ -262,7 +262,7 @@ export class ControlPlane implements Scene {
     }
 
     private pose_leader(score: Score): void {
-        assert(score.strikes.length === 2, 'a leader has two hands');
+        assert(score.strikes.length === 2, 'the score does not have strikes for 2 hands');
 
         const { leader } = this;
         const { checking, high, nod, rest, strikes, struck } = score;
@@ -313,7 +313,7 @@ export class ControlPlane implements Scene {
     }
 
     private pose_section(started: number): void {
-        assert(started >= 0, 'the scene never opened');
+        assert(started >= 0, 'the scene time is negative');
 
         for (const [player, saxophonist] of this.section.entries()) {
             const energy = at(this.energy, player);
@@ -342,7 +342,7 @@ export class ControlPlane implements Scene {
     }
 
     private read_left(score: Score): Arm {
-        assert(score.strikes.length === 2, 'a leader has two hands');
+        assert(score.strikes.length === 2, 'the score does not have strikes for 2 hands');
 
         const { held, leader } = this;
         const shoulder: Vector = [0.6, 14.1, -1.6];
@@ -395,8 +395,8 @@ export class ControlPlane implements Scene {
 
     private read_look(): Look {
         const { lit, near } = this;
-        assert(lit >= 0, 'the light is on the leader or on the band');
-        assert(near >= 0, 'the camera is close or far away');
+        assert(lit >= 0, 'the light share of the band is negative');
+        assert(near >= 0, 'the closeness of the camera is negative');
 
         const lamp = mix_vector(LAMP_LEADER, LAMP_BAND, smooth(0, 1, lit));
 
@@ -408,7 +408,7 @@ export class ControlPlane implements Scene {
     }
 
     private read_right(score: Score): Arm {
-        assert(score.strikes.length === 2, 'a leader has two hands');
+        assert(score.strikes.length === 2, 'the score does not have strikes for 2 hands');
 
         const { leader } = this;
         const shoulder: Vector = [-0.1, 14.2, 1.6];
@@ -426,8 +426,8 @@ export class ControlPlane implements Scene {
     }
 
     private show(score: Score, started: number): void {
-        assert(score.ticks.length === STAFFS, 'the page has four lines');
-        assert(started >= 0, 'the scene never opened');
+        assert(score.ticks.length === STAFFS, 'the number of ticks is incorrect');
+        assert(started >= 0, 'the scene time is negative');
 
         const grown = smooth(0.4, 3.2, started);
         const bright = this.light.reduce((sum, light) => sum + light, 0) / PLAYERS;
@@ -456,7 +456,7 @@ export class ControlPlane implements Scene {
 }
 
 function read_vector([x = 0, y = 0, z = 0]: readonly number[]): Vector {
-    assert(Number.isFinite(x + y + z), 'a place is somewhere');
+    assert(Number.isFinite(x + y + z), 'the position is not finite');
 
     return [x, y, z];
 }

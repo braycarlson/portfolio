@@ -19,11 +19,11 @@ export interface Route {
 }
 
 export function create_route({ deep, points, seed, span }: Route, posts: readonly Post[]): Pair[] {
-    assert(deep[0] < deep[1], 'the route has no room');
-    assert(points > 2, 'the route is a straight line');
-    assert(seed >= 0, 'the seed is not below zero');
-    assert(span[0] < span[1], 'the route goes nowhere');
-    assert(posts.every(({ wide }) => wide > 0), 'one of the posts has no width');
+    assert(deep[0] < deep[1], 'the z range of the route is empty');
+    assert(points > 2, 'the route has fewer than 3 points');
+    assert(seed >= 0, 'the seed is negative');
+    assert(span[0] < span[1], 'the x range of the route is empty');
+    assert(posts.every(({ wide }) => wide > 0), 'the width of a post is not positive');
 
     const random = create_random(seed);
 
@@ -46,8 +46,8 @@ export function create_route({ deep, points, seed, span }: Route, posts: readonl
 }
 
 export function cut_route(route: readonly Pair[], share: number): Pair[] {
-    assert(route.length > 1, 'the route has no length');
-    assert(share >= 0, 'the route begins later');
+    assert(route.length > 1, 'the route has fewer than 2 points');
+    assert(share >= 0, 'the share of the route is negative');
 
     const far = clamp(share, 0, 1) * (route.length - 1);
     const whole = Math.floor(far);
@@ -59,8 +59,8 @@ export function cut_route(route: readonly Pair[], share: number): Pair[] {
 }
 
 export function even_out(route: readonly Pair[], count: number): Pair[] {
-    assert(route.length > 1, 'the route has no length');
-    assert(count > 1, 'the route needs two ends');
+    assert(route.length > 1, 'the route has fewer than 2 points');
+    assert(count > 1, 'the number of points is less than 2');
 
     const passed = [0];
 
@@ -84,8 +84,8 @@ export function even_out(route: readonly Pair[], count: number): Pair[] {
 }
 
 export function find_spot(route: readonly Pair[], share: number): Pair {
-    assert(route.length > 1, 'the route has no length');
-    assert(Number.isFinite(share), 'the spot is nowhere');
+    assert(route.length > 1, 'the route has fewer than 2 points');
+    assert(Number.isFinite(share), 'the share of the route is not finite');
 
     const far = clamp(share, 0, 1) * (route.length - 1);
     const whole = Math.min(Math.floor(far), route.length - 2);
@@ -95,15 +95,15 @@ export function find_spot(route: readonly Pair[], share: number): Pair {
 }
 
 export function go_round(point: Pair, posts: readonly Post[]): Pair {
-    assert(point.every(Number.isFinite), 'the point is nowhere');
-    assert(posts.every(({ deep }) => deep > 0), 'one of the posts has no depth');
+    assert(point.every(Number.isFinite), 'a coordinate of the point is not finite');
+    assert(posts.every(({ deep }) => deep > 0), 'the depth of a post is not positive');
 
     return posts.reduce((spot, post) => push_out(spot, post), point);
 }
 
 export function measure(route: readonly Pair[]): number {
-    assert(route.length > 1, 'the route has no length');
-    assert(route.every((point) => point.every(Number.isFinite)), 'the route leads nowhere');
+    assert(route.length > 1, 'the route has fewer than 2 points');
+    assert(route.every((point) => point.every(Number.isFinite)), 'a route point is not finite');
 
     return route.slice(1).reduce((sum, [x, z], index) => {
         const before = at(route, index);
@@ -113,9 +113,9 @@ export function measure(route: readonly Pair[]): number {
 }
 
 function push_out(point: Pair, { deep, place, wide }: Post): Pair {
-    assert(point.every(Number.isFinite), 'the point is nowhere');
-    assert(place.every(Number.isFinite), 'the post stands nowhere');
-    assert(Math.min(deep, wide) > 0, 'the post has no size');
+    assert(point.every(Number.isFinite), 'a coordinate of the point is not finite');
+    assert(place.every(Number.isFinite), 'the position of the post is not finite');
+    assert(Math.min(deep, wide) > 0, 'the size of the post is not positive');
 
     const [x, z] = [(point[0] - place[0]) / wide, (point[1] - place[1]) / deep];
 

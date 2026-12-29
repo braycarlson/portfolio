@@ -69,7 +69,7 @@ export const SCENE = direct({
 });
 
 function agree(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
 
@@ -80,7 +80,7 @@ function agree(now: Now): Part[] {
 }
 
 function differ(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const light = clock < COMES ? flare('warm', 9) : flare('red', clock - COMES);
@@ -97,7 +97,7 @@ function differ(now: Now): Part[] {
 }
 
 function gather_round(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -124,8 +124,8 @@ function gather_round(now: Now): Part[] {
 }
 
 function wander(time: number, index: number): number {
-    assert(time >= 0, 'time ran backwards');
-    assert(index >= 0, 'the beetles are counted from zero');
+    assert(time >= 0, 'the time is negative');
+    assert(index >= 0, 'the beetle index is negative');
 
     return 40 + 6 * Math.sin(time * 0.8 + index * 2);
 }

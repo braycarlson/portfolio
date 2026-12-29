@@ -25,8 +25,8 @@ export interface Swell {
 }
 
 function create_loop(levels: Float64Array, random: Random): Float32Array {
-    assert(levels.length === LOOP_SAMPLES / 2, 'a loop has a level for every pitch in it');
-    assert(typeof random === 'function', 'a loop needs a source of chance');
+    assert(levels.length === LOOP_SAMPLES / 2, 'the number of levels is incorrect');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const imaginary = new Float64Array(LOOP_SAMPLES);
     const real = new Float64Array(LOOP_SAMPLES);
@@ -41,14 +41,14 @@ function create_loop(levels: Float64Array, random: Random): Float32Array {
     transform({ imaginary, real });
     const loop = Float32Array.from(real);
     const peak = find_peak(loop);
-    assert(peak > 0, 'the loop is silent');
+    assert(peak > 0, 'the peak of the loop is not positive');
 
     return loop.map((sample) => sample / peak);
 }
 
 export function create_noise_loop(random: Random, shape: Shape): Float32Array {
-    assert(typeof random === 'function', 'a loop needs a source of chance');
-    assert(typeof shape === 'function', 'noise has a level at every pitch');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(typeof shape === 'function', 'the shape is not a function');
 
     const levels = new Float64Array(LOOP_SAMPLES / 2);
 
@@ -61,10 +61,10 @@ export function create_noise_loop(random: Random, shape: Shape): Float32Array {
 }
 
 export function create_tone_loop(random: Random, { cents, hertz, shape }: Tone): Float32Array {
-    assert(typeof random === 'function', 'a loop needs a source of chance');
-    assert(typeof shape === 'function', 'a tone has a level at every pitch');
-    assert(cents > 0, 'a warm tone is a little wide');
-    assert(hertz > 0, 'a tone has a pitch');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(typeof shape === 'function', 'the shape is not a function');
+    assert(cents > 0, 'the width in cents is not positive');
+    assert(hertz > 0, 'the frequency is not positive');
 
     const levels = new Float64Array(LOOP_SAMPLES / 2);
 
@@ -87,10 +87,10 @@ export function create_tone_loop(random: Random, { cents, hertz, shape }: Tone):
 }
 
 export function pour(loop: Float32Array, random: Random, per_second: number, gain: number): void {
-    assert(loop.length === LOOP_SAMPLES, 'only a whole loop can go round');
-    assert(typeof random === 'function', 'bubbles need a source of chance');
-    assert(per_second > 0, 'water that pours has bubbles in it');
-    assert(gain > 0, 'the bubbles can be heard');
+    assert(loop.length === LOOP_SAMPLES, 'the length of the loop is incorrect');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(per_second > 0, 'the number of bubbles per second is not positive');
+    assert(gain > 0, 'the gain is not positive');
 
     add_bubbles(loop, random, {
         gain,
@@ -107,9 +107,9 @@ export function swell_loop(
     random: Random,
     swells: readonly Swell[],
 ): Float32Array {
-    assert(loop.length === LOOP_SAMPLES, 'only a whole loop can go round');
-    assert(typeof random === 'function', 'a swell starts at any point');
-    assert(swells.every(({ turns }) => Number.isInteger(turns)), 'a swell ends where it began');
+    assert(loop.length === LOOP_SAMPLES, 'the length of the loop is incorrect');
+    assert(typeof random === 'function', 'the random source is not a function');
+    assert(swells.every(({ turns }) => Number.isInteger(turns)), 'a turn count is not an integer');
 
     const phases = swells.map(() => 2 * Math.PI * random());
 

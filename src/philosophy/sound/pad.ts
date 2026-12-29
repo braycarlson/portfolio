@@ -30,8 +30,8 @@ export class Pad {
     private sounding: Sounding | null = null;
 
     constructor(mixer: Mixer, out: AudioNode, time: number) {
-        assert(out.context === mixer.context, 'both belong to the same picture');
-        assert(time >= 0, 'time starts at zero');
+        assert(out.context === mixer.context, 'the output belongs to a different context');
+        assert(time >= 0, 'the time is negative');
 
         const { context } = mixer;
         const breath = context.createOscillator();
@@ -51,10 +51,10 @@ export class Pad {
     }
 
     private create_note(pitch: number, index: number, out: AudioNode, time: number) {
-        assert(pitch > 0, 'a note has a pitch');
-        assert(index >= 0, 'the notes are counted from zero');
-        assert(out.context === this.mixer.context, 'both belong to the same picture');
-        assert(time >= 0, 'time starts at zero');
+        assert(pitch > 0, 'the pitch is not positive');
+        assert(index >= 0, 'the note index is negative');
+        assert(out.context === this.mixer.context, 'the output belongs to a different context');
+        assert(time >= 0, 'the time is negative');
 
         const { mixer } = this;
         const { context } = mixer;
@@ -79,9 +79,9 @@ export class Pad {
     }
 
     public glow(lamp: number, rest: number, time: number): void {
-        assert(lamp >= 0, 'a lamp can not be darker than off');
-        assert(rest >= 0, 'nothing is quieter than silence');
-        assert(time >= 0, 'time starts at zero');
+        assert(lamp >= 0, 'the lamp level is negative');
+        assert(rest >= 0, 'the rest level is negative');
+        assert(time >= 0, 'the time is negative');
 
         const lit = clamp(lamp, 0, 1.4);
         const level = LEVEL_FULL * rest * lit ** 1.6;
@@ -95,8 +95,8 @@ export class Pad {
     }
 
     public play(chord: ChordName, time: number): void {
-        assert(chord in CHORDS, 'there is no such chord');
-        assert(time >= 0, 'time starts at zero');
+        assert(chord in CHORDS, 'the chord does not exist');
+        assert(time >= 0, 'the time is negative');
 
         if (chord === this.chord) return;
 

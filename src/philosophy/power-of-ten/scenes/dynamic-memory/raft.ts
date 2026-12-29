@@ -73,8 +73,8 @@ class Seat implements Ground {
     public readonly rebound = 0.24;
 
     constructor(raft: Raft, index: number) {
-        assert(raft !== null, 'a seat is on a raft');
-        assert(index < SEATS.length, 'there is no such seat');
+        assert(raft !== null, 'the raft is null');
+        assert(index < SEATS.length, 'the seat index is out of range');
 
         this.index = index;
         this.raft = raft;
@@ -85,20 +85,20 @@ class Seat implements Ground {
     }
 
     public carry(offset: Pair, weight: number): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a rider sits somewhere');
-        assert(weight > 0, 'a rider weighs something');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(weight > 0, 'the weight is not positive');
     }
 
     public place(offset: Pair, size: number): Vector {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a rider sits somewhere');
-        assert(size > 0, 'a rider can be seen');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(size > 0, 'the size is not positive');
 
         return this.raft.spot_of(this.index, offset, size);
     }
 
     public strike(offset: Pair, push: Vector): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a rider lands somewhere');
-        assert(is_vector(push), 'a rider lands with some push');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(push), 'the push is not a valid vector');
 
         this.raft.strike(this.index, push);
     }
@@ -131,7 +131,7 @@ export class Raft implements Barrier {
             return sum + at(SEATS, seat)[0];
         }, 0);
 
-        assert(Math.abs(goal) < 1, 'the raft would tip over');
+        assert(Math.abs(goal) < 1, 'the tilt of the raft is not between -1 and 1');
 
         return goal;
     }
@@ -141,13 +141,13 @@ export class Raft implements Barrier {
             return sum + at(SEATS, seat)[2];
         }, 0);
 
-        assert(Math.abs(goal) < 1, 'the raft would tip over');
+        assert(Math.abs(goal) < 1, 'the tilt of the raft is not between -1 and 1');
 
         return goal;
     }
 
     private float(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         const goal = this.level_for(this.riders.length);
         this.level = bob(this.level, goal, LEVEL_RATE, elapsed);
@@ -156,7 +156,7 @@ export class Raft implements Barrier {
     }
 
     private founder(elapsed: number): void {
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         this.clock += elapsed;
         const speed = ease(this.level.speed, -0.35 - SINK_PULL * this.clock, 5, elapsed);
@@ -168,18 +168,18 @@ export class Raft implements Barrier {
     }
 
     private level_for(riders: number): number {
-        assert(riders >= 0, 'the riders are counted from zero');
+        assert(riders >= 0, 'the number of riders is negative');
 
         const level = LEVEL_EMPTY - HALF[1] - LEVEL_PER_BALL * riders;
-        assert(Number.isFinite(level), 'the raft floats at some height');
+        assert(Number.isFinite(level), 'the level of the raft is not finite');
 
         return level;
     }
 
     private stir(moved: number, pond: Pond, random: Random): void {
-        assert(moved >= 0, 'the raft moves by some distance');
-        assert(pond !== null, 'a raft floats on water');
-        assert(typeof random === 'function', 'the water needs a source of chance');
+        assert(moved >= 0, 'the moved distance is negative');
+        assert(pond !== null, 'the pond is null');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         if (moved < RIPPLE_MIN) return;
         if (this.level.value < -HALF[1] - 2) return;
@@ -223,7 +223,7 @@ export class Raft implements Barrier {
         if (this.state === 'down') return 0;
 
         const left = Math.max(0, SINK_SECONDS - this.clock);
-        assert(left <= SINK_SECONDS, 'the raft sinks for too long');
+        assert(left <= SINK_SECONDS, 'the remaining time exceeds the sinking time');
 
         return left;
     }
@@ -240,9 +240,9 @@ export class Raft implements Barrier {
     }
 
     public advance(elapsed: number, pond: Pond, random: Random): void {
-        assert(elapsed >= 0, 'time ran backwards');
-        assert(pond !== null, 'a raft floats on water');
-        assert(typeof random === 'function', 'the water needs a source of chance');
+        assert(elapsed >= 0, 'the elapsed time is negative');
+        assert(pond !== null, 'the pond is null');
+        assert(typeof random === 'function', 'the random source is not a function');
 
         if (this.state === 'down') return;
 
@@ -271,30 +271,30 @@ export class Raft implements Barrier {
     }
 
     public beside(spot: Vector): number {
-        assert(is_vector(spot), 'the raft is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         const [across, , along] = HALF;
         const aside = Math.max(Math.abs(spot[0] - CENTER_X) - across, 0);
         const far = Math.hypot(aside, Math.max(Math.abs(spot[2]) - along, 0));
-        assert(far >= 0, 'nothing is closer to the raft than its edge');
+        assert(far >= 0, 'the distance is negative');
 
         return far;
     }
 
     public carries(ground: Ground | null): boolean {
-        assert(ground === null || ground.rate > 0, 'the ground can not hold anything');
+        assert(ground === null || ground.rate > 0, 'the rate of the ground is not positive');
 
         return this.seats.some((seat) => seat === ground);
     }
 
     public distance(spot: Vector): number {
-        assert(is_vector(spot), 'the raft is some way from a spot');
+        assert(is_vector(spot), 'the position is not a valid vector');
 
         if (this.level.value < DEPTH_GONE) return Infinity;
 
         const top = this.level.value + HALF[1];
         const far = Math.hypot(this.beside(spot), Math.max(spot[1] - top, 0));
-        assert(far >= 0, 'nothing is closer to the raft than its deck');
+        assert(far >= 0, 'the distance is negative');
 
         return far;
     }
@@ -306,8 +306,8 @@ export class Raft implements Barrier {
     }
 
     public raise(seated: boolean): void {
-        assert(this.is_down, 'the last raft is still in the way');
-        assert(this.riders.length === 0, 'someone is still on the last raft');
+        assert(this.is_down, 'the raft is not down');
+        assert(this.riders.length === 0, 'the raft still has riders');
 
         this.lean = { speed: 0, value: 0 };
         this.level = { speed: 0, value: -HALF[1] - 0.1 };
@@ -317,17 +317,17 @@ export class Raft implements Barrier {
     }
 
     public release(seat: number): Mover {
-        assert(seat < SEATS.length, 'there is no such seat');
+        assert(seat < SEATS.length, 'the seat index is out of range');
 
         const rider = this.riders.find((candidate) => candidate.seat === seat);
-        assert(rider !== undefined, 'nobody sits there');
+        assert(rider !== undefined, 'the seat has no rider');
         this.riders = this.riders.filter((candidate) => candidate !== rider);
 
         return rider.ball;
     }
 
     public seat(index: number): Ground {
-        assert(index < SEATS.length, 'there is no such seat');
+        assert(index < SEATS.length, 'the seat index is out of range');
 
         return at(this.seats, index);
     }
@@ -348,9 +348,9 @@ export class Raft implements Barrier {
     }
 
     public spot_of(seat: number, offset: Pair, size: number): Vector {
-        assert(seat < SEATS.length, 'there is no such seat');
-        assert(Number.isFinite(offset[0] + offset[1]), 'a rider sits somewhere');
-        assert(size > 0, 'a rider can be seen');
+        assert(seat < SEATS.length, 'the seat index is out of range');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(size > 0, 'the size is not positive');
 
         const [x, y, z] = at(SEATS, seat);
         const [right, up, front] = this.axes;
@@ -360,14 +360,14 @@ export class Raft implements Barrier {
         const base = add(scale(up, tall), [CENTER_X, this.level.value, 0]);
         const beside = add(scale(right, x + offset[0]), scale(front, z + offset[1]));
         const spot = add(base, beside);
-        assert(is_vector(spot), 'a seat is a spot');
+        assert(is_vector(spot), 'the seat position is not a valid vector');
 
         return spot;
     }
 
     public strike(seat: number, push: Vector): void {
-        assert(seat < SEATS.length, 'there is no such seat');
-        assert(is_vector(push), 'a rider lands with some push');
+        assert(seat < SEATS.length, 'the seat index is out of range');
+        assert(is_vector(push), 'the push is not a valid vector');
 
         if (this.state !== 'afloat') return;
 
@@ -380,16 +380,16 @@ export class Raft implements Barrier {
     }
 
     public take(ball: Mover, seat: number): void {
-        assert(!this.is_down, 'there is no raft to come aboard');
-        assert(ball.size > 0, 'whoever comes aboard can be seen');
-        assert(seat < SEATS.length, 'there is no such seat');
-        assert(this.riders.every((rider) => rider.seat !== seat), 'the seat is taken');
+        assert(!this.is_down, 'the raft is already down');
+        assert(ball.size > 0, 'the size of the ball is not positive');
+        assert(seat < SEATS.length, 'the seat index is out of range');
+        assert(this.riders.every((rider) => rider.seat !== seat), 'the seat is not free');
 
         this.riders = [...this.riders, { ball, seat }];
     }
 
     public target(seat: number): Vector {
-        assert(seat < SEATS.length, 'there is no such seat');
+        assert(seat < SEATS.length, 'the seat index is out of range');
 
         const rise = this.level_for(this.riders.length) - this.level.value;
 

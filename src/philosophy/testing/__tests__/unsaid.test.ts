@@ -15,7 +15,7 @@ class FakeHighlight {
     public readonly rests: readonly FakeRange[];
 
     constructor(...rests: readonly FakeRange[]) {
-        assert(rests.length > 0, 'nothing is hidden');
+        assert(rests.length > 0, 'the list of ranges is empty');
 
         this.rests = rests;
     }
@@ -35,22 +35,22 @@ function create_range(): FakeRange {
     }
 
     function set_end({ data }: Text, end: number): void {
-        assert(data === rest.line, 'the range covers two lines');
-        assert(end <= data.length, 'the line is shorter');
+        assert(data === rest.line, 'the range starts and ends in different lines');
+        assert(end <= data.length, 'the end is greater than the line length');
 
         rest.end = end;
     }
 
     function set_start({ data }: Text, start: number): void {
         assert(data.length > 0, 'the line is empty');
-        assert(start <= data.length, 'the line is shorter');
+        assert(start <= data.length, 'the start is greater than the line length');
 
         rest.line = data;
         rest.start = start;
     }
 
     const range = { read, 'setEnd': set_end, 'setStart': set_start };
-    assert(range.read() === '', 'a new range covers nothing');
+    assert(range.read() === '', 'the new range is not empty');
 
     return range;
 }
@@ -61,7 +61,7 @@ function list_lines(): readonly Text[] {
 
 afterAll(close_browser);
 
-describe('the letters that are not said yet', () => {
+describe('the hidden part of the text', () => {
     const highlights = new Map<string, FakeHighlight>();
 
     beforeEach(() => {
@@ -71,14 +71,14 @@ describe('the letters that are not said yet', () => {
         vi.stubGlobal('Range', create_range);
     });
 
-    test('are hidden, and all others are shown', () => {
+    test('hide_unsaid hides all letters after the given number', () => {
         for (let letters = 0; letters <= WORDS.length; letters += 1) {
             hide_unsaid(list_lines(), letters);
             expect(highlights.get(NAME)?.read() ?? '').toBe(WORDS.slice(letters));
         }
     });
 
-    test('never leave an empty rest behind, because Safari hides the whole line for it', () => {
+    test('has no empty range because Safari hides the complete line for it', () => {
         for (let letters = 0; letters < WORDS.length; letters += 1) {
             hide_unsaid(list_lines(), letters);
             const { rests } = highlights.get(NAME) ?? { rests: [] };
@@ -87,7 +87,7 @@ describe('the letters that are not said yet', () => {
         }
     });
 
-    test('leave nothing behind when everything is said', () => {
+    test('the highlight is removed after the last letter', () => {
         hide_unsaid(list_lines(), 1);
         expect(highlights.has(NAME)).toBe(true);
 
@@ -95,13 +95,13 @@ describe('the letters that are not said yet', () => {
         expect(highlights.has(NAME)).toBe(false);
     });
 
-    test('are shown at once when he is interrupted', () => {
+    test('show_unsaid removes the highlight', () => {
         hide_unsaid(list_lines(), 0);
         show_unsaid();
         expect(highlights.has(NAME)).toBe(false);
     });
 
-    test('are never hidden in a browser that cannot do it', () => {
+    test('can_hide returns false without CSS.highlights', () => {
         expect(can_hide()).toBe(true);
 
         vi.stubGlobal('CSS', {});

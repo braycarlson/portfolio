@@ -40,7 +40,7 @@ class PathScene extends Scene {
     ]);
 
     private leap(index: number): void {
-        assert(index <= STONE_LAST, 'there is no such stone');
+        assert(index <= STONE_LAST, 'the stone index is out of range');
 
         const { ball, world } = this;
         const to = world.standing(index, BALL_SIZE);
@@ -65,13 +65,13 @@ class PathScene extends Scene {
     }
 
     private reach(index: number | null): void {
-        assert(index === null || index <= STONE_LAST, 'there is no such stone');
+        assert(index === null || index <= STONE_LAST, 'the stone index is out of range');
 
         this.stone = index;
     }
 
     private visit(index: number): readonly Leg[] {
-        assert(index <= STONE_LAST, 'there is no such stone');
+        assert(index <= STONE_LAST, 'the stone index is out of range');
 
         const { ball, bounce, world } = this;
         const reached = create_wait(0, () => this.reach(index));
@@ -127,8 +127,8 @@ class PathScene extends Scene {
     }
 
     public override advance(paced: number, elapsed: number): void {
-        assert(paced >= 0, 'paced time ran backwards');
-        assert(elapsed >= 0, 'time ran backwards');
+        assert(paced >= 0, 'the paced time is negative');
+        assert(elapsed >= 0, 'the elapsed time is negative');
 
         if (this.wanted === null) return;
         if (this.wanted === this.stone) return;
@@ -138,7 +138,7 @@ class PathScene extends Scene {
     }
 
     public override point(index: number | null): void {
-        assert(index === null || index <= STONE_LAST, 'there is no such stone');
+        assert(index === null || index <= STONE_LAST, 'the stone index is out of range');
 
         this.wanted = index;
 

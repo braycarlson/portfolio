@@ -12,8 +12,8 @@ const HIGH = 156;
 const SECONDS = 5.4;
 
 export function rise(place: Vector, since: number): Part {
-    assert(is_vector(place), 'the smoke comes from nowhere');
-    assert(Number.isFinite(since), 'the chimney never smokes');
+    assert(is_vector(place), 'the position is not a valid vector');
+    assert(Number.isFinite(since), 'the time since the start of the smoke is not finite');
 
     const [x, y, z] = place;
 
@@ -37,8 +37,8 @@ export function rise(place: Vector, since: number): Part {
 }
 
 function find_age(share: number): number {
-    assert(share >= 0, 'the cloud has not left the chimney');
-    assert(share <= 1, 'the cloud is long gone');
+    assert(share >= 0, 'the age of the cloud is negative');
+    assert(share <= 1, 'the age of the cloud is greater than 1');
 
     return Math.min(Math.floor(share * AGES), AGES - 1);
 }

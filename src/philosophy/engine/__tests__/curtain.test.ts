@@ -25,8 +25,8 @@ class FakeCanvas {
     }
 
     public animate({ opacity: [, goal] }: Fade, { duration }: { duration: number }): object {
-        assert([0, 1].includes(goal), 'a canvas that is half seen makes a phone slow');
-        assert(duration === 0, 'a canvas that is half seen makes a phone slow');
+        assert([0, 1].includes(goal), 'the target opacity is not 0 or 1');
+        assert(duration === 0, 'the duration of the animation is not 0');
 
         this.opacity = goal;
 
@@ -41,14 +41,14 @@ function cancel(): void {
 function open_curtain(): { canvas: FakeCanvas; curtain: PictureCurtain } {
     const canvas = new FakeCanvas();
     const curtain = new PictureCurtain(canvas as unknown as HTMLCanvasElement);
-    assert(canvas.opacity === 0, 'somebody sees a canvas without a picture');
+    assert(canvas.opacity === 0, 'the opacity of the canvas is not 0');
 
     return { canvas, curtain };
 }
 
 function read_colors(text: string, start: string, end: string): string {
-    assert(text.includes(start), `${start} is nowhere`);
-    assert(end.length > 0, 'the color has no end');
+    assert(text.includes(start), `the text does not contain ${start}`);
+    assert(end.length > 0, 'the end delimiter is empty');
 
     const [, rest = ''] = text.split(start);
     const [color = ''] = rest.split(end);
@@ -57,7 +57,7 @@ function read_colors(text: string, start: string, end: string): string {
 }
 
 function settle(curtain: PictureCurtain): readonly number[] {
-    assert(curtain.light <= 1, 'a picture is brighter than itself');
+    assert(curtain.light <= 1, 'the light level is greater than 1');
 
     const lights = [curtain.light];
 
@@ -67,15 +67,15 @@ function settle(curtain: PictureCurtain): readonly number[] {
         lights.push(curtain.light);
     }
 
-    assert(curtain.settled, 'the curtain never stops');
+    assert(curtain.settled, 'the curtain is not settled after FRAMES_MOST frames');
 
     return lights;
 }
 
-describe('the curtain of a phone', () => {
+describe('PictureCurtain', () => {
     afterEach(close_browser);
 
-    test('lets the picture rise from the dark and fall back into it', () => {
+    test('fades the picture in over 1.1 seconds and out over 0.4 seconds', () => {
         const { canvas, curtain } = open_curtain();
         curtain.close(false);
         expect(curtain.settled).toBeTrue();
@@ -98,7 +98,7 @@ describe('the curtain of a phone', () => {
         expect(down.toSorted((one, other) => other - one)).toEqual([...down]);
     });
 
-    test('turns around where it is when somebody goes back and forth', () => {
+    test('close during a fade in starts from the current light level', () => {
         const { curtain } = open_curtain();
         curtain.prepare(false);
         curtain.open(false);
@@ -113,7 +113,7 @@ describe('the curtain of a phone', () => {
         expect(first).toBe(light);
     });
 
-    test('is up or down at once where nothing may move', () => {
+    test('opens and closes without a fade if sudden is true', () => {
         const { canvas, curtain } = open_curtain();
         curtain.close(true);
         curtain.prepare(true);
@@ -131,7 +131,7 @@ describe('the curtain of a phone', () => {
         expect([canvas.opacity, curtain.light]).toEqual([1, 0]);
     });
 
-    test('is as dark as the page around it', () => {
+    test('the ink color of the shader equals the ink color of the page', () => {
         const { fragment } = create_shared_sources(true).finish;
         const page = read_colors(readFileSync(STYLES, 'utf8'), '--ink: #', ';');
         const picture = read_colors(fragment, 'const vec3 ink = vec3(', ') / 255.0;');

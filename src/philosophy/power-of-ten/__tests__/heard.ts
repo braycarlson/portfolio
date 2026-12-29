@@ -53,9 +53,9 @@ interface Flight {
 }
 
 function describe_moment({ spot, time }: Moment, step: number): string {
-    assert(is_vector(spot), 'something happens at a spot');
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(time >= 0, 'time starts at zero');
+    assert(is_vector(spot), 'the position is not a valid vector');
+    assert(step >= 0, 'the step index is negative');
+    assert(time >= 0, 'the time is negative');
 
     const place = spot.map((value) => value.toFixed(1)).join(' ');
 
@@ -63,8 +63,8 @@ function describe_moment({ spot, time }: Moment, step: number): string {
 }
 
 function is_near(first: Moment, second: Moment): boolean {
-    assert(first.time >= 0, 'time starts at zero');
-    assert(second.time >= 0, 'time starts at zero');
+    assert(first.time >= 0, 'the time of the first moment is negative');
+    assert(second.time >= 0, 'the time of the second moment is negative');
 
     const [x, , z] = first.spot;
     const [other_x, , other_z] = second.spot;
@@ -80,7 +80,7 @@ class Observer {
     private readonly world = new World();
 
     constructor({ scene: SceneFor }: SceneSource) {
-        assert(typeof SceneFor === 'function', 'a scene is built from its class');
+        assert(typeof SceneFor === 'function', 'the scene class is not a function');
 
         this.scene = new SceneFor(this.world);
         this.scene.prepare();
@@ -88,17 +88,17 @@ class Observer {
     }
 
     private hear({ force, kind, late, spot, stone }: Cue): Sound {
-        assert(force >= 0, 'nothing hits with less than no force');
-        assert(is_vector(spot), 'whatever is heard comes from somewhere');
-        assert(kind.length > 0, 'whatever is heard has a kind');
-        assert(late >= 0, 'nothing is heard before it happens');
-        assert((stone ?? 0) >= 0, 'the stones are counted from zero');
+        assert(force >= 0, 'the force is negative');
+        assert(is_vector(spot), 'the position is not a valid vector');
+        assert(kind.length > 0, 'the sound kind is empty');
+        assert(late >= 0, 'the delay is negative');
+        assert((stone ?? 0) >= 0, 'the stone index is negative');
 
         return { force, kind, spot, stone, time: Math.max(0, this.clock - late) };
     }
 
     private see(mover: Mover): readonly Moment[] {
-        assert(mover.size >= 0, 'the mover has no size');
+        assert(mover.size >= 0, 'the size of the mover is negative');
 
         const { clock } = this;
         const { size, spot } = mover;
@@ -124,8 +124,8 @@ class Observer {
     }
 
     public watch(step: number, seconds: number): Heard {
-        assert(step >= 0, 'the steps are counted from zero');
-        assert(seconds > 0, 'a step takes time');
+        assert(step >= 0, 'the step index is negative');
+        assert(seconds > 0, 'the duration of the step is not positive');
 
         const { scene, world } = this;
         const hits: Moment[] = [];
@@ -156,7 +156,7 @@ class Observer {
 }
 
 export function listen_to(source: SceneSource): Heard {
-    assert(source.kit !== null, 'a scene needs something to be drawn with');
+    assert(source.kit !== null, 'the kit is null');
 
     const observer = new Observer(source);
     const steps = source.scene.seconds.map((seconds, step) => observer.watch(step, seconds));
@@ -170,11 +170,11 @@ export function listen_to(source: SceneSource): Heard {
 }
 
 export function read_row({ sounds }: Heard): readonly number[] {
-    assert(sounds.length > 0, 'nothing was heard');
+    assert(sounds.length > 0, 'the list of sounds is empty');
 
     const first = sounds.findIndex(({ kind }) => kind === 'bowl');
     const row = sounds.slice(0, first).filter(({ force, stone }) => stone !== null && force > LOUD);
-    assert(first >= 0, 'nothing ever reaches the bowl');
+    assert(first >= 0, 'the list of sounds has no bowl sound');
 
     return row.map((_, index) => at(row, index).stone ?? -1);
 }

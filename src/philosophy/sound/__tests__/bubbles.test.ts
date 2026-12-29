@@ -11,17 +11,17 @@ const PADDED = 2 ** 18;
 const WATER_DENSITY = 998;
 
 function find_natural(radius: number): number {
-    assert(radius > 0, 'a bubble has a size');
+    assert(radius > 0, 'the radius of the bubble is not positive');
 
     const stiff = Math.sqrt(3 * AIR_HEAT_RATIO * AIR_PRESSURE / WATER_DENSITY);
     const hertz = stiff / (2 * Math.PI * radius);
-    assert(hertz > 0, 'a bubble sounds at some pitch');
+    assert(hertz > 0, 'the frequency is not positive');
 
     return hertz;
 }
 
 describe('a bubble', () => {
-    test.each([0.0015, 0.003, 0.008])('of %d m sounds as high as a real one', (radius) => {
+    test.each([0.0015, 0.003, 0.008])('of %d m sounds near the Minnaert frequency', (radius) => {
         const samples = create_samples(0.5);
         add_bubble(samples, { gain: 1, radius, rise: 0, start: 0 });
         const natural = find_natural(radius);
@@ -31,7 +31,7 @@ describe('a bubble', () => {
         expect(pitch / natural).toBeLessThan(1.05);
     });
 
-    test('gets higher while it rises', () => {
+    test('increases in pitch while it rises', () => {
         const samples = create_samples(0.5);
         add_bubble(samples, { gain: 1, radius: 0.006, rise: 0.3, start: 0 });
 
@@ -44,7 +44,7 @@ describe('a bubble', () => {
         expect(late).toBeGreaterThan(1.1 * Number(early));
     });
 
-    test('that goes past the end of a loop goes on at its start', () => {
+    test('wraps around the end of a loop', () => {
         const [plain, wrapped] = [create_samples(0.5), create_samples(0.5)];
         const bubble = { gain: 1, radius: 0.004, rise: 0.1 };
         const late = 23_500;
@@ -58,7 +58,7 @@ describe('a bubble', () => {
         expect(find_peak(strays)).toBeLessThan(1e-6);
     });
 
-    test('is one of many, and they are the same for the same seed', () => {
+    test('add_bubbles creates the same bubbles for the same seed', () => {
         const [first, second] = [create_samples(1), create_samples(1)];
         const plan = {
             gain: 1,

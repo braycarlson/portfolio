@@ -9,7 +9,7 @@ export interface ExperienceEntry {
 
 export const experience: readonly ExperienceEntry[] = Object.freeze([
     {
-        date: 'Oct 2025 – Present',
+        date: 'Oct 2025 - Present',
         title: 'Technical Lead',
         org: 'Stratus Advanced Technologies',
         url: 'https://stratusadv.com/',
@@ -28,7 +28,7 @@ export const experience: readonly ExperienceEntry[] = Object.freeze([
         ],
     },
     {
-        date: 'Jun 2024 – Oct 2025',
+        date: 'Jun 2024 - Oct 2025',
         title: 'Intermediate Software Developer',
         org: 'Stratus Advanced Technologies',
         url: 'https://stratusadv.com/',
@@ -49,7 +49,7 @@ export const experience: readonly ExperienceEntry[] = Object.freeze([
         ],
     },
     {
-        date: 'May 2023 – May 2024',
+        date: 'May 2023 - May 2024',
         title: 'Research Assistant, Tata Lab',
         org: 'University of Lethbridge',
         url: 'https://www.tatalab.ca/',
@@ -67,7 +67,7 @@ export const experience: readonly ExperienceEntry[] = Object.freeze([
         ],
     },
     {
-        date: 'Jan 2022 – Jun 2023',
+        date: 'Jan 2022 - Jun 2023',
         title: 'Acoustic Analysis in Python, The Birdsong Lab',
         org: 'University of Lethbridge',
         url: 'https://david-logue.squarespace.com/',

@@ -24,7 +24,7 @@ function measure(): Layout {
 }
 
 function open(page: number): Playback {
-    assert(page < PAGES.length, 'there are fewer pages');
+    assert(page < PAGES.length, 'the page index is out of range');
 
     const { scene } = find_source(page);
 
@@ -32,7 +32,7 @@ function open(page: number): Playback {
 }
 
 function read_light(playback: Playback, step: number): readonly number[] {
-    assert(step < playback.scene.steps.length, 'the scene has no such step');
+    assert(step < playback.scene.steps.length, 'the step index is out of range');
 
     playback.begin(step);
 
@@ -43,8 +43,8 @@ function read_light(playback: Playback, step: number): readonly number[] {
     });
 }
 
-describe('every landing that can be seen can be heard, and nothing else sounds like one', () => {
-    test.each(NAMED)('on the page %s', (_, page) => {
+describe('the sounds of the landings', () => {
+    test.each(NAMED)('match the visible landings on the page %s', (_, page) => {
         const { causeless, silent, sounds } = listen_to(find_source(page));
 
         expect(silent).toEqual([]);
@@ -55,7 +55,7 @@ describe('every landing that can be seen can be heard, and nothing else sounds l
 });
 
 describe('the melody', () => {
-    test.each(WALKED)('of %s goes along the row and ends in the bowl', (_, page) => {
+    test.each(WALKED)('plays the stones of %s in order before the bowl', (_, page) => {
         const row = read_row(listen_to(find_source(page)));
 
         expect(row.length).toBeGreaterThan(8);
@@ -63,8 +63,8 @@ describe('the melody', () => {
     }, TIMEOUT_MS);
 });
 
-describe('nothing is heard', () => {
-    test.each(NAMED)('of a still picture of %s', (_, page) => {
+describe('the cues of a scene', () => {
+    test.each(NAMED)('are empty for a still picture of %s', (_, page) => {
         const playback = open(page);
         const { cues } = playback.world.pond;
 
@@ -78,7 +78,7 @@ describe('nothing is heard', () => {
         }
     }, TIMEOUT_MS);
 
-    test('while a moment is looked for, whatever is passed on the way', () => {
+    test('are empty after a seek to another step', () => {
         const playback = open(find_place('control-flow').page);
         playback.begin(0);
         playback.world.pond.cues.take();
@@ -93,7 +93,7 @@ describe('nothing is heard', () => {
 });
 
 describe('the light on the page about pointers', () => {
-    test('reaches the ball, except after a mirror was knocked', () => {
+    test('reaches the ball in each step except the one with the misaligned mirror', () => {
         const playback = open(find_place('pointers').page);
 
         const stills = playback.scene.steps.map((_, step) => {
@@ -109,7 +109,7 @@ describe('the light on the page about pointers', () => {
         expect(knocked).toBeGreaterThan(0);
     }, TIMEOUT_MS);
 
-    test('goes astray when the ball hits the mirror, and not before', () => {
+    test('misses its target only after a ball hits the mirror', () => {
         const playback = open(find_place('pointers').page);
         read_light(playback, 1);
         const lights = read_light(playback, 2);

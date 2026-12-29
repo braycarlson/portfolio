@@ -24,21 +24,21 @@ const CIRCLE: readonly Pair[] = Object.freeze(Array.from({ length: CORNERS + 1 }
 }));
 
 function find_far(point: Pair, post: Post): number {
-    assert(point.every(Number.isFinite), 'the point is nowhere');
-    assert(Math.min(post.deep, post.wide) > 0, 'the post has no size');
+    assert(point.every(Number.isFinite), 'a coordinate of the point is not finite');
+    assert(Math.min(post.deep, post.wide) > 0, 'the size of the post is not positive');
 
     const far = Math.hypot(
         (point[0] - post.place[0]) / post.wide,
         (point[1] - post.place[1]) / post.deep,
     );
 
-    assert(far >= 0, 'nothing is nearer than the middle');
+    assert(far >= 0, 'the distance is negative');
 
     return far;
 }
 
-describe('going round somebody', () => {
-    test('leads every point out of the way, on its own side', () => {
+describe('a path around a post', () => {
+    test('go_round moves a point out of the post on the same side', () => {
         const random = create_random(3);
 
         for (let index = 0; index < TRIES; index += 1) {
@@ -52,11 +52,11 @@ describe('going round somebody', () => {
         }
     });
 
-    test('leaves a route on its way when nobody is there', () => {
+    test('go_round returns the same point when there are no posts', () => {
         expect(go_round([7, 9], [])).toEqual([7, 9]);
     });
 
-    test('keeps every route outside of what stands there', () => {
+    test('create_route returns only points outside the post', () => {
         for (let seed = 0; seed < 60; seed += 1) {
             const route = create_route({
                 deep: [-190, 132],
@@ -75,18 +75,18 @@ describe('going round somebody', () => {
 describe('a route with even steps', () => {
     const even = even_out(CIRCLE, 200);
 
-    test('is as long as the circle it was made from', () => {
+    test('has the length of the original circle', () => {
         expect(measure(CIRCLE)).toBeCloseTo(2 * Math.PI * RADIUS, 1);
         expect(measure(even)).toBeCloseTo(2 * Math.PI * RADIUS, 0);
     });
 
-    test('begins and ends where the circle does', () => {
+    test('has the same first and last point as the circle', () => {
         expect(at(even, 0)).toEqual(at(CIRCLE, 0));
         expect(at(even, 199)[0]).toBeCloseTo(at(CIRCLE, CORNERS)[0]);
         expect(at(even, 199)[1]).toBeCloseTo(at(CIRCLE, CORNERS)[1]);
     });
 
-    test('takes the same step every time', () => {
+    test('all steps have the same length', () => {
         const step = 2 * Math.PI * RADIUS / 199;
 
         for (let index = 1; index < even.length; index += 1) {
@@ -96,7 +96,7 @@ describe('a route with even steps', () => {
         }
     });
 
-    test('can be cut anywhere, and the cut end is on it', () => {
+    test('cut_route ends at the position that find_spot returns', () => {
         for (let share = 0; share <= 1; share += 0.05) {
             const part = cut_route(even, share);
             const end = at(part, part.length - 1);

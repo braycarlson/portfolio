@@ -68,8 +68,8 @@ export const SCENE = direct({
 });
 
 function hang_seven(now: Now, failed: number): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(failed <= LANTERNS, 'there are fewer lanterns');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(failed <= LANTERNS, 'the index of the failed lantern is out of range');
 
     const { aspect, clock, time } = now;
     const [first, far] = aspect > 1 ? [-292, 88] : [-116, 58];
@@ -82,7 +82,7 @@ function hang_seven(now: Now, failed: number): Part[] {
 }
 
 function open_up(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { clock, time } = now;
     const [x, , z] = GATE;
@@ -109,7 +109,7 @@ function open_up(now: Now): Part[] {
 }
 
 function stand_by(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
 
     const { time } = now;
 
@@ -130,8 +130,8 @@ function stand_by(now: Now): Part[] {
 }
 
 function stay_shut(now: Now): Part[] {
-    assert(now.time >= now.clock, 'the step is older than the scene');
-    assert(at(KINDS, FAILED).length > 0, 'the red lantern is missing');
+    assert(now.time >= now.clock, 'the scene time is less than the step time');
+    assert(at(KINDS, FAILED).length > 0, 'the kind of the failed lantern is empty');
 
     return [
         { sprites: [bar('grating', 0)] },

@@ -33,8 +33,8 @@ export interface Scatter {
 }
 
 export function cook(recipe: Recipe, random: Random): Float32Array {
-    assert(recipe.seconds > 0, 'a sound takes time');
-    assert(typeof random === 'function', 'no two sounds are the same');
+    assert(recipe.seconds > 0, 'the duration is not positive');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { bends = [], bubbles = [], bursts = [], modes = [], seconds } = recipe;
     const samples = create_samples(seconds);
@@ -51,8 +51,8 @@ export function cook(recipe: Recipe, random: Random): Float32Array {
 }
 
 export function loosen(modes: readonly Mode[], random: Random): readonly Mode[] {
-    assert(modes.length > 0, 'there is nothing to loosen');
-    assert(typeof random === 'function', 'no two sounds are the same');
+    assert(modes.length > 0, 'the list of modes is empty');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     return modes.map((mode) => ({
         ...mode,
@@ -63,12 +63,12 @@ export function loosen(modes: readonly Mode[], random: Random): readonly Mode[] 
 }
 
 export function scatter(plan: Scatter, random: Random): readonly Mode[] {
-    assert(plan.fade > 0, 'a break is loudest at first');
-    assert(plan.total > 0, 'there is nothing to scatter');
-    assert(typeof random === 'function', 'no two breaks are the same');
+    assert(plan.fade > 0, 'the fade time is not positive');
+    assert(plan.total > 0, 'the number of modes is not positive');
+    assert(typeof random === 'function', 'the random source is not a function');
 
     const { fade, gain, hertz, rings, start = 0, total } = plan;
-    assert(Math.min(...hertz, ...rings) > 0, 'every splinter has a pitch and rings');
+    assert(Math.min(...hertz, ...rings) > 0, 'a frequency or a ring time is not positive');
 
     const [low, high] = hertz.map(Math.log) as [number, number];
 

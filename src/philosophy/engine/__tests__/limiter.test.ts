@@ -27,8 +27,8 @@ class FakeScreen {
     private readonly shaky: number;
 
     constructor(rate: number, shaky: number) {
-        assert(rate > 0, 'the screen shows nothing');
-        assert(shaky >= 0, 'a time is off by something or by nothing');
+        assert(rate > 0, 'the refresh rate is not positive');
+        assert(shaky >= 0, 'the jitter is negative');
 
         this.refresh = 1000 / rate;
         this.shaky = shaky;
@@ -36,7 +36,7 @@ class FakeScreen {
     }
 
     private request(frame: Frame): number {
-        assert(typeof frame === 'function', 'nobody waits for the screen');
+        assert(typeof frame === 'function', 'the frame callback is not a function');
 
         this.refreshes += 1;
         const now = this.refreshes * this.refresh + this.shaky * (this.random() - 0.5);
@@ -47,22 +47,22 @@ class FakeScreen {
 }
 
 async function watch(limiter: FrameLimiter, pictures: number): Promise<readonly number[]> {
-    assert(limiter instanceof FrameLimiter, 'nobody waits for the pictures');
-    assert(pictures > 1, 'a single picture has no pace');
+    assert(limiter instanceof FrameLimiter, 'the limiter is not a FrameLimiter');
+    assert(pictures > 1, 'the number of pictures is less than 2');
 
     const times: number[] = [];
 
     for (let count = 0; count < pictures; count += 1) times.push(await limiter.wait());
 
-    assert(times.length === pictures, 'a picture got lost');
+    assert(times.length === pictures, 'the numbers of times and pictures differ');
 
     return times;
 }
 
-describe('how often a picture is drawn', () => {
+describe('FrameLimiter', () => {
     afterEach(close_browser);
 
-    test.each(SCREENS)('a phone with $rate Hz draws evenly', async ({ every, rate }) => {
+    test.each(SCREENS)('a phone with $rate Hz draws at even intervals', async ({ every, rate }) => {
         for (const shaky of [0, JITTER_MILLISECONDS]) {
             const screen = new FakeScreen(rate, shaky);
             await watch(new FrameLimiter(true), PICTURES);
@@ -70,14 +70,14 @@ describe('how often a picture is drawn', () => {
         }
     });
 
-    test.each(SCREENS)('a computer with $rate Hz draws for every refresh', async ({ rate }) => {
+    test.each(SCREENS)('a computer with $rate Hz draws on each refresh', async ({ rate }) => {
         const screen = new FakeScreen(rate, JITTER_MILLISECONDS);
         await watch(new FrameLimiter(false), PICTURES);
 
         expect(screen.refreshes).toBe(PICTURES);
     });
 
-    test('a clock that stands still does not stop the pictures', async () => {
+    test('wait resolves even if the timestamp does not change', async () => {
         vi.stubGlobal('requestAnimationFrame', (frame: Frame) => {
             queueMicrotask(() => { frame(5); });
 

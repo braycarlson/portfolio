@@ -17,16 +17,16 @@ export class Trial implements Bench {
     private readonly stage: Stage;
 
     constructor(stage: Stage, sight: Sight) {
-        assert(!stage.gpu.gl.isContextLost(), 'the drawing context is lost');
-        assert(sight.size.width > 0, 'the picture has no width');
+        assert(!stage.gpu.gl.isContextLost(), 'the WebGL context is lost');
+        assert(sight.size.width > 0, 'the picture width is not positive');
 
         this.sight = sight;
         this.stage = stage;
     }
 
     public draw(detail: number): void {
-        assert(detail > 0, 'the picture has no detail');
-        assert(detail <= 1, 'the picture has more detail than the screen');
+        assert(detail > 0, 'the detail level is not positive');
+        assert(detail <= 1, 'the detail level is greater than 1');
 
         const { moment, seen, size } = this.sight;
         const pictures = this.made.get(detail) ?? this.create(size, detail);
@@ -38,7 +38,7 @@ export class Trial implements Bench {
         for (const pictures of this.made.values()) drop_pictures(this.stage.gpu, pictures);
 
         this.made.clear();
-        assert(this.made.size === 0, 'a picture is left over');
+        assert(this.made.size === 0, 'the map of pictures is not empty');
     }
 
     public read_clock(): number {
@@ -50,8 +50,8 @@ export class Trial implements Bench {
     }
 
     private create({ height, width }: Size, detail: number): Pictures {
-        assert(Math.min(height, width) > 0, 'the picture has no size');
-        assert(detail > 0, 'the picture has no detail');
+        assert(Math.min(height, width) > 0, 'the picture size is not positive');
+        assert(detail > 0, 'the detail level is not positive');
 
         return create_pictures(this.stage.gpu, {
             height: Math.max(1, Math.round(height * detail)),

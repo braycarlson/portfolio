@@ -59,8 +59,8 @@ interface Visit {
 }
 
 function create_visits(seed: number, seconds: number): readonly Visit[] {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
-    assert(seconds > 0, 'an evening takes some time');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(seconds > 0, 'the number of seconds is not positive');
 
     const random = create_random(seed);
     const visits: Visit[] = [{ seconds: mix(0.5, 5, random()), step: 0 }];
@@ -75,8 +75,8 @@ function create_visits(seed: number, seconds: number): readonly Visit[] {
 }
 
 function list_corners(skin: Skin, machine: string): readonly number[] {
-    assert(skin.count > 0, 'there is no record player');
-    assert(machine.length > 0, 'a machine has a name');
+    assert(skin.count > 0, 'the skin has no points');
+    assert(machine.length > 0, 'the machine name is empty');
 
     const points = list_points(skin, (bone) => bone === machine);
 
@@ -90,8 +90,8 @@ function list_corners(skin: Skin, machine: string): readonly number[] {
 }
 
 function list_joints(cast: Cast): readonly Vector[] {
-    assert(cast.layout.rigs?.length === 2, 'it takes two to dance');
-    assert(PARTS.length > 0, 'a body has parts');
+    assert(cast.layout.rigs?.length === 2, 'the cast does not have 2 rigs');
+    assert(PARTS.length > 0, 'the list of parts is empty');
 
     return DANCERS.flatMap((dancer) => (
         find_rig(cast, dancer).names
@@ -101,7 +101,7 @@ function list_joints(cast: Cast): readonly Vector[] {
 }
 
 function list_ribbon({ inks }: Picture): readonly Vector[] {
-    assert(inks.length > 0, 'nothing is painted in the air');
+    assert(inks.length > 0, 'the list of inks is empty');
 
     const { painted } = at(inks, 0);
     const places: Vector[] = [];
@@ -116,10 +116,10 @@ function list_ribbon({ inks }: Picture): readonly Vector[] {
 }
 
 function play(scene: ZeroCopy, visits: readonly Visit[], aspect: number, watch: Watch): void {
-    assert(scene !== null, 'there is no scene');
-    assert(visits.length > 0, 'nobody comes to look');
-    assert(aspect > 0, 'the picture has no width');
-    assert(typeof watch === 'function', 'nobody is watching');
+    assert(scene !== null, 'the scene is null');
+    assert(visits.length > 0, 'the list of visits is empty');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(typeof watch === 'function', 'the watch callback is not a function');
 
     let started = 0;
 
@@ -135,22 +135,22 @@ function play(scene: ZeroCopy, visits: readonly Visit[], aspect: number, watch: 
 }
 
 function read_aside({ shot }: Picture, aspect: number, place: Vector): number {
-    assert(shot.angle > 0, 'a shot has an angle');
-    assert(aspect > 0, 'the picture has no width');
-    assert(is_vector(place), 'a place is somewhere');
+    assert(shot.angle > 0, 'the view angle is not positive');
+    assert(aspect > 0, 'the aspect ratio is not positive');
+    assert(is_vector(place), 'the position is not a valid vector');
 
     const { ahead, eye, lens, right } = create_view(shot, aspect);
     const away = subtract(place, eye);
 
     const aside = Math.abs(dot(right, away) / dot(ahead, away) / lens[0] + shot.shift[0]);
-    assert(aside >= 0, 'nothing is nearer to the middle than the middle');
+    assert(aside >= 0, 'the horizontal offset is negative');
 
     return aside;
 }
 
 function read_moment(picture: Picture, corners: readonly (readonly number[])[]): Moment {
-    assert(picture.casts.length === 2, 'a couple and a record player are on stage');
-    assert(corners.length === MACHINES.length, 'there is no record player');
+    assert(picture.casts.length === 2, 'the picture does not have 2 casts');
+    assert(corners.length === MACHINES.length, 'the numbers of corner lists and machines differ');
 
     const [player, couple] = [read_cast(picture, 0), read_cast(picture, 1)];
     const joints = list_joints(couple);
@@ -173,8 +173,8 @@ function read_moment(picture: Picture, corners: readonly (readonly number[])[]):
 }
 
 function read_place(picture: Picture): Vector {
-    assert(picture.casts.length === 2, 'a couple and a record player are on stage');
-    assert(DANCERS.length === 2, 'it takes two to dance');
+    assert(picture.casts.length === 2, 'the picture does not have 2 casts');
+    assert(DANCERS.length === 2, 'the number of dancers is not 2');
 
     const [he, she] = DANCERS.map((dancer) => read_joint(read_cast(picture, 1), dancer, 'Hips'));
     const [x, , z] = mix_vector(he ?? BACK, she ?? BACK, 0.5);
@@ -183,13 +183,13 @@ function read_place(picture: Picture): Vector {
 }
 
 function read_room(ones: readonly Vector[], others: readonly Vector[]): number {
-    assert(ones.length > 0, 'there is nothing to measure from');
-    assert(others.length > 0, 'there is nothing to measure to');
+    assert(ones.length > 0, 'the first list of positions is empty');
+    assert(others.length > 0, 'the second list of positions is empty');
 
     return Math.max(...[0, 2].map((axis) => {
         const [one, other] = [ones, others].map((places) => places.map((place) => at(place, axis)));
-        assert(one !== undefined, 'there is nothing to measure from');
-        assert(other !== undefined, 'there is nothing to measure to');
+        assert(one !== undefined, 'the first list of coordinates is missing');
+        assert(other !== undefined, 'the second list of coordinates is missing');
 
         return Math.max(
             Math.min(...one) - Math.max(...other),
@@ -199,8 +199,8 @@ function read_room(ones: readonly Vector[], others: readonly Vector[]): number {
 }
 
 function travel(seed: number, watch: (before: Floor, now: Floor) => void): void {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
-    assert(typeof watch === 'function', 'nobody is watching');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(typeof watch === 'function', 'the watch callback is not a function');
 
     const way = new Travel();
     let before = way.read();
@@ -233,15 +233,15 @@ const evenings = await Promise.all(EVENINGS.map(async (seed) => {
 
 afterAll(() => { mock.restore(); });
 
-describe('a way across the room', () => {
-    test.each(TRIPS)('is never faster than a walk (seed %d)', (seed) => {
+describe('Travel', () => {
+    test.each(TRIPS)('moves and turns at a limited speed (seed %d)', (seed) => {
         travel(seed, (before, now) => {
             expect(distance(before.place, now.place) / FRAME).toBeLessThan(10);
             expect(Math.abs(now.heading - before.heading) / FRAME).toBeLessThan(90);
         });
     });
 
-    test.each(TRIPS)('is danced face to face along the way (seed %d)', (seed) => {
+    test.each(TRIPS)('the heading is parallel to the path within 30 degrees (seed %d)', (seed) => {
         travel(seed, (before, now) => {
             const [x, , z] = subtract(now.place, before.place);
 
@@ -253,7 +253,7 @@ describe('a way across the room', () => {
         });
     });
 
-    test.each(TRIPS)('is known before it is danced (seed %d)', (seed) => {
+    test.each(TRIPS)('read(0.9) predicts the position after 0.9 seconds (seed %d)', (seed) => {
         const way = new Travel();
 
         for (const { seconds, step } of create_visits(seed, 40)) {
@@ -269,7 +269,7 @@ describe('a way across the room', () => {
         }
     });
 
-    test('leads to the front and to the back again', () => {
+    test('reaches the front and returns to the back', () => {
         const way = new Travel();
 
         for (const [comes, goal] of [[true, FRONT], [false, BACK], [true, FRONT]] as const) {
@@ -283,11 +283,11 @@ describe('a way across the room', () => {
 describe.each(EVENINGS)('a couple that crosses the room (seed %d)', (seed) => {
     const moments = at(evenings, EVENINGS.indexOf(seed));
 
-    test('is one and the same couple in every step', () => {
+    test('the picture contains one couple in all steps', () => {
         expect(new Set(moments.map(({ couples }) => couples))).toEqual(new Set([1]));
     });
 
-    test('stands tall and holds hands', () => {
+    test('stands upright with joined hands', () => {
         const hands = moments.map((moment) => moment.hands);
         const hips = moments.flatMap((moment) => moment.hips.map(([, high]) => high));
 
@@ -296,11 +296,11 @@ describe.each(EVENINGS)('a couple that crosses the room (seed %d)', (seed) => {
         expect(Math.max(...hands)).toBeLessThan(1.1);
     });
 
-    test('is never touched by a machine that rolls', () => {
+    test('does not touch the machines', () => {
         expect(Math.min(...moments.flatMap(({ machines }) => machines))).toBeGreaterThan(1);
     });
 
-    test('never jumps or trips', () => {
+    test('each dancer has at least one foot at rest and the hips move without jumps', () => {
         for (let index = 1; index < moments.length; index += 1) {
             const [before, now] = [at(moments, index - 1), at(moments, index)];
             const slid = now.feet.map((place, foot) => distance(place, at(before.feet, foot)));
@@ -311,7 +311,7 @@ describe.each(EVENINGS)('a couple that crosses the room (seed %d)', (seed) => {
         }
     });
 
-    test('is never a still', () => {
+    test('does not stand still for a second', () => {
         for (let index = QUIET; index < moments.length; index += 1) {
             const seen = moments.slice(index - QUIET, index + 1).map(({ hips }) => at(hips, 0));
             const last = at(seen, QUIET);
@@ -322,7 +322,7 @@ describe.each(EVENINGS)('a couple that crosses the room (seed %d)', (seed) => {
 });
 
 describe('a couple in the picture', () => {
-    test.each(SCREENS)('never leaves a %s', async (_, aspect) => {
+    test.each(SCREENS)('remains inside the picture (%s)', async (_, aspect) => {
         const aside: number[] = [];
         play(await ZeroCopy.load(library), TOUR, aspect, (picture, { step }) => {
             if (step !== 2) return;
@@ -335,7 +335,7 @@ describe('a couple in the picture', () => {
         expect(Math.max(...aside)).toBeLessThan(1);
     }, LONG);
 
-    test('has arrived wherever the picture stands still', async () => {
+    test('is at its destination at the time of the still picture', async () => {
         const scene = await ZeroCopy.load(library);
         const visits = [2, 1, 2].map((step) => ({ seconds: at(scene.stills, step), step }));
         const places = new Map<Visit, Vector>();
@@ -343,17 +343,17 @@ describe('a couple in the picture', () => {
 
         for (const visit of visits) {
             const place = places.get(visit);
-            assert(place !== undefined, 'nobody came to look');
+            assert(place !== undefined, 'the visit has no position');
 
             expect(distance(place, visit.step === 2 ? FRONT : BACK)).toBeLessThan(1.5);
         }
     }, LONG);
 
-    test('is heard from the moment it sets off until it arrives', async () => {
+    test('the footsteps are heard from the departure to the arrival', async () => {
         const { sheet } = await load_program('zero-copy');
         const steps = at(sheet, 2).find(({ name }) => name === 'step');
-        assert(steps !== undefined, 'nobody hears them walk');
-        assert(steps.rise !== undefined, 'they are as loud far away as nearby');
+        assert(steps !== undefined, 'the cue of the footsteps is missing');
+        assert(steps.rise !== null, 'the cue of the footsteps has no rise');
 
         const places: Vector[] = [];
         play(await ZeroCopy.load(library), TOUR, HD, (picture, { step }) => {
@@ -369,7 +369,7 @@ describe('a couple in the picture', () => {
         expect(distance(arrives ?? BACK, FRONT)).toBeLessThan(4.5);
     }, LONG);
 
-    test.each([0, 1])('is never crossed by the words that leave (step %d)', async (after) => {
+    test.each([0, 1])('does not touch the ribbon of words (step %d)', async (after) => {
         const body = list_points(pair, () => true).filter((_, index) => index % SPARSE === 0);
         const gaps: number[] = [];
         let frames = 0;

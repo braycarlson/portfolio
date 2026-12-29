@@ -26,13 +26,13 @@ export class Nest implements Ground {
     public readonly up = VECTOR_UP;
 
     public carry(offset: Pair, weight: number): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what is carried lies somewhere');
-        assert(weight > 0, 'what is carried weighs something');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(weight > 0, 'the weight is not positive');
     }
 
     public place(offset: Pair, size: number): Vector {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what lies in the glass lies somewhere');
-        assert(size > 0, 'what lies in the glass can be seen');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(size > 0, 'the size of the mover is not positive');
 
         const { glass_center, glass_radius, glass_thick } = MEASURES;
         const [x, y, z] = glass_center;
@@ -43,8 +43,8 @@ export class Nest implements Ground {
     }
 
     public strike(offset: Pair, push: Vector): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a hit lands somewhere');
-        assert(is_vector(push), 'a hit pushes some way');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(push), 'the push is not a valid vector');
     }
 }
 
@@ -59,25 +59,25 @@ export class Plinth implements Ground {
     public readonly up = VECTOR_UP;
 
     constructor(center: Vector) {
-        assert(is_vector(center), 'a plinth stands somewhere');
+        assert(is_vector(center), 'the center of the plinth is not a valid vector');
 
         this.center = center;
     }
 
     public carry(offset: Pair, weight: number): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what is carried lies somewhere');
-        assert(weight > 0, 'what is carried weighs something');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(weight > 0, 'the weight is not positive');
     }
 
     public place(offset: Pair, size: number): Vector {
-        assert(Number.isFinite(offset[0] + offset[1]), 'what stands on it stands somewhere');
-        assert(size > 0, 'what stands on it can be seen');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(size > 0, 'the size of the mover is not positive');
 
         return add(this.center, [offset[0], size - this.sunk, offset[1]]);
     }
 
     public strike(offset: Pair, push: Vector): void {
-        assert(Number.isFinite(offset[0] + offset[1]), 'a hit lands somewhere');
-        assert(is_vector(push), 'a hit pushes some way');
+        assert(Number.isFinite(offset[0] + offset[1]), 'the offset is not finite');
+        assert(is_vector(push), 'the push is not a valid vector');
     }
 }

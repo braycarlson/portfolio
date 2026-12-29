@@ -17,9 +17,9 @@ const SUNG_LEFT = read_song(LEFT, PHRASE_LONG);
 const SUNG_LESS = join_lines(read_song(['less'], 0), SUNG_LEFT, LESS_LONG);
 
 export function read_part(step: number, clock: number, world: number): Part {
-    assert(step >= 0, 'the steps are counted from zero');
-    assert(clock >= 0, 'time ran backwards');
-    assert(world >= 0, 'time ran backwards');
+    assert(step >= 0, 'the step index is negative');
+    assert(clock >= 0, 'the clock is negative');
+    assert(world >= 0, 'the world time is negative');
 
     if (step === 0) return { line: SUNG_CROWDED, time: world };
 
@@ -31,8 +31,8 @@ export function read_part(step: number, clock: number, world: number): Part {
 }
 
 function read_song(clips: readonly string[], every: number): Line {
-    assert(clips.length > 0, 'the singer sings at least one song');
-    assert(every >= 0, 'songs follow each other forwards');
+    assert(clips.length > 0, 'the list of clips is empty');
+    assert(every >= 0, 'the loop length is negative');
 
     return join_takes(score, { clips, every, voice: 'voice' });
 }

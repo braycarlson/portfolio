@@ -28,7 +28,7 @@ function find_clock(): number {
 }
 
 async function open_theater(area: AreaName): Promise<Theater> {
-    assert(AREAS.includes(area), 'there is no such area');
+    assert(AREAS.includes(area), 'the area does not exist');
 
     const { device, gl } = open_graphics(SIZE);
     const gpu = new Gpu(gl);
@@ -45,12 +45,12 @@ async function open_theater(area: AreaName): Promise<Theater> {
 }
 
 function play({ stage }: Theater, area: AreaName): void {
-    assert(!stage.gpu.gl.isContextLost(), 'the drawing context is lost');
-    assert(AREAS.includes(area), 'there is no such area');
+    assert(!stage.gpu.gl.isContextLost(), 'the WebGL context is lost');
+    assert(AREAS.includes(area), 'the area does not exist');
 
     const scenes = Object.values(SCENES).filter((scene) => scene.area === area);
-    assert(scenes.length > 0, 'nothing ever happens there');
-    assert(TICK > 0, 'time stands still');
+    assert(scenes.length > 0, 'the area has no scenes');
+    assert(TICK > 0, 'the time step is not positive');
 
     for (const scene of scenes) {
         for (const [step, lasts] of scene.lasts.entries()) {
@@ -66,7 +66,7 @@ function play({ stage }: Theater, area: AreaName): void {
 }
 
 function translate(drawn: ReadonlySet<string>): string[] {
-    assert(drawn.size > 0, 'nothing was drawn');
+    assert(drawn.size > 0, 'the set of draw calls is empty');
 
     return [...drawn].map((note) => {
         const [index = '', ...rest] = note.split(', ');
@@ -79,15 +79,15 @@ async function wait(): Promise<void> {
     return Promise.resolve();
 }
 
-describe.each(AREAS)('the rehearsal in the %s', (area) => {
-    test('uses every program there is', async () => {
+describe.each(AREAS)('the rehearsal of the area %s', (area) => {
+    test('uses all shader programs', async () => {
         const { device, stage } = await open_theater(area);
         await stage.rehearse(rehearse(area), async (pass) => { pass(); });
         const used = new Set(translate(device.drawn).map((note) => at(note.split(', '), 0)));
         expect([...used].sort()).toEqual([...PROGRAMS].sort());
     });
 
-    test('leaves nothing that a scene draws for the first time', async () => {
+    test('includes all draw call states that the scenes use', async () => {
         const [rehearsed, shown] = await Promise.all([open_theater(area), open_theater(area)]);
         await rehearsed.stage.rehearse(rehearse(area), async (pass) => { pass(); });
         play(shown, area);

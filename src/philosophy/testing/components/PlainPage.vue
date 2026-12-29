@@ -8,8 +8,8 @@
             </section>
 
             <p class="reason">
-                This browser can’t draw the pictures, so here are the words on their own. Turning
-                on hardware acceleration in its settings usually brings the pictures back.
+                This browser cannot display the animations. Enable hardware acceleration in the
+                browser settings and reload the page.
             </p>
         </header>
 

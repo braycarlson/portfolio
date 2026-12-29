@@ -24,8 +24,8 @@ interface Table {
 }
 
 function create_table(seed: number, list: PackedList): Table {
-    assert(Number.isInteger(seed), 'the seed is not a whole number');
-    assert(list.rows > 0, 'a table has rows');
+    assert(Number.isInteger(seed), 'the seed is not an integer');
+    assert(list.rows > 0, 'the table has no rows');
 
     const random = create_random(seed);
     const most = 2 ** (list.bytes * 8 - 2) - 1;
@@ -40,8 +40,8 @@ function create_table(seed: number, list: PackedList): Table {
 }
 
 function pack({ list, values }: Table): Uint8Array {
-    assert(values.length === list.rows * list.width, 'every row is as wide');
-    assert(list.bytes > 0, 'a number takes some room');
+    assert(values.length === list.rows * list.width, 'the number of values is incorrect');
+    assert(list.bytes > 0, 'the number of bytes per value is not positive');
 
     const { bytes, rows, scales, width } = list;
     const packed = new Uint8Array(bytes * rows * width);
@@ -63,21 +63,21 @@ function pack({ list, values }: Table): Uint8Array {
 }
 
 function sum_row(values: Float32Array, row: number, width: number): number {
-    assert(row >= 0, 'the rows are counted from zero');
-    assert(width > 0, 'a row has some values');
-    assert(values.length % width === 0, 'the last row is not whole');
+    assert(row >= 0, 'the row index is negative');
+    assert(width > 0, 'the width of a row is not positive');
+    assert(values.length % width === 0, 'the number of values is not a multiple of the width');
 
     let sum = 0;
 
     for (let column = 0; column < width; column += 1) sum += at(values, row * width + column);
 
-    assert(Number.isFinite(sum), 'a row holds numbers');
+    assert(Number.isFinite(sum), 'the sum of the row is not finite');
 
     return sum;
 }
 
-describe('a packed table', () => {
-    test('comes out as it went in, next to other tables', () => {
+describe('Pack', () => {
+    test('read returns the original values of each packed table', () => {
         const tables = {
             corners: create_table(61, { bytes: 1, rows: 57, scales: [1], width: 4 }),
             lines: create_table(62, { bytes: 3, rows: 91, scales: [2048, 512, 7], width: 5 }),
@@ -102,7 +102,7 @@ describe.each([...MODELS])('the model %s', (name) => {
     async function open(): Promise<readonly [CastLayout, Pack]> {
         const layout: CastLayout = await Bun.file(address.replace('.bin', '.json')).json();
         const { body } = new Response(Bun.file(address));
-        assert(body !== null, 'the model is empty');
+        assert(body !== null, 'the body of the response is null');
 
         const opened = body.pipeThrough(new DecompressionStream('gzip'));
         const bytes = new Uint8Array(await new Response(opened).arrayBuffer());
@@ -110,7 +110,7 @@ describe.each([...MODELS])('the model %s', (name) => {
         return [layout, new Pack(bytes, layout.arrays)];
     }
 
-    test('hangs every point on bones that are there, by weights that add up to one', async () => {
+    test('the points have existing bones and weights with a sum of 1', async () => {
         const [{ bones }, model] = await open();
 
         for (const [hung, held] of [['bone', 'weight'], ['line_bone', 'line_weight']] as const) {
@@ -124,7 +124,7 @@ describe.each([...MODELS])('the model %s', (name) => {
         }
     });
 
-    test('joins only corners that are there', async () => {
+    test('the triangle indices refer to existing points', async () => {
         const [, model] = await open();
         const [corners, places] = [model.read('index'), model.read('place')];
 
@@ -133,7 +133,7 @@ describe.each([...MODELS])('the model %s', (name) => {
         expect(places.every(Number.isFinite)).toBe(true);
     });
 
-    test('paints whole strokes in tones and groups that are there', async () => {
+    test('the strokes cover all points and use existing groups', async () => {
         const [{ groups }, model] = await open();
         const [lines, strips] = [model.read('line'), model.read('strip')];
         const used = new Set<number>();
@@ -155,7 +155,7 @@ describe.each([...MODELS])('the model %s', (name) => {
         expect(Math.max(...used)).toBeLessThan(groups.length);
     });
 
-    test('is less than a pixel off where its lighter body is drawn', async () => {
+    test('the simplified body differs from the full body by less than a pixel', async () => {
         const [, model] = await open();
         const [near, far] = [model.read('index'), model.read('index_far')];
         const places = model.read('place');
@@ -174,14 +174,14 @@ describe.each([...MODELS])('the model %s', (name) => {
         expect(Math.max(...off)).toBeLessThan(FAR_PIXEL);
     });
 
-    test('is less than a pixel off where its lighter strokes are drawn', async () => {
+    test('the simplified strokes differ from the full strokes by less than a pixel', async () => {
         const [, model] = await open();
         const [lines, strips] = [model.read('line'), model.read('strip')];
         const kept = model.read('line_far');
         let off = 0;
 
         function read_place(point: number): Vector {
-            assert(point >= 0, 'the points are counted from zero');
+            assert(point >= 0, 'the point index is negative');
 
             const first = point * LINE_FIELDS;
 

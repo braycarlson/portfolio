@@ -63,15 +63,15 @@ interface Parts {
 }
 
 function is_body(bone: string, dancer: string): boolean {
-    assert(bone.length > 0, 'a bone has a name');
-    assert(dancer.length > 0, 'a dancer is told apart by a name');
+    assert(bone.length > 0, 'the bone name is empty');
+    assert(dancer.length > 0, 'the prefix of the dancer is empty');
 
     return bone.startsWith(dancer) && !ARM_PARTS.some((part) => bone.includes(part));
 }
 
 function list_joined(cast: Cast): readonly Vector[] {
-    assert(cast.layout.rigs?.length === 2, 'it takes two to hold hands');
-    assert(FINGERS.length === 5, 'a hand has five fingers');
+    assert(cast.layout.rigs?.length === 2, 'the cast does not have 2 rigs');
+    assert(FINGERS.length === 5, 'the list of fingers does not have 5 entries');
 
     return [
         read_joint(cast, 'a_', 'LeftHand'),
@@ -82,7 +82,7 @@ function list_joined(cast: Cast): readonly Vector[] {
 }
 
 function list_parts(skin: Skin): Parts {
-    assert(skin.count > 0, 'nobody has a body');
+    assert(skin.count > 0, 'the skin has no points');
 
     return {
         back: list_points(skin, (bone) => bone.startsWith('b_Spine')),
@@ -97,7 +97,7 @@ function list_parts(skin: Skin): Parts {
 }
 
 function list_ribbon({ inks }: Picture): readonly Vector[] {
-    assert(inks.length > 0, 'nothing is painted in the air');
+    assert(inks.length > 0, 'the picture has no inks');
 
     const { painted } = at(inks, 0);
     const places: Vector[] = [];
@@ -112,9 +112,9 @@ function list_ribbon({ inks }: Picture): readonly Vector[] {
 }
 
 function read_close(picture: Picture, skin: Skin, parts: Parts): Close {
-    assert(picture.casts.length === 2, 'a couple and a record player are on stage');
-    assert(skin.count > 0, 'nobody has a body');
-    assert(parts.her.length > 0, 'nobody is there to dance with');
+    assert(picture.casts.length === 2, 'the picture does not have 2 casts');
+    assert(skin.count > 0, 'the skin has no points');
+    assert(parts.her.length > 0, 'the list of body points of the woman is empty');
 
     const cast = read_cast(picture, 1);
     const [x, , z] = rotate(cast.read('a_Hips').turned, [0, 0, 1]);
@@ -140,19 +140,19 @@ function read_close(picture: Picture, skin: Skin, parts: Parts): Close {
 }
 
 function read_gap(eye: Vector, near: Vector, behind: Vector): number {
-    assert(is_vector(eye, near, behind), 'both places are seen from a place');
-    assert(distance(eye, near) > 0, 'nobody sees what is in the eye');
+    assert(is_vector(eye, near, behind), 'one of the 3 positions is not a valid vector');
+    assert(distance(eye, near) > 0, 'the distance between the eye and the point is zero');
 
     const [one, other] = [normalize(subtract(near, eye)), normalize(subtract(behind, eye))];
     const gap = distance(one, other) * distance(eye, near);
-    assert(gap >= 0, 'two places are never less than nothing apart');
+    assert(gap >= 0, 'the gap is negative');
 
     return gap;
 }
 
 function read_moment(picture: Picture): Moment {
-    assert(picture.casts.length === 2, 'a couple and a record player are on stage');
-    assert(DANCERS.length === 2, 'it takes two to dance');
+    assert(picture.casts.length === 2, 'the picture does not have 2 casts');
+    assert(DANCERS.length === 2, 'the number of dancers is not 2');
 
     const cast = read_cast(picture, 1);
 
@@ -167,15 +167,15 @@ function read_moment(picture: Picture): Moment {
 }
 
 function read_points(cast: Cast, skin: Skin, points: readonly number[]): readonly Vector[] {
-    assert(cast.layout.bones.length > 0, 'the cast has no bones');
-    assert(skin.count > 0, 'nobody has a body');
-    assert(points.length > 0, 'there is nothing to look at');
+    assert(cast.layout.bones.length > 0, 'the list of bones is empty');
+    assert(skin.count > 0, 'the skin has no points');
+    assert(points.length > 0, 'the list of skin points is empty');
 
     return points.map((index) => read_point(cast, skin, index));
 }
 
 async function watch_dance(library: Library): Promise<Dance> {
-    assert(library !== null, 'the dancers come from the library');
+    assert(library !== null, 'the library is null');
 
     const [scene, skin] = await Promise.all([ZeroCopy.load(library), load_skin(layout, address)]);
     const parts = list_parts(skin);
@@ -196,29 +196,32 @@ const { closes, moments } = await watch_dance(library);
 
 afterAll(() => { mock.restore(); });
 
-describe('a couple on the floor', () => {
-    test('never runs into each other', () => {
+describe('a couple on the dance floor', () => {
+    test('the bodies do not intersect and are less than 1.6 apart', () => {
         expect(Math.min(...closes.map(({ bodies }) => bodies))).toBeGreaterThan(0);
         expect(Math.max(...closes.map(({ bodies }) => bodies))).toBeLessThan(1.6);
     });
 
-    test('rests a hand on the back and one on the shoulder', () => {
+    test('one hand rests on the back and one on the shoulder of the partner', () => {
         expect(Math.max(...closes.flatMap(({ hands }) => hands))).toBeLessThan(0.2);
         expect(Math.max(...closes.flatMap(({ sunk }) => sunk))).toBeLessThan(0.15);
     });
 
-    test('holds hands', () => {
+    test('the wrists of the joined hands are 0.9 to 1.1 apart', () => {
         const apart = moments.map(({ wrists }) => wrists);
 
         expect(Math.min(...apart)).toBeGreaterThan(0.9);
         expect(Math.max(...apart)).toBeLessThan(1.1);
     });
 
-    test('stands tall from the moment it comes into view', () => {
+    test('the hips are higher than 8.7 in each frame', () => {
         expect(Math.min(...moments.flatMap(({ hips }) => hips))).toBeGreaterThan(8.7);
     });
 
-    test.each([['he', 0], ['she', 2]] as const)('has %s on one still foot', (_, first) => {
+    test.each([
+        ['the man', 0],
+        ['the woman', 2],
+    ] as const)('at least one foot of %s is still', (_, first) => {
         for (let index = 1; index < moments.length; index += 1) {
             const [before, now] = [at(moments, index - 1), at(moments, index)];
             const slid = [first, first + 1].map((foot) => (
@@ -229,7 +232,7 @@ describe('a couple on the floor', () => {
         }
     });
 
-    test('sets its feet down on the beat', () => {
+    test('the feet land within 2 frames of a beat', () => {
         const late: number[] = [];
 
         for (let index = SETTLED / FRAME; index < moments.length; index += 1) {
@@ -253,17 +256,17 @@ describe('a couple on the floor', () => {
         expect(Math.max(...late)).toBeLessThan(2 * FRAME);
     });
 
-    test('is never cut by the ribbon of sound', () => {
+    test('the ribbon of sound is more than 0.6 away from the bodies', () => {
         expect(Math.min(...closes.map(({ ribbon }) => ribbon))).toBeGreaterThan(0.6);
     });
 
-    test('holds hands where the ribbon is never seen behind them', () => {
+    test('the ribbon of sound is not visible behind the joined hands', () => {
         expect(Math.min(...closes.map(({ view }) => view))).toBeGreaterThan(1.2);
     });
 });
 
 describe('a couple at the back of the room', () => {
-    test.each([9, 10.2, 11.4, 12.6])('stands up when seen after %d seconds', async (wait) => {
+    test.each([9, 10.2, 11.4, 12.6])('stands upright after %d seconds', async (wait) => {
         const scene = await ZeroCopy.load(library);
         const hips: number[] = [];
         const strides: number[] = [];
