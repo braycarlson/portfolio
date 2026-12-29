@@ -3,7 +3,8 @@ import { assert } from '@/assert';
 const CHIPS_MOBILE = Object.freeze(['adreno', 'maleoon', 'mali', 'powervr', 'xclipse']);
 const CHIPS_SOFTWARE = Object.freeze(['basic render', 'llvmpipe', 'swiftshader']);
 const NAME_HIDDEN = 'webkit webgl';
-const QUERY_HANDHELD = '(hover: none), (pointer: coarse)';
+
+export const QUERY_HANDHELD = '(pointer: coarse), (hover: none) and (pointer: fine)';
 
 export interface Renderer {
     readonly mobile: boolean;

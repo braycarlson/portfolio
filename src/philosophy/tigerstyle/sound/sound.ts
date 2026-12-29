@@ -142,10 +142,6 @@ export class Sound {
         }
     }
 
-    public read_glow(): number {
-        return this.awake ? this.desk.read_glow() : 0;
-    }
-
     public async rest(): Promise<void> {
         if (this.context.state === 'closed') return;
 

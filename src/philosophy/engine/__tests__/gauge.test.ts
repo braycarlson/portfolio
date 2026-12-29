@@ -1,7 +1,14 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { assert } from '@/assert';
-import { CLOCK_RESERVE, find_lasting_price, find_price, type Bench } from '../gauge';
-import type { Price } from '../pace';
+
+import {
+    CLOCK_RESERVE,
+    find_lasting_price,
+    find_price,
+    time_drawing,
+    type Bench,
+    type Price,
+} from '../gauge';
 
 const DETAILS = Object.freeze([1, 0.85, 0.72, 0.61, 0.52, 0.44, 0.37]);
 const NEAR = 0.15;
@@ -87,6 +94,37 @@ function find_cost({ fixed, whole }: Price, detail: number): number {
 
     return fixed + whole * detail ** 2;
 }
+
+describe('the time of one picture', () => {
+    afterEach(() => { mock.restore(); });
+
+    test.each([0.1, 1, 1000 / 60, 100])('is told by a clock that ticks every %d ms', (tick) => {
+        for (const cost of [0.5, 5, 20, 60]) {
+            let now = 1000;
+            let queued = 500;
+            spyOn(performance, 'now').mockImplementation(() => tick * Math.floor(now / tick));
+
+            function draw(): void {
+                queued += cost;
+            }
+
+            function finish(): void {
+                now += queued;
+                queued = 0;
+            }
+
+            const times = Array.from({ length: 200 }, () => {
+                now += 3.7;
+
+                return time_drawing(draw, finish);
+            });
+
+            const least = Math.min(...times);
+            expect(least).toBeLessThan(1.2 * cost + 0.2);
+            expect(least).toBeGreaterThanOrEqual(cost < tick / 4 ? 0 : cost / 2);
+        }
+    });
+});
 
 describe.each(COMPUTERS)('what a picture costs on $name', (computer) => {
     test.each<[string, Habits]>([

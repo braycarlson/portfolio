@@ -64,10 +64,6 @@ export class Speaker {
         void Promise.allSettled([this.prepare()]);
     }
 
-    public read_glow(): number {
-        return this.on.value ? this.sound?.read_glow() ?? 0 : 0;
-    }
-
     public rest(): void {
         void this.sound?.rest();
     }
@@ -107,6 +103,14 @@ export class Speaker {
     public stop(): void {
         this.sound?.touch('lift');
         this.leave();
+    }
+
+    public toggle(): void {
+        if (this.on.value) {
+            this.stop();
+        } else {
+            void this.start(true);
+        }
     }
 
     public wake(): void {

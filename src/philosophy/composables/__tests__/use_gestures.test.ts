@@ -166,6 +166,21 @@ describe('a press', () => {
         expect(read_count()).toBe(0);
     });
 
+    test('of a key that something else listens to is left alone', () => {
+        const surface = new EventTarget();
+        const pressed: string[] = [];
+
+        effectScope().run(() => {
+            use_press(surface, () => { pressed.push('on'); }, ['Enter']);
+            use_press(surface, () => { pressed.push('pause'); }, [' ']);
+        });
+
+        send(surface, 'keydown', { key: ' ', target: body });
+        expect(pressed).toEqual(['pause']);
+        send(surface, 'keydown', { key: 'Enter', target: body });
+        expect(pressed).toEqual(['pause', 'on']);
+    });
+
     test('does nothing while there is no surface', async () => {
         const surface = new EventTarget();
         const shown = shallowRef<EventTarget | null>(null);

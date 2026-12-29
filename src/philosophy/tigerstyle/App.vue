@@ -23,7 +23,8 @@
                 </p>
 
                 <StepTabs
-                    :after="page_after"
+                    class="tabs"
+                    :next="next"
                     :step="place.step"
                     :steps="page.steps"
                     @next="go(place.page + 1, 0)"
@@ -32,21 +33,19 @@
             </div>
         </main>
 
-        <header class="bar">
-            <SetList :page="place.page" @pick="go($event, 0)" />
-
-            <SoundSwitch
-                :failure="failure"
-                :invites="invites"
-                :on="on"
-                :read_glow="() => speaker.read_glow()"
-                @start="speaker.start(true)"
-                @stop="speaker.stop()"
-            />
-        </header>
-
         <p class="spoken" aria-live="polite">{{ spoken }}</p>
     </template>
+
+    <StoryBar
+        class="bar"
+        :failure="failure"
+        :on="on"
+        :outline="OUTLINE"
+        :plain="plain"
+        :scene="place.page"
+        @pick="go($event, 0)"
+        @toggle="speaker.toggle()"
+    />
 </template>
 
 <script setup lang="ts">
@@ -61,19 +60,23 @@ import {
 } from 'vue';
 import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { assert } from '@/assert';
+import StepTabs from '@/philosophy/components/StepTabs.vue';
+import StoryBar from '@/philosophy/components/StoryBar.vue';
+import { use_press } from '@/philosophy/composables/use_gestures';
 import { use_scroll_container } from '@/philosophy/composables/use_scroll_container';
+import { use_title } from '@/philosophy/composables/use_title';
 import { at } from '@/philosophy/engine/vector';
+import { find_next, outline } from '@/philosophy/outline';
+import { TIGERSTYLE } from '@/philosophy/stories';
 import PlainPage from './components/PlainPage.vue';
-import SetList from './components/SetList.vue';
-import SoundSwitch from './components/SoundSwitch.vue';
 import StepNotes from './components/StepNotes.vue';
-import StepTabs from './components/StepTabs.vue';
 import { use_sound } from './composables/use_sound';
 import { use_walk } from './composables/use_walk';
-import { PAGES } from './content';
+import { PAGES, PARTS } from './content';
 import { Night } from './engine/night';
 import type { Place } from './place';
 
+const OUTLINE = outline(PAGES, PARTS, TIGERSTYLE);
 const TRIES_MAX = 4;
 
 const plain = ref(false);
@@ -83,6 +86,7 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const container = useTemplateRef<HTMLElement>('container');
 const missing = ref('');
 const motion = usePreferredReducedMotion();
+const next = computed(() => find_next(PAGES, place.value.page, TIGERSTYLE));
 const plays = ref(0);
 const spoken = ref('');
 const step_now = computed(() => at(page.value.steps, place.value.step));
@@ -99,7 +103,6 @@ const speaker = use_sound({
 });
 
 const { failure, on } = speaker;
-const invites = computed(() => page.value.part === null && !on.value);
 
 async function begin(): Promise<void> {
     assert(canvas.value !== null, 'the canvas is missing');
@@ -194,7 +197,9 @@ function warn(error: unknown): null {
 
 onMounted(begin);
 onUnmounted(() => { night?.dispose(); });
+use_press(() => (plain.value ? null : window), () => { move(1); });
 use_scroll_container(container);
+use_title(page, TIGERSTYLE);
 useEventListener('resize', () => { night?.fit(); });
 
 useEventListener('pointermove', (event: PointerEvent) => {
@@ -223,13 +228,23 @@ watch(plain, (now) => { if (now) speaker.close(); });
     transition: opacity 0.2s var(--steps-short, ease) 0.1s;
 }
 
-.bar {
-    align-items: baseline;
-    display: flex;
-    gap: 0 clamp(1.4rem, 2vw, 2.1rem);
-    left: clamp(1.5rem, 4.6vw, 6rem);
-    position: fixed;
-    top: clamp(1.25rem, 4vh, 2.75rem);
+.bar::before {
+    background: rgb(var(--ground) / 82%);
+    border-radius: var(--cell);
+    content: '';
+    inset: calc(0.09 * var(--cell));
+    position: absolute;
+    z-index: -1;
+}
+
+.bar :deep(.control) {
+    border-radius: var(--cell);
+}
+
+.tabs {
+    align-items: start;
+    flex-direction: column;
+    margin-top: clamp(1.5rem, 3.6vh, 2.6rem);
 }
 
 .missing {
@@ -283,8 +298,22 @@ watch(plain, (now) => { if (now) speaker.close(); });
     z-index: -1;
 }
 
+@media (forced-colors: active) {
+    .bar::before {
+        background: Canvas;
+        inset: 0;
+    }
+}
+
+@media (min-aspect-ratio: 1/1) {
+    .tabs :deep(.next) {
+        margin-left: 0;
+    }
+}
+
 @media (max-aspect-ratio: 1/1) {
     .words {
+        bottom: clamp(1.1rem, 4vh, 2.5rem);
         max-width: none;
         right: clamp(1.5rem, 4.6vw, 6rem);
     }
@@ -296,25 +325,17 @@ watch(plain, (now) => { if (now) speaker.close(); });
 }
 
 @media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
-    .bar {
-        top: 0.35rem;
+    .tabs {
+        margin-top: 0.6rem;
     }
 
     .words {
         bottom: 1.1rem;
-        max-width: 38vw;
+        max-width: max(38vw, 14rem);
     }
 }
 
 @media (max-height: 19rem), (max-height: 27rem) and (max-aspect-ratio: 1/1) {
-    .bar {
-        top: 0.35rem;
-    }
-
-    .bar :deep(.opener)::before {
-        content: none;
-    }
-
     .container {
         margin-left: -0.5rem;
         max-height: calc(100vh - 3.5rem);

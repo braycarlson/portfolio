@@ -2,7 +2,7 @@
     <div class="sentences">
         <p
             v-for="(item, index) in steps"
-            :id="`sentence-${index}`"
+            :id="`step-${index}`"
             :key="item.name"
             class="sentence"
             :class="{ shown: index === step }"

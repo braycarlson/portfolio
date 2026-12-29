@@ -1,0 +1,20 @@
+:root {
+    --bar-top: clamp(6px, 3vh, 40px);
+    --cell: clamp(44px, 22px + 2.2vmin, 60px);
+    --edge: calc(max(24px, 4vw) - 0.375 * var(--cell));
+    --gap: clamp(16px, 1.7vw, 28px);
+    --glyph: calc(0.5 * var(--cell));
+    --line: 2px;
+}
+
+:focus-visible {
+    border-radius: 0.3em;
+    outline: 2px solid var(--bright);
+    outline-offset: 5px;
+}
+
+@media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
+    :root {
+        --gap: clamp(12px, 1.8vw, 18px);
+    }
+}

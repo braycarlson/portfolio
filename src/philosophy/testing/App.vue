@@ -38,7 +38,8 @@
                 </p>
 
                 <StepTabs
-                    :after="page_after"
+                    class="tabs"
+                    :next="next"
                     :step="place.step"
                     :steps="page.steps"
                     @click.stop
@@ -48,20 +49,19 @@
             </div>
         </main>
 
-        <header class="bar">
-            <SceneList :page="place.page" @pick="go($event, 0)" />
-
-            <SoundSwitch
-                :failure="failure"
-                :on="on"
-                :read_glow="() => speaker.read_glow()"
-                @start="speaker.start(true)"
-                @stop="speaker.stop()"
-            />
-        </header>
-
         <p class="spoken" aria-live="polite">{{ spoken }}</p>
     </template>
+
+    <StoryBar
+        class="bar"
+        :failure="failure"
+        :on="on"
+        :outline="OUTLINE"
+        :plain="plain"
+        :scene="place.page"
+        @pick="go($event, 0)"
+        @toggle="speaker.toggle()"
+    />
 </template>
 
 <script setup lang="ts">
@@ -82,20 +82,23 @@ import {
     useRafFn,
 } from '@vueuse/core';
 import { assert } from '@/assert';
+import StepTabs from '@/philosophy/components/StepTabs.vue';
+import StoryBar from '@/philosophy/components/StoryBar.vue';
 import { use_press } from '@/philosophy/composables/use_gestures';
 import { use_scroll_container } from '@/philosophy/composables/use_scroll_container';
+import { use_title } from '@/philosophy/composables/use_title';
 import { clamp } from '@/philosophy/engine/easing';
 import { wait_for_paint } from '@/philosophy/engine/frame';
 import { at } from '@/philosophy/engine/vector';
+import { find_next, outline } from '@/philosophy/outline';
+import { TESTING } from '@/philosophy/stories';
 import Narrator from './components/Narrator.vue';
 import PlainPage from './components/PlainPage.vue';
-import SceneList from './components/SceneList.vue';
-import SoundSwitch from './components/SoundSwitch.vue';
 import StepNotes from './components/StepNotes.vue';
-import StepTabs from './components/StepTabs.vue';
 import { use_sound } from './composables/use_sound';
 import { use_speech } from './composables/use_speech';
 import { use_walk } from './composables/use_walk';
+import { PAGES, PARTS } from './content';
 import { fetch_image } from './engine/fetch';
 import { Loader } from './engine/loader';
 import { find_need, list_files } from './engine/strips';
@@ -106,6 +109,7 @@ import { can_hide } from './unsaid';
 
 const COLUMN_MOST = 0.6;
 const LOSSES_MAX = 3;
+const OUTLINE = outline(PAGES, PARTS, TESTING);
 const WORDS_WAIT_MS = 2000;
 
 const plain = ref(false);
@@ -117,6 +121,7 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const container = useTemplateRef<HTMLElement>('container');
 const missing = ref('');
 const motion = usePreferredReducedMotion();
+const next = computed(() => find_next(PAGES, place.value.page, TESTING));
 const is_set = ref(false);
 const is_still = computed(() => plain.value || motion.value === 'reduce' || !can_hide());
 const { pixelRatio: ratio } = useDevicePixelRatio();
@@ -292,6 +297,7 @@ onUnmounted(() => {
 
 use_press(() => (plain.value ? null : window), go_on);
 use_scroll_container(container);
+use_title(page, TESTING);
 useEventListener('resize', () => { player?.fit(); });
 useRafFn(({ delta }) => { if (is_set.value) talk.advance(delta / 1000); });
 
@@ -321,15 +327,19 @@ watch(plain, (now) => { if (now) speaker.close(); });
     transition: opacity 0.2s var(--steps-short, ease) 0.1s;
 }
 
-.bar {
-    align-items: start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    left: var(--side);
-    max-width: calc(100% - 2 * var(--side));
-    position: fixed;
-    top: var(--side);
+.bar::before {
+    border: 16px solid transparent;
+    border-image: url('./frame.png') 8 fill / 16px;
+    content: '';
+    image-rendering: pixelated;
+    inset: -2px;
+    position: absolute;
+    z-index: -1;
+}
+
+.tabs {
+    height: round(up, 2.35rem, var(--device));
+    margin-top: round(clamp(0.3rem, 1.1vh, 0.8rem), var(--device));
 }
 
 .container {
@@ -402,6 +412,11 @@ watch(plain, (now) => { if (now) speaker.close(); });
 @media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
     .container {
         padding: round(0.95rem, var(--device)) 0.3rem 0;
+    }
+
+    .tabs {
+        height: round(up, 2.1rem, var(--device));
+        margin-top: round(0.3rem, var(--device));
     }
 
     .topic {

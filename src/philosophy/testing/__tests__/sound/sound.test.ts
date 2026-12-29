@@ -62,7 +62,7 @@ async function visit(
     rate = RATE,
 ): Promise<void> {
     assert(context.state === 'running', 'the sound sleeps');
-    assert(sound.read_glow() > 0, 'the sound is switched off');
+    assert(sound instanceof Sound, 'there is no sound');
     assert(id.length > 0, 'a page has a name');
     assert(step >= 0, 'the steps are counted from zero');
     assert(rate > 0, 'nothing moves');
@@ -375,12 +375,5 @@ describe('a rest', () => {
         sound.follow({ id: 'unit', moment: find_scene('unit').read(now), now });
         sound.touch('tap');
         expect(context.played).toHaveLength(0);
-        expect(sound.read_glow()).toBe(0);
-    });
-
-    test('the lantern in the header glows with the sound, and never too much', async () => {
-        const { sound } = await open_room();
-        expect(sound.read_glow()).toBeGreaterThan(0);
-        expect(sound.read_glow()).toBeLessThanOrEqual(1);
     });
 });

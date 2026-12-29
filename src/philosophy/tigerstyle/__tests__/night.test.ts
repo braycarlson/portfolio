@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { assert } from '@/assert';
 import { CLOCK_RESERVE } from '@/philosophy/engine/gauge';
+import { Pace } from '@/philosophy/engine/pace';
 import { at } from '@/philosophy/engine/vector';
 import { PAGES } from '../content';
 import { Gpu } from '../engine/gpu';
@@ -251,7 +252,7 @@ class FakeComputer {
         const { clock, shot, time } = picture;
         this.drawn = this.canvas.width + 'x' + this.canvas.height;
         this.fade = fade;
-        this.queued += this.work();
+        this.queued += this.work() + this.spend(this.speed.busy);
 
         this.pictures.push({
             light: fade ** (1 / LIGHT_CURVE),
@@ -358,6 +359,15 @@ class FakeComputer {
 
         assert(arrived, 'the scene never opened');
         this.waiting = 1;
+    }
+
+    public widen(share: number): void {
+        assert(share > 0, 'the window has a size');
+        assert(share <= 1, 'the window is larger than the screen');
+
+        this.canvas.clientHeight = share * TALL;
+        this.canvas.clientWidth = share * WIDE;
+        this.night?.fit();
     }
 }
 
@@ -729,9 +739,10 @@ describe('the picture', () => {
         ['is busy with something else', { busy: 24, cap: REFRESH_MS, heaviest: 1 }],
         ['turns out to be slower', { busy: 16, cap: REFRESH_MS, heaviest: 12.6 }],
     ])('gets smaller on a computer that %s, until it keeps up', async (_, speed) => {
-        const computer = new FakeComputer(speed);
+        const computer = new FakeComputer({ ...speed, busy: 0 });
         await computer.start();
-        const early = await computer.run(1);
+        computer.speed = speed;
+        const early = await computer.run(0.3);
         await computer.run(5);
         const late = await computer.run(20);
 
@@ -850,14 +861,14 @@ describe('the picture', () => {
     });
 
     test.each([
-        ['gets smaller', { busy: 24, cap: REFRESH_MS, heaviest: 1 }, 1],
-        ['gets larger', { busy: 0, cap: REFRESH_MS, heaviest: 45 }, 9],
-    ])('is never blank while it %s', async (_, speed, heaviest) => {
-        const computer = new FakeComputer(speed);
+        ['gets smaller', { busy: 0, heaviest: 1 }, { busy: 24, heaviest: 1 }],
+        ['gets larger', { busy: 0, heaviest: 45 }, { busy: 0, heaviest: 9 }],
+    ])('is never blank while it %s', async (_, before, after) => {
+        const computer = new FakeComputer({ ...before, cap: REFRESH_MS });
         await computer.start();
         await computer.run(1);
         computer.sizes.clear();
-        computer.speed = { ...speed, heaviest };
+        computer.speed = { ...after, cap: REFRESH_MS };
         await computer.run(9);
 
         expect(computer.sizes.size).toBeGreaterThan(1);
@@ -876,13 +887,49 @@ describe('the picture', () => {
         expect(computer.timings).toBeWithin(least, most + 1);
     });
 
-    test('is not timed while a computer can not keep up', async () => {
-        const computer = new FakeComputer({ busy: 40, cap: REFRESH_MS, heaviest: 25 });
+    test('is timed seldom while a computer can not keep up', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, heaviest: 25 };
+        const computer = new FakeComputer(speed);
         await computer.start();
+        computer.speed = { ...speed, busy: 40 };
         computer.timings = 0;
-        await computer.run(2.5);
+        await computer.run(20);
 
         expect(computer.share).toBeLessThan(0.7);
-        expect(computer.timings).toBe(0);
+        expect(computer.timings).toBeGreaterThan(0);
+        expect(computer.timings).toBeLessThan(25);
+    });
+
+    test.each([
+        ['a smaller window', 1, 1, 0.5],
+        ['a larger window', 1, 0.5, 1],
+        ['a screen with more pixels', 1.25, 0.5, 0.5],
+    ])('has every pixel of %s', async (_, density, before, after) => {
+        const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 5 });
+        computer.widen(before);
+        await computer.start();
+        await computer.run(0.5);
+        const resize = spyOn(Pace.prototype, 'resize');
+        spyOn(globalThis, 'devicePixelRatio').mockReturnValue(density as never);
+
+        if (before !== after) computer.widen(after);
+
+        await computer.run(0.5);
+        const [wide, tall] = [density * after * WIDE, density * after * TALL].map(Math.round);
+        const { height, width } = computer.canvas;
+
+        expect([width, height]).toEqual([Number(wide), Number(tall)]);
+        expect(resize.mock.lastCall).toEqual([(density * after) ** 2 * FULL]);
+    });
+
+    test('stays sharp on a computer that is late for another reason', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, heaviest: 5 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        computer.speed = { ...speed, cap: 2.5 * REFRESH_MS };
+        await computer.run(20);
+
+        expect(computer.sizes.size).toBe(1);
+        expect(computer.share).toBe(1);
     });
 });

@@ -5,6 +5,7 @@ import { count_from } from './path';
 import { add, cross, dot, is_vector, scale, subtract, type Pair, type Vector } from './vector';
 import type { StonePlace } from './stones';
 
+const BAR_GAP = 12;
 const CLOSE_STEPS = 24;
 const DEPTH_MIN = 0.5;
 const DISTANCE_MAX = 160;
@@ -19,7 +20,6 @@ const EVERYWHERE = Object.freeze({
 
 const FIT_STEPS = 24;
 const GUTTER = 28;
-const NAME_GAP = 12;
 const ROOM_MIN = 80;
 const ROOMY = 700;
 const STEP_BACK = 1.02;
@@ -75,10 +75,10 @@ export interface Framing {
 }
 
 export interface Layout {
+    readonly bar_bottom: number;
     readonly controls_top: number;
     readonly header: Box;
     readonly height: number;
-    readonly name_bottom: number;
     readonly script: Box;
     readonly width: number;
 }
@@ -138,10 +138,10 @@ interface Seen extends Anchor {
 }
 
 interface Sky {
+    readonly beside_bar: number;
     readonly beside_header: number;
-    readonly beside_name: number;
+    readonly under_bar: number;
     readonly under_header: number;
-    readonly under_name: number;
 }
 
 export function axes_at(yaw: number, pitch: number): Axes {
@@ -195,7 +195,7 @@ function clear_of(sky: Sky, { left, top }: Reach): readonly (readonly Anchor[])[
     return [
         [{ leaves: false, point: top, room: { ...EVERYWHERE, high: sky.under_header } }],
         [
-            { leaves: false, point: top, room: { ...EVERYWHERE, high: sky.under_name } },
+            { leaves: false, point: top, room: { ...EVERYWHERE, high: sky.under_bar } },
             { leaves: false, point: left, room: { ...EVERYWHERE, left: sky.beside_header } },
         ],
     ];
@@ -334,27 +334,27 @@ function approach_in({ approach = [] }: Framing, layout: Layout): Approach {
     };
 }
 
-function sky_in({ header, height, name_bottom, width }: Layout): Sky {
+function sky_in({ bar_bottom, header, height, width }: Layout): Sky {
     assert(Math.min(height, width) > 0, 'the page has no size');
     assert(header.left < width / 2, 'the page has no room between its margins');
-    assert(name_bottom < height, 'the name is past the end of the page');
+    assert(bar_bottom < height, 'the bar is past the end of the page');
 
     return {
+        beside_bar: 1 - 2 * header.left / width,
         beside_header: 2 * (header.right + GUTTER) / width - 1,
-        beside_name: 1 - 2 * header.left / width,
-        under_header: 1 - 2 * (header.bottom + NAME_GAP) / height,
-        under_name: 1 - 2 * (name_bottom + NAME_GAP) / height,
+        under_bar: 1 - 2 * (bar_bottom + BAR_GAP) / height,
+        under_header: 1 - 2 * (header.bottom + BAR_GAP) / height,
     };
 }
 
 function rooms_in(layout: Layout): readonly Room[] {
     assert(Math.min(layout.width, layout.height) > 0, 'the page has no size');
 
-    const { controls_top, header, height, name_bottom, script, width } = layout;
+    const { bar_bottom, controls_top, header, height, script, width } = layout;
     const side = side_of(layout);
     const bottom = script.top - 16;
     const right = width - side;
-    const above = Math.max(height * 0.05, name_bottom + NAME_GAP);
+    const above = Math.max(height * 0.05, bar_bottom + BAR_GAP);
     const under = header.bottom + Math.max(20, height * 0.035);
     const middle = { bottom, left: side, right, top: under };
 
@@ -416,10 +416,10 @@ function clear_page({ height, width }: Layout): Layout {
     const side = width * 0.04;
 
     return {
+        bar_bottom: 0,
         controls_top: height,
         header: { bottom: 0, left: side, right: side, top: 0 },
         height,
-        name_bottom: 0,
         script: { bottom: height, left: side, right: width - side, top: height },
         width,
     };
@@ -568,7 +568,7 @@ export function move_closer(view: View, wanted: CloseUp, aspect: number): Lens {
     const past = {
         leaves: true,
         point: reach.left,
-        room: { ...EVERYWHERE, left: sky.beside_name },
+        room: { ...EVERYWHERE, left: sky.beside_bar },
     };
 
     const ways = [...clear_of(sky, reach), [past]];

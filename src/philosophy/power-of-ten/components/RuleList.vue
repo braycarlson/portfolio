@@ -69,6 +69,7 @@ a {
     padding: 0.5rem 0;
     color: var(--quiet);
     line-height: 1.2;
+    pointer-events: auto;
     text-decoration: none;
     text-shadow: 0 0 1.25em rgba(5, 8, 12, 0.7);
     transition: color 0.3s ease-out;

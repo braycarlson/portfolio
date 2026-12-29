@@ -1,3 +1,4 @@
+@import '../styles/controls.css';
 @import '../styles/fades.css';
 
 @font-face {
@@ -25,17 +26,30 @@
 }
 
 :root {
+    --accent: var(--gold);
+    --bright: var(--cream);
+    --control-size: clamp(1rem, 1.1vw, 1.25rem);
+    --control-weight: 500;
     --cream: #fff4dc;
     --deep: #092b2b;
+    --entry-size: clamp(1.45rem, 1.75vw, 2.2rem);
     --face: 'KoHo', 'Trebuchet MS', 'Segoe UI', sans-serif;
     --face-weight: 500;
     --gold: #ffc963;
+    --ground: 9 43 43;
     --high: 'Marcellus', 'Palatino Linotype', Palatino, Georgia, serif;
     --high-weight: 400;
     --mist: rgb(232 242 226 / 80%);
+    --mute: rgb(232 242 226 / 50%);
+    --quiet: var(--sage);
     --sage: #dbe8d6;
     --shade: rgb(9 43 43 / 79%);
     --side: clamp(0.7rem, 1.7vmin, 1.5rem);
+    --stroke: 1.75;
+    --title-face: var(--high);
+    --title-size: clamp(2rem, 2.9vw, 3.6rem);
+    --title-spacing: 0;
+    --title-weight: 400;
     color-scheme: dark;
 }
 
@@ -55,6 +69,10 @@ body {
     font-synthesis: none;
     font-weight: var(--face-weight);
     min-height: 100vh;
+}
+
+a {
+    color: inherit;
 }
 
 noscript p {
@@ -93,14 +111,15 @@ button {
     width: 1px;
 }
 
-:focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--cream);
-    outline-offset: 5px;
+@media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
+    :root {
+        --control-size: clamp(0.9rem, 1.65vw, 1rem);
+    }
 }
 
 @media (prefers-contrast: more) {
     :root {
         --mist: var(--sage);
+        --mute: var(--sage);
     }
 }

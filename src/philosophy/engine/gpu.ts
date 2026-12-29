@@ -372,6 +372,12 @@ export class Gpu {
         }
     }
 
+    public wait(): void {
+        const { gl } = this;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    }
+
     public write_depth(draw: () => void): void {
         const { gl } = this;
         gl.enable(gl.DEPTH_TEST);

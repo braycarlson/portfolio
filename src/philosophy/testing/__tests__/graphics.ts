@@ -85,6 +85,7 @@ type Upload = readonly [number, number, number, number, number, number, FakeImag
 
 export class FakeDevice {
     public readonly canvas: Size;
+    public chip = 'a chip that draws nothing';
     public readonly drawn = new Set<string>();
     public pictures = 0;
     public readonly shuts: number[] = [];
@@ -320,7 +321,7 @@ export class FakeDevice {
     }
 
     public get_parameter(): string {
-        return 'a chip that draws nothing';
+        return this.chip;
     }
 
     public get_program_parameter(program: FakeProgram, what: number): boolean | number {

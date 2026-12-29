@@ -111,10 +111,6 @@ export class FakeContext {
         return Promise.resolve();
     }
 
-    public createAnalyser(): FakeNode {
-        return new FakeNode(this);
-    }
-
     public createBuffer(sides: number, length: number, rate: number): FakeBuffer {
         assert(sides > 0, 'a recording has at least one side');
         assert(length > 0, 'the recording is empty');

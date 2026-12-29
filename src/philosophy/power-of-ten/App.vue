@@ -7,25 +7,12 @@
             class="stage"
             role="img"
             :aria-label="step_now.picture"
+            @click="go_on"
         />
 
         <p v-if="waiting" class="loading">The animation is loading.</p>
 
         <main :class="page.kind">
-            <a
-                v-if="page.kind !== 'opening'"
-                ref="name"
-                class="name"
-                href="#"
-            >The Power of Ten</a>
-
-            <SoundButton
-                ref="button"
-                class="sound"
-                :audible="audible"
-                @toggle="toggle_sound"
-            />
-
             <PageHeader ref="header" :key="page.id" :page="page" />
 
             <section
@@ -49,53 +36,68 @@
                 />
             </section>
 
-            <PlayerControls
+            <PlayerTabs
                 v-if="page.kind === 'rule'"
                 ref="controls"
                 class="controls"
-                :after="name_after"
-                :before="name_before"
                 :mode="mode"
-                :seconds="source.scene.seconds"
+                :next="next"
                 :step="place.step"
                 :steps="page.steps"
                 @grab="hold(true)"
+                @next="visit(place.page + 1)"
                 @pick="pick"
                 @release="hold(false)"
                 @seek="jump"
-                @skip="move($event)"
                 @toggle="toggle"
             />
 
-            <OnwardLink
-                v-if="onward"
-                class="onward"
-                :href="onward.href"
-                :label="onward.label"
-                :lit="ended"
-                :named="page.kind === 'opening'"
+            <StepTabs
+                v-else
+                class="controls"
+                :next="next"
+                :step="place.step"
+                :steps="page.steps"
+                @next="visit(place.page + 1)"
             />
         </main>
     </template>
+
+    <StoryBar
+        ref="bar"
+        class="bar"
+        :on="audible"
+        :outline="OUTLINE"
+        :plain="failed"
+        :scene="place.page"
+        @close="hold(false)"
+        @open="hold(true)"
+        @pick="visit"
+        @toggle="toggle_sound"
+    />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { assert } from '@/assert';
+import StepTabs from '@/philosophy/components/StepTabs.vue';
+import StoryBar from '@/philosophy/components/StoryBar.vue';
 import { Stage } from '@/philosophy/engine/stage';
-import OnwardLink from './components/OnwardLink.vue';
+import { outline } from '@/philosophy/outline';
+import { POWER_OF_TEN } from '@/philosophy/stories';
 import PageHeader from './components/PageHeader.vue';
 import PlainPage from './components/PlainPage.vue';
-import PlayerControls from './components/PlayerControls.vue';
+import PlayerTabs from './components/PlayerTabs.vue';
 import RuleList from './components/RuleList.vue';
 import SentenceBlock from './components/SentenceBlock.vue';
-import SoundButton from './components/SoundButton.vue';
 import { use_layout } from './composables/use_layout';
 import { use_philosophy } from './composables/use_philosophy';
 import { use_sound } from './composables/use_sound';
-import { PAGES } from './content';
+import { PAGES, PARTS, SCENES } from './content';
 import { find_source } from './scenes';
 import type { Pair } from '@/philosophy/engine/vector';
+
+const OUTLINE = outline(SCENES, PARTS, POWER_OF_TEN);
 
 const failed = ref(false);
 
@@ -103,45 +105,27 @@ const {
     auto,
     end,
     frozen,
+    go_on,
     hold,
     mode,
-    move,
-    name_after,
-    name_before,
+    next,
     page,
-    page_after,
     pick,
     place,
     run,
     seek,
     step_now,
     toggle,
+    visit,
 } = use_philosophy(failed);
 
-const button = useTemplateRef<InstanceType<typeof SoundButton>>('button');
+const bar = useTemplateRef<InstanceType<typeof StoryBar>>('bar');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
-const controls = useTemplateRef<InstanceType<typeof PlayerControls>>('controls');
+const controls = useTemplateRef<InstanceType<typeof PlayerTabs>>('controls');
 const header = useTemplateRef<InstanceType<typeof PageHeader>>('header');
 const list = useTemplateRef<InstanceType<typeof RuleList>>('list');
-const name = useTemplateRef<HTMLAnchorElement>('name');
 const script = useTemplateRef<HTMLElement>('script');
-const measure = use_layout({ controls, header, name, script });
-
-const onward = computed(() => {
-    const { value: after } = page_after;
-    const start = page.value.kind === 'opening';
-
-    if (!after) return null;
-
-    return { href: `#${after.id}`, label: start ? 'Start with the first rule' : after.name };
-});
-
-const ended = computed(() => {
-    if (page.value.kind === 'opening') return true;
-
-    return mode.value === 'ended' && place.value.step === page.value.steps.length - 1;
-});
-
+const measure = use_layout({ bar, controls, header, script });
 const source = computed(() => find_source(place.value.page));
 
 const speaks = computed(() => {
@@ -152,7 +136,7 @@ const speaks = computed(() => {
 
 const stage = shallowRef<Stage | null>(null);
 const waiting = ref(true);
-const { audible, hear, toggle_sound } = use_sound({ button, frozen, page, place, waiting });
+const { audible, hear, toggle_sound } = use_sound({ frozen, page, place, waiting });
 
 function fail(error: unknown): void {
     assert(error !== undefined, 'something went wrong without a reason');
@@ -244,6 +228,7 @@ onUnmounted(() => stage.value?.dispose());
     display: block;
     width: 100%;
     height: 100%;
+    cursor: pointer;
 }
 
 main {
@@ -255,6 +240,15 @@ main {
     flex-direction: column;
     height: 100%;
     padding: var(--head) var(--side) var(--foot);
+    pointer-events: none;
+}
+
+main > * {
+    pointer-events: auto;
+}
+
+main:has(~ .bar dialog[open]) {
+    opacity: 0;
 }
 
 .rule::after {
@@ -275,30 +269,13 @@ main {
     );
 }
 
-.sound {
-    position: absolute;
-    z-index: 1;
-    top: calc(var(--head) - 0.75rem);
-    right: calc(var(--side) - 0.75rem);
-}
-
-.name {
-    position: absolute;
-    top: calc(var(--head) - 0.625rem);
-    right: calc(var(--side) + 2.75rem);
-    color: var(--quiet);
-    font-size: 1.0625rem;
-    line-height: 2.75rem;
-    text-decoration: none;
-    transition: color 0.3s ease-out;
-}
-
-.name:hover {
-    color: var(--paper);
-}
-
 .script {
     margin: auto 0 calc(var(--row) + var(--rise));
+}
+
+.closing .script,
+.opening .script {
+    pointer-events: none;
 }
 
 .rule .script {
@@ -308,15 +285,10 @@ main {
 
 .controls {
     position: absolute;
-    bottom: var(--foot);
-    left: var(--side);
-    width: clamp(20rem, 30vw, 34rem);
-}
-
-.onward {
-    position: absolute;
     right: var(--side);
     bottom: var(--foot);
+    left: var(--side);
+    min-height: 2.75rem;
 }
 
 .loading {
@@ -327,31 +299,13 @@ main {
     animation: arrive 0.4s var(--steps-short, ease) 1.5s backwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .name {
-        transition: none;
-    }
-}
-
 @media (max-aspect-ratio: 1/1) {
+    main {
+        padding-top: calc(var(--bar-top) + var(--cell));
+    }
+
     .rule {
         --row: 5.5rem;
-    }
-
-    .sound {
-        top: calc(var(--head) - 1rem);
-    }
-
-    .controls {
-        right: var(--side);
-        width: auto;
-    }
-
-    .name {
-        position: static;
-        align-self: flex-start;
-        margin: -0.875rem 0 -0.125rem;
-        font-size: 1rem;
     }
 
     .closing .list {
@@ -360,10 +314,6 @@ main {
 }
 
 @media (max-height: 30rem) {
-    .name {
-        font-size: 0.9375rem;
-    }
-
     .closing .list {
         display: none;
     }

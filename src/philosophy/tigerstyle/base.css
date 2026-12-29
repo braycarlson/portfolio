@@ -1,3 +1,4 @@
+@import '../styles/controls.css';
 @import '../styles/fades.css';
 
 @font-face {
@@ -9,11 +10,23 @@
 }
 
 :root {
+    --accent: var(--brass);
     --brass: #f6cf86;
+    --bright: var(--cream);
+    --control-size: clamp(0.9rem, 1vw, 1.1rem);
+    --control-weight: 560;
     --cream: #f7ead2;
+    --entry-size: clamp(1.4rem, 1.85vw, 2.2rem);
+    --ground: 4 5 11;
     --lilac: #aeb6e8;
     --mute: rgb(238 243 248 / 40%);
     --night: #04050b;
+    --quiet: var(--lilac);
+    --stroke: 2;
+    --title-face: inherit;
+    --title-size: clamp(2rem, 3.1vw, 3.8rem);
+    --title-spacing: -0.022em;
+    --title-weight: 640;
     color-scheme: dark;
 }
 
@@ -32,6 +45,10 @@ body {
     font-family: 'Libre Franklin', 'Franklin Gothic Medium', 'Helvetica Neue', sans-serif;
     min-height: 100vh;
     text-shadow: 0 0 0.9em rgb(4 5 11 / 62%);
+}
+
+a {
+    color: inherit;
 }
 
 noscript p {
@@ -59,10 +76,10 @@ button {
     width: 1px;
 }
 
-:focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--cream);
-    outline-offset: 6px;
+@media (max-height: 34rem) and (min-aspect-ratio: 1/1) {
+    :root {
+        --control-size: clamp(0.8125rem, 1.55vw, 0.9rem);
+    }
 }
 
 @media (prefers-contrast: more) {

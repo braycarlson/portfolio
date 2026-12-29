@@ -272,11 +272,14 @@ export const PROJECT_META: Readonly<Record<string, ProjectMeta>> = Object.freeze
             + 'The version and the resolve.toml configuration are both inputs.',
     },
     'tigerstyle-lsp': {
-        story: 'A linter for TigerBeetle\'s TigerStyle and NASA\'s Power of Ten, covering Python, '
-            + 'Rust, Go and Zig. Thirty rules run over a tree-sitter parse and ship as both a '
-            + 'command-line tool and a language server, so the same checks apply in an editor and '
-            + 'in CI. Several rules are heuristics with no type or scope resolution behind them, '
-            + 'so they are best read as suggestions.',
+        story: 'A linter for TigerBeetle\'s TigerStyle and NASA\'s Power of Ten, covering Go, '
+            + 'JavaScript, Odin, Python, Rust, TypeScript, and Zig. It has 63 rules that check '
+            + 'for problems such as recursion, loops with no upper bound, and functions with no '
+            + 'assertions. It parses with scylla, which also resolves names, so a fix can rename '
+            + 'a variable everywhere it is used. The linter runs as both a command-line tool and a '
+            + 'language server, so the same checks apply in an editor and in CI. The rules are '
+            + 'tuned on labeled findings from projects such as TigerBeetle, Zig, and Django to '
+            + 'keep false positives down.',
     },
     celeste: {
         story: 'A hypervisor for deterministic simulation testing, built on KVM. It emulates the '

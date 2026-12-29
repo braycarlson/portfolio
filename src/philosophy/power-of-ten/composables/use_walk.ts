@@ -22,15 +22,21 @@ export interface Walk {
     readonly frozen: ComputedRef<boolean>;
     readonly hold: (grabbed: boolean) => void;
     readonly mode: ComputedRef<Mode>;
-    readonly move: (stride: number, auto?: boolean) => void;
+    readonly move: (stride: number) => void;
     readonly pick: (step: number) => void;
     readonly place: ComputedRef<Place>;
     readonly run: ComputedRef<number>;
     readonly seek: (step: number) => void;
     readonly toggle: () => void;
+    readonly visit: (page: number) => void;
 }
 
-export function use_walk(): Walk {
+interface Track {
+    readonly become: (next: WalkState) => void;
+    readonly now: ComputedRef<WalkState>;
+}
+
+function use_track(): Track {
     const motion = usePreferredReducedMotion();
     const calm = computed(() => motion.value === 'reduce');
     const state = shallowRef(start_walk(find_place(location.hash.slice(1)), calm.value));
@@ -45,6 +51,18 @@ export function use_walk(): Walk {
         if (next.place.page !== page) location.hash = at(PAGES, next.place.page).id;
     }
 
+    useEventListener('hashchange', () => {
+        const wanted = find_place(location.hash.slice(1));
+
+        if (wanted.page !== state.value.place.page) become(visit_place(now.value, wanted, true));
+    });
+
+    return { become, now };
+}
+
+export function use_walk(): Walk {
+    const { become, now } = use_track();
+
     function end(): void {
         become(end_step(now.value));
     }
@@ -55,11 +73,10 @@ export function use_walk(): Walk {
         become({ ...now.value, grabbed });
     }
 
-    function move(stride: number, auto = state.value.auto): void {
+    function move(stride: number): void {
         assert(Math.abs(stride) === 1, 'a move is one step forward or back');
-        assert(typeof auto === 'boolean', 'the next step follows by itself or not');
 
-        become(move_step(now.value, stride, auto));
+        become(move_step(now.value, stride, false));
     }
 
     function pick(step: number): void {
@@ -78,23 +95,25 @@ export function use_walk(): Walk {
         become(toggle_play(now.value));
     }
 
-    useEventListener('hashchange', () => {
-        const wanted = find_place(location.hash.slice(1));
+    function visit(page: number): void {
+        assert(page >= 0, 'the pages are counted from zero');
+        assert(page < PAGES.length, 'there is no such page');
 
-        if (wanted.page !== state.value.place.page) become(visit_place(now.value, wanted, true));
-    });
+        become(visit_place(now.value, { page, step: 0 }, true));
+    }
 
     return {
-        auto: computed(() => state.value.auto),
+        auto: computed(() => now.value.auto),
         end,
-        frozen: computed(() => state.value.grabbed || state.value.mode === 'paused'),
+        frozen: computed(() => now.value.grabbed || now.value.mode === 'paused'),
         hold,
-        mode: computed(() => state.value.mode),
+        mode: computed(() => now.value.mode),
         move,
         pick,
-        place: computed(() => state.value.place),
-        run: computed(() => state.value.run),
+        place: computed(() => now.value.place),
+        run: computed(() => now.value.run),
         seek,
         toggle,
+        visit,
     };
 }

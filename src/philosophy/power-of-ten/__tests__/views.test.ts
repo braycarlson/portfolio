@@ -45,8 +45,8 @@ function find_covered(goal: Goal, boxes: PageBoxes): readonly string[] {
 
     const { close_up, framing } = goal;
     const shot = shoot(goal, boxes);
-    const { header, name, script, sound } = boxes;
-    const corners = [header, name, sound];
+    const { bar, header, script } = boxes;
+    const corners = [bar, header];
     const flies = close_up ? close_up.flights === true : true;
     const shown = close_up ?? framing;
     const [x, , z] = MEASURES.glass_center;

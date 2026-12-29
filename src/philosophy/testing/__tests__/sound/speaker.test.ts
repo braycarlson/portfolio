@@ -98,7 +98,6 @@ describe('the switch', () => {
 
         expect(contexts).toHaveLength(0);
         expect(fetch).not.toHaveBeenCalled();
-        expect(speaker.read_glow()).toBe(0);
     });
 
     test('it turns the sound on, off, and on again with the same device', async () => {
@@ -121,6 +120,19 @@ describe('the switch', () => {
         expect(contexts).toHaveLength(1);
         expect(at(contexts, 0).state).toBe('running');
         expect(list_touches(booth)).toEqual(['strike', 'blow', 'strike']);
+    });
+
+    test('one press turns it on, and the next one turns it off', async () => {
+        const { speaker } = create_booth();
+        speaker.toggle();
+        await settle();
+        expect(speaker.on.value).toBe(true);
+        expect(speaker.wanted.value).toBe(true);
+
+        speaker.toggle();
+        await wait_out();
+        expect(speaker.on.value).toBe(false);
+        expect(speaker.wanted.value).toBe(false);
     });
 
     test('a visitor who comes back hears the place, not the match', async () => {

@@ -12,6 +12,7 @@ import { Watch, type Cover, type Now, type Order } from '../engine/watch';
 import { SCENES } from './all';
 import { draw_image, open_graphics, type FakeDevice } from './graphics';
 
+const CHIP = 'a chip that draws nothing';
 const FRAME = 16;
 const FRAMES_LATE = 5;
 const FRAMES_MOST = 2000;
@@ -19,6 +20,7 @@ const REFRESH_FAST = 8;
 const REFRESH_LATE = 40;
 const REFRESHES = 80;
 const SIZE = Object.freeze({ height: 900, width: 1600 });
+const SOFTWARE_SHARE = 0.45;
 
 const FIRST = at(PAGES, 0).id;
 const SECOND = at(PAGES, 1).id;
@@ -52,13 +54,15 @@ function find_cover(): Cover {
     return { left: 0, low: 0 };
 }
 
-async function visit(lost: readonly string[], still = false): Promise<Visit> {
+async function visit(lost: readonly string[], still = false, chip = CHIP): Promise<Visit> {
     assert(new Set(lost).size === lost.length, 'a picture is lost twice');
     assert(typeof still === 'boolean', 'the pictures move or they do not');
+    assert(chip.length > 0, 'a graphics chip has a name');
 
     const broken = new Set(lost);
     const read: string[] = [];
     const { canvas, device } = open_graphics(SIZE);
+    device.chip = chip;
 
     const loader = new Loader(async (name) => {
         read.push(name);
@@ -296,6 +300,19 @@ describe('the watch', () => {
     test('gets softer only for frames that were not spent on loading', async () => {
         Object.assign(screen, { handheld: true, refresh: REFRESH_LATE });
         const { device, watch } = await visit([]);
+
+        const clock = spyOn(performance, 'now');
+        let seen = 0;
+        let spent = 0;
+
+        clock.mockImplementation(() => {
+            const share = device.canvas.width / SIZE.width;
+            spent += (device.pictures - seen) * REFRESH_LATE * share ** 2;
+            seen = device.pictures;
+
+            return spent;
+        });
+
         await watch.show(create_order(FIRST));
         const { width } = device.canvas;
         const work = spyOn(Queue.prototype, 'take_work').mockReturnValue(true);
@@ -305,9 +322,62 @@ describe('the watch', () => {
         const late = await find_least_width(device, REFRESHES);
         watch.dispose();
         await playing;
+        clock.mockRestore();
 
         expect(loading).toBe(width);
         expect(late).toBeLessThan(width);
+    });
+
+    test.each([false, true])('is sharp if quick pictures are late (%p)', async (handheld) => {
+        Object.assign(screen, { handheld, refresh: REFRESH_LATE });
+        const { device, watch } = await visit([]);
+        const clock = spyOn(performance, 'now');
+        clock.mockImplementation(() => 2 * device.pictures);
+        await watch.show(create_order(FIRST));
+        const { width } = device.canvas;
+        const playing = watch.play();
+        const least = await find_least_width(device, 2 * REFRESHES);
+        watch.dispose();
+        await playing;
+        clock.mockRestore();
+
+        expect(least).toBe(width);
+    });
+
+    test('has one size without a graphics chip', async () => {
+        Object.assign(screen, { refresh: 10 * REFRESH_LATE });
+        const { device, watch } = await visit([], false, 'llvmpipe');
+        const clock = spyOn(performance, 'now');
+        clock.mockImplementation(() => 10 * REFRESH_LATE * device.pictures);
+        await watch.show(create_order(FIRST));
+        const playing = watch.play();
+        const least = await find_least_width(device, 2 * REFRESHES);
+        const { width } = device.canvas;
+        watch.dispose();
+        await playing;
+        clock.mockRestore();
+
+        expect(least).toBe(SOFTWARE_SHARE * SIZE.width);
+        expect(width).toBe(least);
+    });
+
+    test('tells its pace how many pixels the window has', async () => {
+        const { device, watch } = await visit([]);
+        const resize = spyOn(Pace.prototype, 'resize');
+        await watch.show(create_order(FIRST));
+        const playing = watch.play();
+        await wait_for(() => device.pictures > REFRESHES);
+        const before = resize.mock.lastCall;
+        Object.assign(device.canvas, { 'clientHeight': SIZE.height / 3 });
+        watch.fit();
+        await wait_for(() => device.pictures > 2 * REFRESHES);
+        watch.dispose();
+        await playing;
+        const after = resize.mock.lastCall;
+        resize.mockRestore();
+
+        expect(before).toEqual([SIZE.height * SIZE.width]);
+        expect(after).toEqual([SIZE.height / 3 * SIZE.width]);
     });
 
     test('draws one picture for each step when nothing may move', async () => {

@@ -46,12 +46,17 @@ export function use_keys(surface: Surface, move: Move): void {
     });
 }
 
-export function use_press(surface: Surface, press: () => void): void {
+export function use_press(
+    surface: Surface,
+    press: () => void,
+    keys: readonly string[] = KEYS_PRESS,
+): void {
     assert(surface !== undefined, 'a key is pressed somewhere');
     assert(typeof press === 'function', 'a key needs something to do');
+    assert(keys.length > 0, 'no key is listened to');
 
     useEventListener<KeyboardEvent>(surface, 'keydown', (event) => {
-        if (!KEYS_PRESS.includes(event.key)) return;
+        if (!keys.includes(event.key)) return;
         if (MODIFIERS.some((name) => event[name])) return;
         if (event.repeat) return;
         if (event.target !== document.body) return;

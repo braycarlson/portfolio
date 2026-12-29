@@ -134,7 +134,6 @@ export class FakeParam {
 export class FakeNode {
     public readonly attack: FakeParam;
     public buffer: FakeBuffer | null = null;
-    public fftSize = 0;
     public readonly gain: FakeParam;
     public goals: readonly FakeNode[] = [];
     public readonly knee: FakeParam;
@@ -166,12 +165,6 @@ export class FakeNode {
 
     public disconnect(): void {
         this.goals = [];
-    }
-
-    public getFloatTimeDomainData(samples: Float32Array): void {
-        assert(samples.length > 0, 'there is nothing to fill');
-
-        samples.fill(LOUD);
     }
 
     public list_way(): readonly FakeNode[] {
@@ -272,10 +265,6 @@ export class FakeContext {
         this.state = 'closed';
 
         return Promise.resolve();
-    }
-
-    public createAnalyser(): FakeNode {
-        return new FakeNode(this);
     }
 
     public createBuffer(sides: number, length: number, rate: number): FakeBuffer {

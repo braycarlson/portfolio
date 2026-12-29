@@ -4,7 +4,7 @@ import { Camera, find_water, project, type Look } from './camera';
 import { FrameClock } from './clock';
 import { ElementCurtain, PictureCurtain, type Curtain } from './curtain';
 import { clamp } from './easing';
-import { find_lasting_price } from './gauge';
+import { find_lasting_price, time_drawing } from './gauge';
 import { Gpu } from './gpu';
 import { FrameLimiter } from './limiter';
 import { MEASURES } from './measures';
@@ -105,6 +105,7 @@ export class Stage {
     private readonly rest = new Rest();
     private room: Pair;
     private showing: Showing | null = null;
+    private readonly software: boolean;
     private stale = true;
     private stirred = 0;
     private stroke = 0;
@@ -117,6 +118,7 @@ export class Stage {
         assert(options.sources.length > 0, 'there is nothing to show');
 
         const { canvas, sources } = options;
+        const { software } = gpu;
         const multipass = gpu.mobile || is_handheld();
         this.calm = matchMedia('(prefers-reduced-motion: reduce)');
         this.curtain = multipass ? new PictureCurtain(canvas) : new ElementCurtain(canvas);
@@ -124,10 +126,11 @@ export class Stage {
         this.handheld = multipass;
         this.limiter = new FrameLimiter(multipass);
         this.options = options;
-        this.pace = new Pace(gpu.software ? DETAIL_SOFTWARE : 1, multipass);
+        this.pace = new Pace(software ? DETAIL_SOFTWARE : 1, multipass, () => this.time());
         this.programs = new Programs(gpu, sources.map(({ kit }) => kit), multipass);
-        this.rated = gpu.software || !multipass;
+        this.rated = software || !multipass;
         this.room = [canvas.clientWidth, canvas.clientHeight];
+        this.software = software;
         this.world = new World();
         this.listen();
         this.run().catch((error: unknown) => this.fail(error));
@@ -143,6 +146,15 @@ export class Stage {
         if (this.rest.deep) return this.tired;
 
         return this.warmup ? this.still || this.warmup.free : false;
+    }
+
+    private get sharp(): number {
+        const [wide, tall] = this.room;
+        const area = Math.max(1, wide * tall);
+        const sharp = Math.min(SCALE_MAX, devicePixelRatio, Math.sqrt(PIXELS_MAX / area));
+        assert(sharp > 0, 'the screen has no pixels');
+
+        return sharp;
     }
 
     private get still(): boolean {
@@ -332,9 +344,7 @@ export class Stage {
     private fit(): void {
         const { canvas } = this.options;
         const [wide, tall] = this.room;
-        const area = Math.max(1, wide * tall);
-        const sharp = Math.min(SCALE_MAX, devicePixelRatio, Math.sqrt(PIXELS_MAX / area));
-        const scale = sharp * this.pace.detail;
+        const scale = this.sharp * this.pace.detail;
         const width = Math.max(2, Math.round(wide * scale));
         const height = Math.max(2, Math.round(tall * scale));
         const same = canvas.width === width ? canvas.height === height : false;
@@ -404,6 +414,17 @@ export class Stage {
         this.begin(this.moment, true);
 
         if (this.lifting === 0) this.raise();
+    }
+
+    private keep_pace(stall: number): void {
+        assert(stall >= 0, 'time ran backwards');
+
+        if (this.software) return;
+        if (this.still) return;
+
+        const [wide, tall] = this.room;
+        this.pace.resize(Math.max(1, wide * tall) * this.sharp ** 2);
+        this.pace.note(stall);
     }
 
     private lift(): void {
@@ -524,8 +545,8 @@ export class Stage {
             this.lift();
             this.hold(stall / 1000);
         } else {
-            if (!this.still) this.pace.note(stall);
-
+            this.keep_pace(stall);
+            this.fit();
             this.watch(stall / 1000);
             this.lift();
         }
@@ -607,6 +628,19 @@ export class Stage {
 
         this.stroke = 0;
         pond.cues.add('stir', [spot[0], 0, spot[1]], clamp(speed / STROKE_FASTEST, 0.25, 1));
+    }
+
+    private time(): number {
+        const { gpu, look, picture, showing } = this;
+
+        if (!look) return 0;
+        if (!picture) return 0;
+        if (!showing) return 0;
+
+        this.fit();
+        const frame = this.compose(showing, look);
+
+        return time_drawing(() => picture.draw(frame), () => gpu.wait());
     }
 
     private watch(seconds: number): void {

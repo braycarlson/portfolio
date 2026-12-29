@@ -41,8 +41,8 @@ interface Clearing {
     readonly left: number;
     readonly outside: number;
     readonly top: number;
+    readonly under_bar: number;
     readonly under_header: number;
-    readonly under_name: number;
 }
 
 interface Sight {
@@ -98,6 +98,7 @@ function create_layout([width, height]: readonly [number, number], random: Rando
     const foot = height - (wide ? 72 : 118);
 
     return {
+        bar_bottom: 44 + 0.03 * height,
         controls_top: foot,
         header: {
             bottom: head,
@@ -106,7 +107,6 @@ function create_layout([width, height]: readonly [number, number], random: Rando
             top: 40,
         },
         height,
-        name_bottom: wide ? 50 + 0.03 * height : 36,
         script: {
             bottom: foot - 10,
             left: wide ? width * (0.52 + 0.08 * random()) : left,
@@ -122,7 +122,7 @@ function find_clearing(sight: Sight, view: View, layout: Layout): Clearing {
     assert(view.path_room.left < view.path_room.right, 'the path has no room');
     assert(Math.min(layout.height, layout.width) > 0, 'the page has no size');
 
-    const { header, height, name_bottom, width } = layout;
+    const { bar_bottom, header, height, width } = layout;
     const look = look_through({ ...sight.lens, shift: [0, 0] }, width / height);
     const rooms = [view.path_room, view.wall_room];
 
@@ -134,8 +134,8 @@ function find_clearing(sight: Sight, view: View, layout: Layout): Clearing {
         left: project(look, sight.left)[0],
         outside: sight.past ? 1 - 2 * (header.left - ROOM) / width : Infinity,
         top: project(look, sight.top)[1],
+        under_bar: 1 - 2 * (bar_bottom + ROOM) / height,
         under_header: 1 - 2 * (header.bottom + ROOM) / height,
-        under_name: 1 - 2 * (name_bottom + ROOM) / height,
     };
 }
 
@@ -143,7 +143,7 @@ function is_clear(clearing: Clearing, [x, y]: Pair): boolean {
     assert(clearing.kept.length > 0, 'the picture has nothing in it');
     assert(Number.isFinite(x + y), 'a picture is moved by some distance');
 
-    const { beside, kept, left, outside, top, under_header, under_name } = clearing;
+    const { beside, kept, left, outside, top, under_bar, under_header } = clearing;
 
     const inside = kept.every(({ room, spot }) => {
         const across = spot[0] + x;
@@ -153,7 +153,7 @@ function is_clear(clearing: Clearing, [x, y]: Pair): boolean {
             && along >= room.low && along <= room.high;
     });
 
-    const beside_title = left + x >= beside && top + y <= under_name;
+    const beside_title = left + x >= beside && top + y <= under_bar;
 
     if (!inside) return false;
 
@@ -283,14 +283,14 @@ describe('a window that the words fill', () => {
         const framing = create_framing(random);
         const [width, height] = [260 + 240 * random(), 150 + 150 * random()];
         const page = create_layout([width, height], random);
-        const { controls_top, header, name_bottom, script } = page;
+        const { bar_bottom, controls_top, header, script } = page;
         const right = width - header.left;
 
         const layout = {
+            bar_bottom,
             controls_top,
             header: { ...header, right },
             height,
-            name_bottom,
             script: { ...script, left: header.left, top: header.bottom },
             width,
         };

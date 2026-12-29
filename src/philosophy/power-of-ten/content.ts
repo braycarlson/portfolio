@@ -1,3 +1,5 @@
+import type { Part, Scene } from '@/philosophy/outline';
+
 export interface PageStep {
     readonly name: string;
     readonly picture: string;
@@ -59,7 +61,7 @@ const CONTROL_FLOW: Page = Object.freeze({
                 + 'so you have to trace every jump.',
         },
         {
-            name: 'Undefined behavior',
+            name: 'Undefined',
             picture: 'The ball leaps to a spot without a stone and falls into the water.',
             sentence: 'If `longjmp` jumps back into a function that has already returned, '
                 + 'the behavior is undefined.',
@@ -89,14 +91,14 @@ const LOOP_BOUNDS: Page = Object.freeze({
                 + 'Only something like a process scheduler is meant to do that.',
         },
         {
-            name: 'An explicit bound',
+            name: 'A bound',
             picture: 'The ring has turned into a spiral that ends at the glass. '
                 + 'Each stone sinks once the ball has used it, and then the ball drops in.',
             sentence: 'Any other loop needs an explicit bound, even one that walks a linked list. '
                 + 'If it’s exceeded, return an error.',
         },
         {
-            name: 'A static proof',
+            name: 'A proof',
             picture: 'All the stones of the spiral come back up, one after another, '
                 + 'and the ball sets off again.',
             sentence: 'You can count the stones before the ball sets off. '
@@ -127,7 +129,7 @@ const DYNAMIC_MEMORY: Page = Object.freeze({
                 + 'and the whole program goes down.',
         },
         {
-            name: 'A fixed pool',
+            name: 'A pool',
             picture: 'A raft with six round seats holds six balls. A seventh waits on a stone '
                 + 'until one of them hops off to the glass.',
             sentence: 'This program allocates six slots at startup and nothing after that. '
@@ -152,7 +154,7 @@ const FUNCTION_LENGTH: Page = Object.freeze({
     name: 'Function length',
     steps: [
         {
-            name: 'Several screens',
+            name: 'Screens',
             picture: 'A long row of stones runs away into the dark. One of them is missing.',
             sentence: 'This function runs on for several screens, '
                 + 'and one of its statements is missing.',
@@ -170,7 +172,7 @@ const FUNCTION_LENGTH: Page = Object.freeze({
             sentence: 'On one page, the whole function is in view, and the gap is easy to spot.',
         },
         {
-            name: 'One logical unit',
+            name: 'One unit',
             picture: 'The ball follows the short rows to the glass.',
             sentence: 'At this length, a function can be one logical unit '
                 + 'that you understand and verify on its own.',
@@ -187,33 +189,33 @@ const ASSERTIONS: Page = Object.freeze({
     name: 'Assertions',
     steps: [
         {
-            name: 'A precondition',
+            name: 'Check',
             picture: 'A tall stone wall with a round hole stands in dark water. '
                 + 'Behind it, ten stepping stones lead to a glowing glass bowl.',
             sentence: 'This assertion checks a precondition: '
                 + 'the code behind it only works with a ball.',
         },
         {
-            name: 'It holds',
+            name: 'Holds',
             picture: 'A white ball leaps through the round hole, crosses the ten stones, and lands '
                 + 'in the glass bowl, which glows brighter.',
             sentence: 'The condition holds, and execution continues.',
         },
         {
-            name: 'It fails',
+            name: 'Fails',
             picture: 'A white cube has slammed into the wall around the round hole. It is cracked '
                 + 'and jammed there, and the corners that do not fit are falling off.',
             sentence: 'A cube fails the test, so the function returns an error to its caller.',
         },
         {
-            name: 'No assertion',
+            name: 'Missing',
             picture: 'The wall is gone. The cube has crossed the ten stones and smashed the glass '
                 + 'bowl, and its light has gone out.',
             sentence: 'Without the assertion, the cube goes through, '
                 + 'and the failure shows up ten statements later.',
         },
         {
-            name: 'Assertion density',
+            name: 'Density',
             picture: 'Two stone walls, each with the same round hole, stand along the ten stones '
                 + 'that lead to the glowing glass bowl.',
             sentence: 'The more assertions there are, the better the odds of catching a defect, '
@@ -268,7 +270,7 @@ const RETURN_VALUES: Page = Object.freeze({
     name: 'Return values',
     steps: [
         {
-            name: 'A call that can fail',
+            name: 'A call',
             picture: 'One stone in the row rises out of the water and sinks again. '
                 + 'A white ball crosses while it is up.',
             sentence: 'This stone is a call that can fail. Most of the time, it works.',
@@ -286,7 +288,7 @@ const RETURN_VALUES: Page = Object.freeze({
                 + 'and only goes on when the call has succeeded.',
         },
         {
-            name: 'Ignored on purpose',
+            name: 'Ignored',
             picture: 'The ball sits in the glowing glass at the end of the row.',
             sentence: 'To ignore a result on purpose, as with `printf`, cast it to `(void)`, '
                 + 'so readers know it isn’t a mistake.',
@@ -303,14 +305,14 @@ const PREPROCESSOR: Page = Object.freeze({
     name: 'Preprocessor',
     steps: [
         {
-            name: 'The source',
+            name: 'Source',
             picture: 'A long stone screen hides the middle of the path. '
                 + 'A white ball hops behind it.',
             sentence: 'The screen is the preprocessor. '
                 + 'It rewrites your code before the compiler sees it.',
         },
         {
-            name: 'The expansion',
+            name: 'Expansion',
             picture: 'A cube comes out from behind the screen and smashes the glass bowl.',
             sentence: 'What comes out can be something else, '
                 + 'and it’s hard to tell from the source, even for a tool.',
@@ -322,7 +324,7 @@ const PREPROCESSOR: Page = Object.freeze({
             sentence: 'Without the macro, the code you read is the code that gets compiled.',
         },
         {
-            name: 'Conditional compilation',
+            name: 'Conditional',
             picture: 'The ball sits in the glowing glass at the end of the open path.',
             sentence: 'Limit conditional compilation too: ten directives can mean up to '
                 + '1,024 versions of the code to test.',
@@ -353,14 +355,14 @@ const POINTERS: Page = Object.freeze({
                 + 'to find the data.',
         },
         {
-            name: 'A changed pointer',
+            name: 'Changed',
             picture: 'A ball bumps one mirror, which turns a little. The beam misses the '
                 + 'next mirror, and the white ball is dark.',
             sentence: 'When one pointer in the chain changes, '
                 + 'the last dereference reads the wrong data.',
         },
         {
-            name: 'Function pointers',
+            name: 'Functions',
             picture: 'One mirror sends the beam to the ball again.',
             sentence: 'Function pointers are out too: with them, a tool may not be able to prove '
                 + 'that there’s no recursion.',
@@ -377,7 +379,7 @@ const WARNINGS: Page = Object.freeze({
     name: 'Warnings',
     steps: [
         {
-            name: 'A warning',
+            name: 'Warning',
             picture: 'A thin crack runs across one of the stones. A white ball still gets across.',
             sentence: 'The compiler gives a warning about this statement. '
                 + 'The code still works, so nobody looks into it.',
@@ -389,13 +391,13 @@ const WARNINGS: Page = Object.freeze({
                 + 'and the defect stays in the code.',
         },
         {
-            name: 'The failure',
+            name: 'Failure',
             picture: 'The stone breaks in two under a ball, and the ball slides into the '
                 + 'water.',
             sentence: 'Much later the code fails, and it turns out that the warning was valid.',
         },
         {
-            name: 'Zero warnings',
+            name: 'Zero',
             picture: 'A new stone is in place, and the ball crosses to the glass.',
             sentence: 'Fix every warning. If one really is wrong, rewrite the code '
                 + 'until the tool no longer gets confused.',
@@ -438,3 +440,8 @@ export const RULES: readonly Page[] = Object.freeze([
 ]);
 
 export const PAGES: readonly Page[] = Object.freeze([OPENING, ...RULES, CLOSING]);
+export const PARTS: readonly Part[] = Object.freeze([{ id: 'rule', name: 'The ten rules' }]);
+
+export const SCENES: readonly Scene[] = Object.freeze(PAGES.map(({ id, kind, name }) => (
+    { id, name, part: kind === 'rule' ? kind : null }
+)));

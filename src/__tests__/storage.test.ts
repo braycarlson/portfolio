@@ -1,19 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test, vi } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { computed, ref } from 'vue';
-import { assert } from '@/assert';
-import { FakeTab, visit } from '@/composables/__tests__/browser';
+import { visit } from '@/composables/__tests__/browser';
+import { close_window, open_window } from '@/composables/__tests__/window';
 import { at } from '@/philosophy/engine/vector';
+import { use_sound } from '@/philosophy/tigerstyle/composables/use_sound';
 import { PAGES } from '@/philosophy/tigerstyle/content';
-
-function create_window(read_storage: () => Storage): EventTarget {
-    assert(typeof read_storage === 'function', 'the storage is read or refused');
-
-    return Object.defineProperties(new EventTarget(), {
-        'cancelAnimationFrame': { value: find_nothing },
-        'localStorage': { get: read_storage },
-        'requestAnimationFrame': { value: find_nothing },
-    });
-}
 
 function find_nothing(): boolean {
     return false;
@@ -27,10 +18,7 @@ describe('a browser that refuses to store anything', () => {
     const read_storage = mock(refuse);
     const reports = spyOn(console, 'error').mockImplementation(find_nothing);
 
-    beforeAll(() => {
-        vi.stubGlobal('document', new FakeTab());
-        vi.stubGlobal('window', create_window(read_storage));
-    });
+    beforeAll(() => { open_window(read_storage); });
 
     beforeEach(() => {
         read_storage.mockClear();
@@ -39,11 +27,10 @@ describe('a browser that refuses to store anything', () => {
 
     afterAll(() => {
         reports.mockRestore();
-        vi.unstubAllGlobals();
+        close_window();
     });
 
-    test('still shows TigerStyle, which starts without a sound', async () => {
-        const { use_sound } = await import('@/philosophy/tigerstyle/composables/use_sound');
+    test('still shows TigerStyle, which starts without a sound', () => {
         const page = computed(() => at(PAGES, 0));
         const page_after = computed(() => null);
         const place = ref({ page: 0, step: 0 });

@@ -1,12 +1,13 @@
 import { onUnmounted, watch, type ComputedRef, type Ref } from 'vue';
-import { useDocumentVisibility, useEventListener, useStorage } from '@vueuse/core';
+import { useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { assert } from '@/assert';
+import { use_sound_choice } from '@/philosophy/composables/use_sound_choice';
+import { is_sound_switch } from '@/philosophy/sound_switch';
 import type { Page } from '../content';
 import type { Place } from '../place';
 import { Speaker } from '../sound/speaker';
 
 const GESTURES = Object.freeze(['click', 'keydown', 'pointerup', 'touchend'] as const);
-const WANTED = 'testing-sound';
 
 export interface Trip {
     readonly has_picture: () => boolean;
@@ -22,14 +23,14 @@ export function use_sound({ has_picture, page, page_after, place }: Trip): Speak
     assert(place.value.step >= 0, 'the steps are counted from zero');
 
     const visibility = useDocumentVisibility();
-    const wanted = useStorage(WANTED, false, undefined, { 'writeDefaults': false });
+    const wanted = use_sound_choice();
     const speaker = new Speaker({ create_context, read_pages, wanted });
 
     function read_pages(): readonly string[] {
         return [page.value.id, ...(page_after.value ? [page_after.value.id] : [])];
     }
 
-    useEventListener([...GESTURES], ({ target }: Event) => {
+    useEventListener(window, [...GESTURES], (event: Event) => {
         if (!wanted.value) return;
 
         if (speaker.on.value) {
@@ -38,9 +39,7 @@ export function use_sound({ has_picture, page, page_after, place }: Trip): Speak
             return;
         }
 
-        const mine = target instanceof Element && target.closest('[data-sound]') !== null;
-
-        if (mine) return;
+        if (is_sound_switch(event)) return;
         if (has_picture()) void speaker.start(false);
     });
 

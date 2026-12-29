@@ -99,10 +99,6 @@ export class Speaker {
         return heard;
     }
 
-    public read_glow(): number {
-        return this.on.value ? this.sound?.read_glow() ?? 0 : 0;
-    }
-
     public rest(): void {
         void this.sound?.rest();
     }
@@ -141,6 +137,14 @@ export class Speaker {
     public stop(): void {
         this.touch('blow');
         this.leave();
+    }
+
+    public toggle(): void {
+        if (this.on.value) {
+            this.stop();
+        } else {
+            void this.start(true);
+        }
     }
 
     public turn(id: string): void {

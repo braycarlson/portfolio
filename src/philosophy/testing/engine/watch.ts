@@ -1,7 +1,7 @@
 import { assert } from '@/assert';
 import { clamp } from '@/philosophy/engine/easing';
 import { wait_for_frame, wait_for_turn } from '@/philosophy/engine/frame';
-import { find_lasting_price, find_price } from '@/philosophy/engine/gauge';
+import { find_lasting_price, time_drawing } from '@/philosophy/engine/gauge';
 import { FrameLimiter } from '@/philosophy/engine/limiter';
 import { Pace } from '@/philosophy/engine/pace';
 import { is_handheld } from '@/philosophy/engine/renderer';
@@ -98,6 +98,7 @@ export class Watch {
     private playing = false;
     private readonly queue: Queue;
     private readonly scenery: Scenery;
+    private readonly software: boolean;
     private shut = 1;
     private size: Size = { height: 1, width: 1 };
     private readonly stage: Stage;
@@ -114,9 +115,12 @@ export class Watch {
 
         this.atlas = atlas;
         this.canvas = canvas;
-        this.pace = new Pace(stage.gpu.software ? DETAIL_SOFTWARE : 1, this.handheld);
+        const { software } = stage.gpu;
+        const top = software ? DETAIL_SOFTWARE : 1;
+        this.pace = new Pace(top, this.handheld, () => this.time_picture());
         this.queue = queue;
         this.scenery = scenery;
+        this.software = software;
         this.stage = stage;
         this.still = still;
         this.measure();
@@ -219,7 +223,8 @@ export class Watch {
         } else if (this.place === null) {
             this.enter(place);
 
-            if (!this.playing) await this.rate(place);
+            if (this.playing) return;
+            if (this.handheld) await this.rate(place);
         } else {
             this.next = place;
         }
@@ -279,6 +284,18 @@ export class Watch {
         this.stay = 1;
     }
 
+    private keep_pace(stall: number): void {
+        assert(stall >= 0, 'time ran backwards');
+
+        if (this.software) return;
+
+        const { height, width } = this.choose_size(1);
+        this.pace.resize(height * width);
+
+        if (this.queue.take_work()) this.pace.skip();
+        else this.pace.note(stall);
+    }
+
     private look(): Seen {
         const { covered, lean, shut, stay } = this;
         assert(stay >= 0, 'the picture before this one is gone');
@@ -300,6 +317,8 @@ export class Watch {
         assert(!this.still, 'a picture that stands still is never late');
         assert(!this.playing, 'the pictures are already moving');
 
+        assert(this.handheld, 'a computer is timed only when it is late');
+
         const { pace, stage } = this;
 
         const trial = new Trial(stage, {
@@ -308,7 +327,7 @@ export class Watch {
             size: this.choose_size(pace.detail),
         });
 
-        const price = await (this.handheld ? find_lasting_price(trial) : find_price(trial));
+        const price = await find_lasting_price(trial);
 
         if (stage.gpu.gl.isContextLost()) return;
 
@@ -357,8 +376,7 @@ export class Watch {
             this.lean[1] + (this.lean_goal[1] - this.lean[1]) * share,
         ];
 
-        if (this.queue.take_work()) this.pace.skip();
-        else this.pace.note(stall);
+        this.keep_pace(stall);
 
         if (this.place !== null) this.shut = clamp(this.shut + change, 0, 1);
 
@@ -373,6 +391,12 @@ export class Watch {
         }
 
         this.draw();
+    }
+
+    private time_picture(): number {
+        if (this.place === null) return 0;
+
+        return time_drawing(() => this.draw(), () => this.stage.finish());
     }
 }
 

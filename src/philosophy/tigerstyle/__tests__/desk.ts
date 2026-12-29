@@ -122,7 +122,6 @@ export class FakeParam {
 
 export class FakeNode {
     public buffer: FakeBuffer | null = null;
-    public fftSize = 0;
     public readonly gain: FakeParam;
     public goals: readonly FakeNode[] = [];
     public readonly numberOfInputs = 1;
@@ -143,12 +142,6 @@ export class FakeNode {
 
     public disconnect(): void {
         this.goals = [];
-    }
-
-    public getFloatTimeDomainData(samples: Float32Array): void {
-        assert(samples.length > 0, 'there is nothing to fill');
-
-        samples.fill(0);
     }
 
     public list_way(): readonly FakeNode[] {

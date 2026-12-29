@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert } from '@/assert';
+import { QUERY_HANDHELD } from '@/philosophy/engine/renderer';
 
 const CHANGES_MOST = 20;
 const FADES_LEAST = 15;
@@ -73,6 +74,10 @@ function read_fades(name: string): readonly (readonly [string, string])[] {
 describe('a text that fades above a picture', () => {
     test('is found in the styles of the stories', () => {
         expect(FADES.length).toBeGreaterThanOrEqual(FADES_LEAST);
+    });
+
+    test('changes in steps on the devices that draw like a phone', () => {
+        expect(readFileSync(SHARED, 'utf8')).toContain(`@media ${QUERY_HANDHELD} {`);
     });
 
     test.each(FADES)('changes in steps on a phone that needs it: %s, %s', (_, fade) => {

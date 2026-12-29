@@ -1,285 +1,27 @@
 import { describe, expect, test } from 'bun:test';
 import { assert } from '@/assert';
-import { Pace, type Price } from '../pace';
+import { Pace } from '../pace';
 import { create_random } from '../random';
 
-const DETAILS = Object.freeze([1, 0.85, 0.72, 0.61, 0.52, 0.44, 0.37, 0.3]);
+import {
+    DETAILS,
+    draw,
+    find_late,
+    find_mean,
+    find_middle,
+    find_price,
+    find_sharp,
+    FRAMES_MAX,
+    never_time,
+    PLAIN,
+    play,
+    since,
+    type Computer,
+} from './player';
+
 const DETAILS_SOFT = Object.freeze([0.25, 0.21]);
-const FAST = 1000 / 144;
-const FRAMES_MAX = 100_000;
 const FULL = 0.9;
-const HICCUP_REFRESHES = 3;
 const PHONE_REFRESH = 8.25;
-const PLAIN = 1000 / 60;
-const SCREENS = Object.freeze([60, 75, 120, 144, 240]);
-
-interface Computer {
-    readonly fixed: number;
-    readonly hiccups?: number;
-    readonly queue?: number;
-    readonly refresh: number;
-    readonly shown?: number;
-    readonly tick?: number;
-    readonly whole: number;
-}
-
-interface Frame {
-    readonly detail: number;
-    readonly now: number;
-    readonly stall: number;
-}
-
-interface Player {
-    readonly handheld?: boolean;
-    readonly price?: Price;
-    readonly top?: number;
-}
-
-interface Stretch extends Computer {
-    readonly pause?: number;
-    readonly seconds: number;
-}
-
-function draw({ fixed, whole }: Computer, detail: number): number {
-    assert(fixed <= 1, 'the fixed part is a share of the whole');
-    assert(whole > 0, 'drawing takes time');
-    assert(detail > 0, 'there is nothing to draw');
-
-    return whole * (fixed + (1 - fixed) * detail * detail);
-}
-
-function find_late(frames: readonly Frame[], refresh: number): number {
-    assert(frames.length > 0, 'there are no frames');
-    assert(refresh > 0, 'the screen shows nothing');
-
-    const late = frames.filter(({ stall }) => stall > 1.5 * refresh).length / frames.length;
-    assert(late <= 1, 'more frames are late than there are');
-
-    return late;
-}
-
-function find_mean(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
-
-    return frames.reduce((sum, { stall }) => sum + stall, 0) / frames.length;
-}
-
-function find_middle(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
-
-    const details = frames.map(({ detail }) => detail).sort((left, right) => left - right);
-    const middle = details[details.length >> 1];
-    assert(middle !== undefined, 'there is no frame in the middle');
-
-    return middle;
-}
-
-function find_sharp(frames: readonly Frame[]): number {
-    assert(frames.length > 0, 'there are no frames');
-
-    return frames.filter(({ detail }) => detail === 1).length / frames.length;
-}
-
-function find_price({ fixed, whole }: Computer): Price {
-    assert(fixed <= 1, 'the fixed part is a share of the whole');
-    assert(whole > 0, 'drawing takes time');
-
-    return { fixed: whole * fixed, whole: whole * (1 - fixed) };
-}
-
-function play(
-    stretches: readonly Stretch[],
-    { handheld = false, price, top = 1 }: Player = {},
-): readonly Frame[] {
-    assert(stretches.length > 0, 'there is nothing to play');
-    assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
-    assert(top > 0, 'the picture has no detail');
-    assert(price?.fixed !== Infinity, 'the picture is never done');
-
-    const pace = new Pace(top, handheld);
-
-    if (price) pace.expect(price);
-
-    const random = create_random(stretches.length);
-    const frames: Frame[] = [];
-    let done = 0;
-    let now = 0;
-    let read = 0;
-    let until = 0;
-
-    for (const { hiccups = 0, pause = 0, queue = 1, seconds, ...computer } of stretches) {
-        const { refresh, shown = 1, tick } = computer;
-        until += seconds * 1000;
-
-        if (pause > 0) pace.note(pause);
-
-        for (let guard = 0; guard < FRAMES_MAX; guard += 1) {
-            if (now >= until) break;
-
-            const { detail } = pace;
-            const extra = random() < hiccups ? HICCUP_REFRESHES * refresh : 0;
-            done = Math.max(done, now) + draw(computer, detail) + extra;
-            const waits = Math.ceil((done - now) / refresh - queue - 1e-6);
-            const stall = Math.max(shown, waits) * refresh;
-            now += stall;
-            const clock = tick === undefined ? now : tick * Math.floor(now / tick);
-            pace.note(clock - read);
-            read = clock;
-            frames.push({ detail, now, stall });
-        }
-    }
-
-    return frames;
-}
-
-function since(frames: readonly Frame[], seconds: number): readonly Frame[] {
-    assert(frames.length > 0, 'there are no frames');
-    assert(seconds >= 0, 'time starts at zero');
-
-    return frames.filter(({ now }) => now > seconds * 1000);
-}
-
-describe('how sharp the picture is', () => {
-    test.each(SCREENS)('a computer that keeps up with %d Hz is left alone', (rate) => {
-        const refresh = 1000 / rate;
-        const frames = play([{ fixed: 0.2, refresh, seconds: 60, whole: 0.9 * refresh }]);
-
-        expect(find_late(frames, refresh)).toBe(0);
-        expect(find_sharp(frames)).toBe(1);
-    });
-
-    test.each(SCREENS)('the odd late frame at %d Hz goes unanswered', (rate) => {
-        const refresh = 1000 / rate;
-        const quick = { fixed: 0.2, refresh, whole: 0.6 * refresh };
-        const frames = play([{ ...quick, hiccups: 0.01, seconds: 300 }]);
-
-        expect(find_late(frames, refresh)).toBeGreaterThan(0.005);
-        expect(find_sharp(frames)).toBeGreaterThan(0.99);
-    });
-
-    test('a computer slightly too slow for a fast screen gives up a little detail', () => {
-        const slow = { fixed: 0.2, refresh: FAST, whole: 1.25 * FAST };
-        const frames = play([{ ...slow, seconds: 120 }]);
-
-        expect(find_late(frames, FAST)).toBeGreaterThan(0);
-        expect(find_late(since(frames, 10), FAST)).toBeLessThan(0.02);
-        expect(Math.min(...frames.map(({ detail }) => detail))).toBeGreaterThan(0.7);
-    });
-
-    test.each([1.6, 1.7, 1.8])('at %d times the time of a fast screen sharpness wins', (excess) => {
-        const slow = { fixed: 0.6, refresh: FAST, whole: excess * FAST };
-        const frames = play([{ ...slow, seconds: 120 }]);
-        const later = since(frames, 5);
-
-        expect(Math.min(...frames.map(({ detail }) => detail))).toBeGreaterThan(0.7);
-        expect(find_mean(later)).toBeLessThan(PLAIN);
-        expect(find_sharp(later)).toBeGreaterThan(0.95);
-    });
-
-    test('a computer that gave up on a fast screen tries again later', () => {
-        const frames = play([
-            { fixed: 0.6, refresh: FAST, seconds: 10, whole: 1.7 * FAST },
-            { fixed: 0.2, refresh: FAST, seconds: 140, whole: 1.25 * FAST },
-        ]);
-
-        const between = frames.filter(({ now }) => now > 12_000 && now < 40_000);
-
-        expect(find_late(between, FAST)).toBeGreaterThan(0.1);
-        expect(find_late(since(frames, 100), FAST)).toBeLessThan(0.02);
-    });
-
-    test.each([20, 27, 33, 45, 60])('a computer that needs %d ms comes to 60 a second', (whole) => {
-        const slow = { fixed: 0.15, refresh: PLAIN, whole };
-        const later = since(play([{ ...slow, seconds: 120 }]), 4);
-        const best = DETAILS.find((detail) => draw(slow, detail) <= 1.04 * PLAIN);
-
-        expect(find_mean(later)).toBeLessThan(1.05 * PLAIN);
-        expect(find_middle(later)).toBe(Number(best));
-    });
-
-    test.each([20, 27, 33, 45, 60])('so does one that waits for each picture (%d ms)', (whole) => {
-        const slow = { fixed: 0.15, queue: 0, refresh: PLAIN, whole };
-        const later = since(play([{ ...slow, seconds: 120 }]), 8);
-
-        expect(find_mean(later)).toBeLessThan(1.1 * PLAIN);
-    });
-
-    test('a scene that is far heavier on a fast screen settles within four seconds', () => {
-        const frames = play([
-            { fixed: 0.2, refresh: FAST, seconds: 5, whole: 0.5 * FAST },
-            { fixed: 0.15, refresh: FAST, seconds: 60, whole: 60 },
-        ]);
-
-        expect(find_mean(since(frames, 9))).toBeLessThan(1.05 * PLAIN);
-    });
-
-    test.each([PLAIN, 100])('a clock that only ticks every %d ms changes nothing', (tick) => {
-        const quick = { fixed: 0.2, refresh: FAST, tick, whole: 0.5 * FAST };
-
-        expect(find_sharp(play([{ ...quick, seconds: 60 }]))).toBe(1);
-    });
-
-    test.each([PLAIN, 100])('a clock that ticks every %d ms shows a slow computer', (tick) => {
-        const slow = { fixed: 0.15, refresh: FAST, tick, whole: 60 };
-        const frames = play([{ ...slow, seconds: 60 }]);
-
-        expect(find_mean(since(frames, 12))).toBeLessThan(1.1 * PLAIN);
-    });
-
-    test('a computer that starts slowly gets its detail back', () => {
-        const frames = play([
-            { fixed: 0.2, refresh: FAST, seconds: 4, whole: 2.4 * FAST },
-            { fixed: 0.2, refresh: FAST, seconds: 56, whole: 0.4 * FAST },
-        ]);
-
-        expect(find_sharp(since(frames, 1))).toBeLessThan(1);
-        expect(find_late(since(frames, 12), FAST)).toBe(0);
-        expect(find_sharp(since(frames, 12))).toBe(1);
-    });
-
-    test('a page held up by something other than drawing keeps its detail', () => {
-        const busy = { fixed: 1, refresh: PLAIN, whole: 1.5 * PLAIN };
-        const frames = play([{ ...busy, seconds: 240 }]);
-
-        expect(find_sharp(since(frames, 5))).toBeGreaterThan(0.95);
-    });
-
-    test('a window moved to a slower screen keeps its detail', () => {
-        const quick = { fixed: 0.2, whole: 0.5 * FAST };
-
-        const frames = play([
-            { ...quick, refresh: FAST, seconds: 10 },
-            { ...quick, refresh: 1000 / 75, seconds: 230 },
-        ]);
-
-        expect(find_sharp(since(frames, 14))).toBe(1);
-    });
-
-    test('a single long pause changes nothing', () => {
-        const quick = { fixed: 0.2, refresh: FAST, whole: 0.5 * FAST };
-        const frames = play([{ ...quick, seconds: 5 }, { ...quick, pause: 900, seconds: 20 }]);
-
-        expect(find_sharp(frames)).toBe(1);
-    });
-
-    test('a very slow computer goes as low as it may and no lower', () => {
-        const dull = { fixed: 0.02, refresh: PLAIN, seconds: 120, whole: 900 };
-        const frames = play([dull], { top: 0.5 });
-
-        expect(Math.min(...frames.map(({ detail }) => detail))).toBe(0.15);
-        expect(frames.at(-1)?.detail).toBe(0.15);
-    });
-
-    test.each([0.1, 0.3, 0.6, 0.9])('no detail is wasted with %d of the time fixed', (fixed) => {
-        const slow = { fixed, refresh: PLAIN, whole: 300 };
-        const later = since(play([{ ...slow, seconds: 240 }]), 20);
-        const least = Math.max(PLAIN, draw(slow, 0.3));
-        const most = Math.max(...later.map(({ detail }) => draw(slow, detail)));
-
-        expect(find_mean(later)).toBeLessThan(1.25 * least);
-        expect(most).toBeLessThan(1.6 * least);
-    });
-});
 
 describe('how sharp the first picture is', () => {
     const prices = [0.5, 6, 12, 16, 20, 27, 40, 60, 90, 140].flatMap((whole) => (
@@ -287,7 +29,7 @@ describe('how sharp the first picture is', () => {
     ));
 
     test.each(prices)('is the sharpest that is done in time ($whole ms, $fixed)', (computer) => {
-        const pace = new Pace(1, false);
+        const pace = new Pace(1, true, never_time);
         pace.expect(find_price(computer));
         const best = DETAILS.find((detail) => draw(computer, detail) <= FULL * PLAIN);
 
@@ -299,9 +41,10 @@ describe('how sharp the first picture is', () => {
         }
     });
 
-    test.each([20, 33, 60, 90])('no picture is late on a computer that needs %d ms', (whole) => {
+    test.each([20, 33, 60, 90])('no picture is late on a phone that needs %d ms', (whole) => {
         const slow = { fixed: 0.05, refresh: PLAIN, whole };
-        const frames = play([{ ...slow, seconds: 1.9 }], { price: find_price(slow) });
+        const phone = { handheld: true, price: find_price(slow) };
+        const frames = play([{ ...slow, seconds: 1.9 }], phone);
         expect(find_late(frames, PLAIN)).toBe(0);
     });
 
@@ -331,25 +74,14 @@ describe('how sharp the first picture is', () => {
         }
     });
 
-    test.each([false, true])('a wrong guess is made good (handheld: %p)', (handheld) => {
+    test('a wrong guess is made good', () => {
         const quick = { fixed: 0.1, refresh: PLAIN, seconds: 40, whole: 6 };
-        const shy = play([quick], { handheld, price: { fixed: 0, whole: 90 } });
+        const shy = play([quick], { handheld: true, price: { fixed: 0, whole: 90 } });
         expect(find_sharp(since(shy, 20))).toBe(1);
 
         const slow = { fixed: 0.1, refresh: PLAIN, seconds: 20, whole: 60 };
-        const bold = play([slow], { handheld, price: { fixed: 0, whole: 1 } });
+        const bold = play([slow], { handheld: true, price: { fixed: 0, whole: 1 } });
         expect(find_mean(since(bold, 4))).toBeLessThan(1.05 * PLAIN);
-    });
-
-    test.each([120, 140, 160, 190])('a computer keeps it if frame %d and 3 more are late', (at) => {
-        const pace = new Pace(1, false);
-        pace.expect({ fixed: 1, whole: 2 });
-
-        for (let frame = 0; frame < 300; frame += 1) {
-            const late = frame >= at ? frame < at + 4 : false;
-            pace.note(late ? 2.3 * FAST : FAST);
-            expect(pace.detail).toBe(1);
-        }
     });
 });
 
@@ -398,7 +130,7 @@ describe('the first picture of another scene', () => {
     }
 
     test.each(DETAILS)('is a step less sharp on a phone that draws %d of the pixels', (detail) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         const whole = 0.99 * FULL * PLAIN / detail ** 2;
         pace.expect({ fixed: 0, whole });
         expect(pace.detail).toBe(detail);
@@ -413,38 +145,12 @@ describe('the first picture of another scene', () => {
         expect(pace.detail).toBe(detail);
     });
 
-    test('is as sharp as the last on a computer', () => {
-        const pace = new Pace(1, false);
-        count_changes(pace, 4, heavy);
-        const { detail } = pace;
-        expect(detail).toBeLessThan(1);
-
-        pace.change();
-        expect(pace.detail).toBe(detail);
-    });
-
-    test('is soon as sharp again on a computer that something else holds up', () => {
-        const pace = new Pace(1, false);
-        pace.expect(find_price({ ...heavy, whole: 20 }));
-        const { detail } = pace;
-
-        for (let scene = 0; scene < 4; scene += 1) {
-            expect(hold_up(pace, 600)).toBeGreaterThan(0);
-            expect(pace.detail).toBe(detail);
-
-            pace.forget();
-        }
-    });
-
     test.each([
-        [600, 'change', false],
-        [600, 'change', true],
-        [1500, 'change', false],
-        [1500, 'change', true],
-        [3000, 'forget', false],
-        [3000, 'forget', true],
-    ] as const)('is judged anew after %d late frames (%s, handheld: %p)', (frames, tell, held) => {
-        const pace = new Pace(1, held);
+        [600, 'change'],
+        [1500, 'change'],
+        [3000, 'forget'],
+    ] as const)('is judged anew after %d late frames (%s)', (frames, tell) => {
+        const pace = new Pace(1, true, never_time);
         pace.expect(find_price({ ...heavy, whole: 20 }));
         expect(hold_up(pace, frames)).toBeGreaterThan(0);
 
@@ -454,7 +160,7 @@ describe('the first picture of another scene', () => {
     });
 
     test('is tried less often once sharper pictures were late', () => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect(find_price(heavy));
         const first = count_changes(pace, 60, heavy);
         pace.change();
@@ -465,7 +171,7 @@ describe('the first picture of another scene', () => {
     });
 
     test.each([4, 12, 30, 90])('is judged anew if none helped for %d seconds before', (seconds) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         const light = { fixed: 0, refresh: PLAIN, whole: 20 };
         pace.expect(find_price(light));
         count_changes(pace, 2, light);
@@ -477,7 +183,7 @@ describe('the first picture of another scene', () => {
     });
 
     test('is no softer for long under a power saver', () => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         const saver = { fixed: 1, refresh: 2 * PLAIN, whole: PLAIN };
         pace.expect({ fixed: 0, whole: PLAIN });
         const first = count_changes(pace, 20, saver);
@@ -499,7 +205,7 @@ describe('a phone with a fast screen', () => {
         [[49, 42, 8, 1]],
         [[74, 18, 8]],
     ])('keeps its detail when its frames are uneven but quick (%j)', (shares) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect(price);
         const { detail } = pace;
         const random = create_random(shares.length);
@@ -519,7 +225,7 @@ describe('a phone with a fast screen', () => {
     });
 
     test.each([0, 3, 6, 9])('gets sharper although its clock wobbles by %d ms', (wobble) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect(price);
         const { detail } = pace;
         const random = create_random(5);
@@ -538,7 +244,7 @@ describe('a phone with a fast screen', () => {
     });
 
     test.each([50, 66, 99, 300])('keeps its detail if one frame a second takes %d ms', (stall) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect(price);
         const { detail } = pace;
         const seen: number[] = [];
@@ -573,16 +279,13 @@ describe('a phone with a fast screen', () => {
 });
 
 describe('a try for a sharper picture', () => {
-    const screens = [
-        [false, { refresh: PLAIN }],
-        [true, { refresh: PHONE_REFRESH, shown: 2 }],
-    ] as const;
+    const screen = { refresh: PHONE_REFRESH, shown: 2 };
 
-    test.each(screens)('that fails is undone if no softer one helped (%p)', (handheld, screen) => {
+    test('that fails is undone if no softer one helped', () => {
         for (const whole of [60, 97, 125]) {
             const busy = { ...screen, fixed: 1, seconds: 20, whole: 1.25 * PLAIN };
             const calm = { ...screen, fixed: 0.01, seconds: 60, whole };
-            const frames = play([busy, calm], { handheld, price: find_price(calm) });
+            const frames = play([busy, calm], { handheld: true, price: find_price(calm) });
             let slowest = 0;
             let spent = 0;
 
@@ -596,9 +299,10 @@ describe('a try for a sharper picture', () => {
         }
     });
 
-    test.each([false, true])('that fails costs few late pictures (handheld: %p)', (handheld) => {
+    test('that fails costs few late pictures', () => {
         const slow = { fixed: 0.05, queue: 0, refresh: PLAIN, whole: 60 };
-        const frames = play([{ ...slow, seconds: 120 }], { handheld, price: find_price(slow) });
+        const phone = { handheld: true, price: find_price(slow) };
+        const frames = play([{ ...slow, seconds: 120 }], phone);
         const best = DETAILS.find((detail) => draw(slow, detail) <= PLAIN);
         const tries = frames.filter(({ detail }) => detail > Number(best));
         const begun = tries.filter((frame) => {
@@ -616,7 +320,7 @@ describe('a try for a sharper picture', () => {
         [0.44, 52],
         [0.25, 160],
     ])('that is late now and then is given up in a third of a second (%d)', (detail, whole) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 4.8, whole });
         expect(pace.detail).toBe(detail);
 
@@ -687,12 +391,10 @@ describe('softer pictures that did not help', () => {
     }
 
     test.each([
-        [0.9, 0, 1000, false],
-        [0.9, 0, 1000, true],
-        [0.4, 2000, 3000, false],
-        [0.4, 2000, 3000, true],
-    ])('are back if %d of the sharp ones are late (%d to %d ms, %p)', (late, least, most, held) => {
-        const pace = new Pace(1, held);
+        [0.9, 0, 1000],
+        [0.4, 2000, 3000],
+    ])('are back if %d of the sharp ones are late (%d to %d ms)', (late, least, most) => {
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 0, whole: 20 });
         const softest = give_up(pace);
         const spent = wait(pace, late, (detail) => detail === softest);
@@ -703,12 +405,10 @@ describe('softer pictures that did not help', () => {
     });
 
     test.each([
-        [LATE, 4000, true],
-        [0.25, 4000, true],
-        [LATE, 60_000, false],
-        [0.25, 60_000, false],
-    ])('stay away if %d of the sharp ones are late (%d ms, handheld: %p)', (late, least, held) => {
-        const pace = new Pace(1, held);
+        [LATE, 4000],
+        [0.25, 4000],
+    ])('stay away if %d of the sharp ones are late (%d ms)', (late, least) => {
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 0, whole: 20 });
         const { detail } = pace;
         give_up(pace);
@@ -718,11 +418,8 @@ describe('softer pictures that did not help', () => {
         expect(spent).toBeLessThan(3 * least);
     });
 
-    test.each([
-        [4000, true],
-        [60_000, false],
-    ])('are compared for two seconds and not again for %d ms (handheld: %p)', (least, held) => {
-        const pace = new Pace(1, held);
+    test('are compared for two seconds and not again for four', () => {
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 0, whole: 20 });
         const { detail } = pace;
         give_up(pace);
@@ -736,7 +433,7 @@ describe('softer pictures that did not help', () => {
 
         expect(spent).toBeLessThan(3000);
         expect(pace.detail).toBe(detail);
-        expect(spent + wait(pace, 0.9, (now) => now !== detail)).toBeGreaterThan(least);
+        expect(spent + wait(pace, 0.9, (now) => now !== detail)).toBeGreaterThan(4000);
     });
 });
 
@@ -763,7 +460,7 @@ describe('a picture softer than any on a computer', () => {
     });
 
     test.each(slow)('is never drawn by a computer (%d, %d Hz)', (_, __, computer) => {
-        const frames = play([{ ...computer, seconds: 60 }], { price: find_price(computer) });
+        const frames = play([{ ...computer, seconds: 60 }]);
 
         expect(Math.min(...frames.map(({ detail }) => detail))).toBe(plain);
     });
@@ -782,7 +479,7 @@ describe('a picture softer than any on a computer', () => {
         [1.2, 0.25],
         [1.5, 0.21],
     ])('comes first only on a phone that is far too slow (%d frames)', (frames, detail) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 0, whole: frames * PLAIN / plain ** 2 });
 
         expect(pace.detail).toBe(detail);
@@ -798,7 +495,7 @@ describe('a picture softer than any on a computer', () => {
     });
 
     test.each(DETAILS_SOFT)('gets no softer in another scene (%d)', (detail) => {
-        const pace = new Pace(1, true);
+        const pace = new Pace(1, true, never_time);
         pace.expect({ fixed: 0, whole: 0.99 * FULL * PLAIN / detail ** 2 });
         expect(pace.detail).toBe(detail);
 
@@ -810,7 +507,7 @@ describe('a picture softer than any on a computer', () => {
 describe('a phone that is never in time', () => {
     test.each([1, 1.5, 2, 3])('goes on at %d frames for each picture', (share) => {
         for (let stall = 2 * PLAIN; stall < 150; stall += 0.7) {
-            const pace = new Pace(1, true);
+            const pace = new Pace(1, true, never_time);
             pace.expect({ fixed: 0, whole: 2000 });
 
             for (let frame = 0; frame < 400; frame += 1) pace.note(share * stall);
@@ -824,7 +521,7 @@ describe('a frame that was spent on loading', () => {
     const price = { fixed: 0, whole: 0.99 * FULL * PLAIN };
 
     test.each([false, true])('costs no detail (handheld: %p)', (handheld) => {
-        const pace = new Pace(1, handheld);
+        const pace = new Pace(1, handheld, () => price.whole);
         pace.expect(price);
 
         for (let frame = 0; frame < 600; frame += 1) {
@@ -838,7 +535,7 @@ describe('a frame that was spent on loading', () => {
     });
 
     test.each([false, true])('does not hide the late ones (handheld: %p)', (handheld) => {
-        const pace = new Pace(1, handheld);
+        const pace = new Pace(1, handheld, () => 2 * PLAIN * pace.detail ** 2);
         pace.expect(price);
         let spent = 0;
 
@@ -853,5 +550,71 @@ describe('a frame that was spent on loading', () => {
 
         expect(spent).toBeGreaterThan(0);
         expect(spent).toBeLessThan(1500);
+    });
+});
+
+describe('a picture of another size', () => {
+    test('is judged anew on a computer', () => {
+        let whole = 12;
+        const pace = new Pace(1, false, () => whole * pace.detail ** 2);
+        pace.resize(1e6);
+
+        for (let frame = 0; frame < 3000; frame += 1) {
+            pace.note(frame % 3 === 2 ? 2 * PLAIN : PLAIN);
+        }
+
+        whole = 120;
+        pace.resize(1e7);
+        let spent = 0;
+
+        for (let frame = 0; frame < FRAMES_MAX; frame += 1) {
+            const cost = whole * pace.detail ** 2;
+
+            if (cost <= PLAIN) break;
+
+            const stall = PLAIN * Math.ceil(cost / PLAIN);
+            pace.note(stall);
+            spent += stall;
+        }
+
+        expect(whole * pace.detail ** 2).toBeLessThanOrEqual(PLAIN);
+        expect(spent).toBeLessThan(2000);
+    });
+
+    test('gets every pixel within a second if it is quicker', () => {
+        let whole = 60;
+        const pace = new Pace(1, false, () => whole * pace.detail ** 2);
+        pace.resize(1e7);
+
+        for (let frame = 0; frame < 600; frame += 1) {
+            pace.note(PLAIN * Math.ceil(whole * pace.detail ** 2 / PLAIN));
+        }
+
+        expect(pace.detail).toBeLessThan(1);
+
+        whole = 6;
+        pace.resize(1e6);
+
+        for (let now = 0; now < 1000; now += PLAIN) pace.note(PLAIN);
+
+        expect(pace.detail).toBe(1);
+    });
+
+    test('changes nothing on a phone', () => {
+        const random = create_random(7);
+        const paces = [new Pace(1, true, never_time), new Pace(1, true, never_time)] as const;
+        const [resized, plain] = paces;
+
+        for (let frame = 0; frame < 20_000; frame += 1) {
+            const stall = PLAIN * (random() < 0.2 ? 2 : 1);
+
+            if (frame % 50 === 0) resized.resize(1 + Math.floor(1e6 * random()));
+
+            for (const pace of paces) pace.note(stall);
+
+            expect(resized.detail).toBe(plain.detail);
+        }
+
+        expect(plain.detail).toBeLessThan(1);
     });
 });

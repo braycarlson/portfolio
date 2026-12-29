@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 import { assert } from '@/assert';
-import { type Renderer, read_renderer } from '../renderer';
+import { answer_media, close_browser, DEVICES } from '@/composables/__tests__/browser';
+import { is_handheld, type Renderer, read_renderer } from '../renderer';
 
 const NAME_HIDDEN = 'WebKit WebGL';
 const RENDERER = 0x1f01;
@@ -67,6 +68,24 @@ function describe_kind(kind: string): Renderer {
 
     return { mobile: kind === 'mobile', software: kind === 'software' };
 }
+
+describe('a device', () => {
+    afterEach(close_browser);
+
+    test.each([
+        ['computer', false],
+        ['computer_bare', false],
+        ['phone', true],
+        ['phone_hovering', true],
+        ['tablet_pen', true],
+    ] as const)('that is a %s is held in a hand: %p', (name, held) => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            matches: answer_media(query, DEVICES[name]),
+        }));
+
+        expect(is_handheld()).toBe(held);
+    });
+});
 
 describe('the name of a graphics chip', () => {
     test.each(RENDERERS)('tells what "%s" is', (name, kind) => {

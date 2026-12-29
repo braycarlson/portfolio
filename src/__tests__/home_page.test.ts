@@ -4,12 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { build } from 'vite';
 import { assert } from '@/assert';
-
-const PHILOSOPHY_PAGES: readonly string[] = Object.freeze([
-    'power-of-ten',
-    'testing',
-    'tigerstyle',
-]);
+import { HOME, STORIES } from '@/philosophy/stories';
 
 const PROJECT = path.resolve(import.meta.dir, '../..');
 const TEXT_EXTENSIONS: readonly string[] = Object.freeze(['.css', '.html', '.js']);
@@ -56,12 +51,21 @@ describe('the home page', () => {
     test('links to every philosophy page', async () => {
         const page = await read('index.html');
 
-        for (const name of PHILOSOPHY_PAGES) {
-            const target = await readFile(path.join(PROJECT, name, 'index.html'), 'utf8');
+        for (const { href, name } of STORIES) {
+            const target = await readFile(path.join(PROJECT, href, 'index.html'), 'utf8');
 
             expect(target).toContain('<title>');
-            expect(page).toContain(`href="/${name}/"`);
+            expect(page).toContain(`href="${href}"`);
+            expect(page).toContain(name);
         }
+    });
+
+    test('has the place that every philosophy page leads back to', async () => {
+        const page = await read('index.html');
+        const [address, id] = HOME.split('#');
+
+        expect(address).toBe('/');
+        expect(page).toContain(`id="${id}"`);
     });
 
     test('arrives without the email address', async () => {

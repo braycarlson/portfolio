@@ -1,10 +1,7 @@
 import { assert } from '@/assert';
-import { clamp } from '@/philosophy/engine/easing';
 import type { Clip } from './clips';
 
-const GLOW_FULL = 0.12;
 const HAND_LATER = 0.6;
-const LISTEN = 1024;
 const OPEN = 2.2;
 const SETTLES = 4;
 
@@ -12,8 +9,6 @@ export class Desk {
     public readonly context: BaseAudioContext;
     public readonly floor: GainNode;
     public readonly hand: GainNode;
-    private readonly heard = new Float32Array(LISTEN);
-    private readonly listener: AnalyserNode;
 
     constructor(context: BaseAudioContext) {
         assert(context.sampleRate > 0, 'the sound has no speed');
@@ -29,13 +24,9 @@ export class Desk {
         this.floor = context.createGain();
         this.floor.gain.value = 0;
         this.hand = context.createGain();
-        this.listener = context.createAnalyser();
-        this.listener.fftSize = LISTEN;
         this.floor.connect(guard);
         this.hand.connect(guard);
         guard.connect(context.destination);
-        guard.connect(this.listener);
-        assert(this.heard.length === LISTEN, 'nobody listens');
     }
 
     public open_hall(walls: AudioBuffer, level: number): GainNode {
@@ -50,17 +41,6 @@ export class Desk {
         entrance.connect(echo).connect(this.floor);
 
         return entrance;
-    }
-
-    public read_glow(): number {
-        this.listener.getFloatTimeDomainData(this.heard);
-
-        const power = this.heard.reduce((sum, value) => sum + value ** 2, 0) / LISTEN;
-        const glow = clamp(Math.sqrt(power) / GLOW_FULL, 0, 1);
-        assert(power >= 0, 'the sound has no power');
-        assert(glow <= 1, 'the lantern glows no brighter than bright');
-
-        return glow;
     }
 
     public rest(seconds: number): void {

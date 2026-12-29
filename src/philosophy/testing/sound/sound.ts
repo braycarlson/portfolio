@@ -139,10 +139,6 @@ export class Sound {
         }
     }
 
-    public read_glow(): number {
-        return this.awake ? this.desk.read_glow() : 0;
-    }
-
     public async rest(): Promise<void> {
         assert(REST_LONG > FADE_REST, 'the sound is not cut, it is faded');
 

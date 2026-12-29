@@ -103,7 +103,7 @@ const CHAIN: Shot = Object.freeze({
 } as const);
 
 const ROOM: Shot = Object.freeze({
-    angle: 30,
+    angle: 31,
     eye: [3, 17, 49.5],
     goal: [2.5, 11.8, 1.5],
     shift: [0, 0],

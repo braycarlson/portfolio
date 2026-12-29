@@ -36,12 +36,11 @@ import hunt_paint from '@/assets/images/hunt_paint.avif?no-inline';
 import power_of_ten from '@/assets/images/power_of_ten.avif';
 import tigerstyle from '@/assets/images/tigerstyle.avif';
 import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
+import { POWER_OF_TEN, TESTING, TIGERSTYLE, type Story } from '@/philosophy/stories';
 import { prefetch_pages } from '@/prefetch';
 
-interface Philosophy {
+interface Philosophy extends Story {
     readonly art: string;
-    readonly href: string;
-    readonly name: string;
     readonly paint: string;
     readonly text: string;
 }
@@ -50,23 +49,20 @@ const ART_MARGIN = '600px';
 
 const PHILOSOPHIES: readonly Philosophy[] = Object.freeze([
     {
+        ...POWER_OF_TEN,
         art: power_of_ten,
-        href: '/power-of-ten/',
-        name: 'The Power of Ten',
         paint: paint_glow('#7fa6dc'),
         text: 'NASA’s ten rules for code that must never fail, as a ball on ten stepping stones.',
     },
     {
+        ...TIGERSTYLE,
         art: tigerstyle,
-        href: '/tigerstyle/',
-        name: 'TigerStyle',
         paint: paint_glow('#a585f2'),
         text: 'TigerBeetle’s fifteen rules for writing software, as one night in a jazz club.',
     },
     {
+        ...TESTING,
         art: hunt,
-        href: '/testing/',
-        name: 'The Hunt',
         paint: `url(${hunt_paint}) center / cover`,
         text: 'How I test software, as a journey with two cats that hunt bugs.',
     },

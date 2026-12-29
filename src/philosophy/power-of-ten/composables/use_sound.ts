@@ -1,13 +1,13 @@
 import { computed, onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { useDocumentVisibility, useEventListener, useStorage } from '@vueuse/core';
+import { useDocumentVisibility, useEventListener } from '@vueuse/core';
 import { assert } from '@/assert';
+import { use_sound_choice } from '@/philosophy/composables/use_sound_choice';
 import { Speaker } from '@/philosophy/sound/speaker';
 import { find_chord, find_tune } from '@/philosophy/sound/tuning';
+import { is_sound_switch } from '@/philosophy/sound_switch';
 import { PAGES, type Page } from '../content';
 import type { Heard } from '@/philosophy/engine/stage';
 import type { Place } from '../place';
-
-const STORAGE_KEY = 'power-of-ten-sound';
 
 export interface Sound {
     readonly audible: ComputedRef<boolean>;
@@ -16,19 +16,10 @@ export interface Sound {
 }
 
 export interface SoundOptions {
-    readonly button: Readonly<Ref<{ readonly $el: HTMLElement } | null>>;
     readonly frozen: Readonly<Ref<boolean>>;
     readonly page: Readonly<Ref<Page>>;
     readonly place: Readonly<Ref<Place>>;
     readonly waiting: Readonly<Ref<boolean>>;
-}
-
-function is_mute_key(event: KeyboardEvent): boolean {
-    assert(event instanceof KeyboardEvent, 'only a key can be pressed');
-
-    if (event.key.toLowerCase() !== 'm') return false;
-
-    return ![event.altKey, event.ctrlKey, event.metaKey, event.repeat].includes(true);
 }
 
 function is_pressable(target: EventTarget | null): boolean {
@@ -37,13 +28,12 @@ function is_pressable(target: EventTarget | null): boolean {
     return target instanceof Element ? target.closest('a, button') !== null : false;
 }
 
-export function use_sound({ button, frozen, page, place, waiting }: SoundOptions): Sound {
-    assert(button.value === null, 'the sound is set up before the page is');
+export function use_sound({ frozen, page, place, waiting }: SoundOptions): Sound {
     assert(typeof frozen.value === 'boolean', 'the picture stands still or it moves');
     assert(page.value.steps.length > place.value.step, 'the page has fewer steps');
     assert(typeof waiting.value === 'boolean', 'the picture is loading or it is here');
 
-    const wanted = useStorage(STORAGE_KEY, true);
+    const wanted = use_sound_choice();
     const speaker = new Speaker(wanted.value);
     const started = ref(false);
     const visibility = useDocumentVisibility();
@@ -60,14 +50,6 @@ export function use_sound({ button, frozen, page, place, waiting }: SoundOptions
         speaker.hear(heard);
     }
 
-    function is_on_button(target: EventTarget | null): boolean {
-        assert(target !== undefined, 'something is pressed somewhere');
-
-        const on_button = target instanceof Node ? button.value?.$el.contains(target) : false;
-
-        return on_button ?? false;
-    }
-
     function start(): void {
         started.value = true;
         speaker.start();
@@ -79,16 +61,12 @@ export function use_sound({ button, frozen, page, place, waiting }: SoundOptions
         start();
     }
 
-    useEventListener('click', ({ target }: MouseEvent) => {
+    useEventListener(window, 'click', ({ target }: MouseEvent) => {
         if (is_pressable(target)) speaker.tap();
     });
 
-    useEventListener('keydown', (event: KeyboardEvent) => {
-        if (is_mute_key(event)) toggle_sound();
-    });
-
-    useEventListener(['keyup', 'pointerup'], ({ target }: Event) => {
-        if (!is_on_button(target)) start();
+    useEventListener(window, ['keyup', 'pointerup'], (event: Event) => {
+        if (!is_sound_switch(event)) start();
     });
 
     watch(frozen, (is_frozen) => speaker.freeze(is_frozen), { immediate: true });

@@ -4,6 +4,14 @@ import { assert } from '@/assert';
 
 type Measure = (font: string, text: string) => number;
 
+export const DEVICES = Object.freeze({
+    computer: Object.freeze(['(hover: hover)', '(pointer: fine)']),
+    computer_bare: Object.freeze(['(hover: none)', '(pointer: none)']),
+    phone: Object.freeze(['(hover: none)', '(pointer: coarse)']),
+    phone_hovering: Object.freeze(['(hover: hover)', '(pointer: coarse)']),
+    tablet_pen: Object.freeze(['(hover: none)', '(pointer: fine)']),
+});
+
 interface Browser {
     readonly requests: readonly string[];
     readonly storage: FakeStorage;
@@ -106,6 +114,15 @@ function remove(leaf: Leaf): void {
     assert(leaf.parent !== null, 'the leaf was never inserted');
 
     leaf.parent = null;
+}
+
+export function answer_media(query: string, media: readonly string[]): boolean {
+    assert(query.startsWith('('), 'nothing is asked');
+    assert(media.length > 0, 'the device has no features');
+
+    return query.split(', ').some((part) => (
+        part.split(' and ').every((feature) => media.includes(feature))
+    ));
 }
 
 export function close_browser(): void {

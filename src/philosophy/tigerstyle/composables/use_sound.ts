@@ -1,18 +1,14 @@
 import { onUnmounted, watch, type ComputedRef, type Ref } from 'vue';
-import {
-    useDocumentVisibility,
-    useEventListener,
-    useRafFn,
-    useStorage,
-} from '@vueuse/core';
+import { useDocumentVisibility, useEventListener, useRafFn } from '@vueuse/core';
 import { assert } from '@/assert';
+import { use_sound_choice } from '@/philosophy/composables/use_sound_choice';
+import { is_sound_switch } from '@/philosophy/sound_switch';
 import { Speaker } from '../sound/speaker';
 import { StillClock } from '../sound/still';
 import type { Page } from '../content';
 import type { Place } from '../place';
 
 const GESTURES = Object.freeze(['click', 'keydown', 'pointerup', 'touchend'] as const);
-const WANTED = 'tigerstyle-sound';
 
 export interface Club {
     readonly has_picture: () => boolean;
@@ -31,14 +27,14 @@ export function use_sound(club: Club): Speaker {
     const { has_picture, is_still, page, page_after, place, replay } = club;
     const clock = new StillClock();
     const visibility = useDocumentVisibility();
-    const wanted = useStorage(WANTED, false, undefined, { 'writeDefaults': false });
+    const wanted = use_sound_choice();
     const speaker = new Speaker({ create_context, read_pages, replay, wanted });
 
     function read_pages(): readonly string[] {
         return [page.value.id, ...(page_after.value ? [page_after.value.id] : [])];
     }
 
-    useEventListener([...GESTURES], ({ target }: Event) => {
+    useEventListener(window, [...GESTURES], (event: Event) => {
         if (!wanted.value) return;
 
         if (speaker.on.value) {
@@ -47,9 +43,7 @@ export function use_sound(club: Club): Speaker {
             return;
         }
 
-        const mine = target instanceof Element && target.closest('[data-sound]') !== null;
-
-        if (mine) return;
+        if (is_sound_switch(event)) return;
         if (has_picture()) void speaker.start(false);
     });
 

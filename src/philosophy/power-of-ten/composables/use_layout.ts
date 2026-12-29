@@ -6,9 +6,9 @@ import type { Box, Layout } from '@/philosophy/engine/framing';
 type Part = HTMLElement | { readonly $el: HTMLElement } | null;
 
 export interface LayoutParts {
+    readonly bar: Readonly<Ref<Part>>;
     readonly controls: Readonly<Ref<Part>>;
     readonly header: Readonly<Ref<Part>>;
-    readonly name: Readonly<Ref<Part>>;
     readonly script: Readonly<Ref<Part>>;
 }
 
@@ -48,15 +48,15 @@ function find_text(part: Readonly<Ref<Part>>): Box {
     };
 }
 
-function measure({ controls, header, name, script }: LayoutParts): Layout {
+function measure({ bar, controls, header, script }: LayoutParts): Layout {
     assert(controls !== header, 'the controls and the header are two parts');
-    assert(name !== script, 'the name and the script are two parts');
+    assert(bar !== script, 'the bar and the script are two parts');
 
     return {
+        bar_bottom: find_element(bar)?.getBoundingClientRect().bottom ?? 0,
         controls_top: find_element(controls)?.getBoundingClientRect().top ?? innerHeight,
         header: find_text(header),
         height: innerHeight,
-        name_bottom: find_element(name)?.getBoundingClientRect().bottom ?? 0,
         script: find_box(script),
         width: innerWidth,
     };

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, spyOn, test, vi } from 'bun:test';
 import { assert } from '@/assert';
-import { close_browser } from '@/composables/__tests__/browser';
+import { answer_media, close_browser, DEVICES } from '@/composables/__tests__/browser';
+import { QUERY_HANDHELD } from '@/philosophy/engine/renderer';
 import { Stage } from '@/philosophy/engine/stage';
 import { TILE_KINDS } from '@/philosophy/engine/tiles';
 import { at, type Pair } from '@/philosophy/engine/vector';
@@ -22,22 +23,21 @@ const FRAME_MS = 1000 / 60;
 const FRAMES_MOST = 200;
 const LATE_SHARE = 0.9;
 const LAYOUT = layout_of(LAPTOP);
-const MEDIA_HANDHELD = '(hover: none), (pointer: coarse)';
-const MEDIA_HOVERING = Object.freeze(['(hover: hover)', '(pointer: coarse)']);
-const MEDIA_PEN = Object.freeze(['(hover: none)', '(pointer: fine)']);
 const MEGAPIXEL = 1e6;
 const OTHER_PAGE = 3;
 const PAGE = 1;
 const PAGE_SHORT = 0;
 const REST_FRAMES = 40;
 const SLOW_MS = 80;
+const SMALL: Pair = Object.freeze([300, 200] as const);
 const SMALLER: Pair = Object.freeze([800, 500] as const);
+const SOFTWARE_SHARE = 0.2;
 const WHOLE: Pair = Object.freeze([LAYOUT.width, LAYOUT.height] as const);
 
 const COMPUTER = Object.freeze({
     busy: false,
     hidden: false,
-    media: Object.freeze(['(hover: hover)', '(pointer: fine)']),
+    media: DEVICES.computer,
     mobile: false,
     price: 0,
     still: false,
@@ -45,7 +45,7 @@ const COMPUTER = Object.freeze({
 
 const PHONE = Object.freeze({
     ...COMPUTER,
-    media: Object.freeze(['(hover: none)', '(pointer: coarse)']),
+    media: DEVICES.phone,
     mobile: true,
 });
 
@@ -61,6 +61,7 @@ interface Device {
     readonly media: readonly string[];
     readonly mobile: boolean;
     readonly price: number;
+    readonly software?: boolean;
     readonly still: boolean;
 }
 
@@ -72,9 +73,10 @@ class FakeGpu {
     public readonly gl = new Proxy({}, { get: this.read_name.bind(this) });
     public readonly kinds = new Set<number>();
     public readonly light = 1;
+    public readonly marks: number[] = [];
     public readonly mobile: boolean;
     public readonly sizes: Pair[] = [];
-    public readonly software = false;
+    public readonly software: boolean;
     public spent = 0;
 
     public readonly blend = run_now;
@@ -89,14 +91,16 @@ class FakeGpu {
     private readonly price: number;
     private readonly sources: string[] = [];
 
-    constructor({ busy, mobile, price }: Device) {
+    constructor({ busy, mobile, price, software = false }: Device) {
         assert(typeof busy === 'boolean', 'a browser stops for a program or it does not');
         assert(typeof mobile === 'boolean', 'the chip is made for phones or it is not');
         assert(price >= 0, 'nobody is paid for a picture');
+        assert(typeof software === 'boolean', 'there is a graphics chip or there is none');
 
         this.busy = busy;
         this.mobile = mobile;
         this.price = price;
+        this.software = software;
     }
 
     private is_lost(): boolean {
@@ -216,6 +220,12 @@ class FakeGpu {
         this.sizes.push([Number(width), Number(height)]);
         this.spent += this.price * Number(width) * Number(height) / MEGAPIXEL;
     }
+
+    public wait(): void {
+        assert(this.spent >= 0, 'the clock ran backwards');
+
+        this.marks.push(this.sizes.length);
+    }
 }
 
 class FakeWindow {
@@ -233,6 +243,7 @@ class FakeWindow {
     public readonly gpu: FakeGpu;
     public reloads = 0;
     public readonly stage: Stage;
+    public timed = 0;
     public tried = 0;
     public weight = 0;
 
@@ -251,7 +262,7 @@ class FakeWindow {
         const { canvas, frames, seen } = this;
         const gpu = new FakeGpu(device);
         this.gpu = gpu;
-        this.handheld = device.mobile || answer(MEDIA_HANDHELD, device).matches;
+        this.handheld = device.mobile || answer_media(QUERY_HANDHELD, device.media);
 
         class FakeResizeObserver {
             public readonly disconnect = ignore;
@@ -331,7 +342,14 @@ class FakeWindow {
 
             await Bun.sleep(0);
 
-            const sizes = gpu.sizes.slice(before).map((size) => size.join());
+            const marks = gpu.marks.splice(0);
+            const drawn = gpu.sizes.slice(before);
+            const timed = Math.max(before, ...marks) - Math.min(...marks, gpu.sizes.length);
+
+            if (marks.length > 0) drawn.splice(Math.min(...marks) - before, timed);
+
+            this.timed += Math.max(0, timed);
+            const sizes = drawn.map((size) => size.join());
             const whole = sizes.filter((size) => size === `${canvas.width},${canvas.height}`);
             const tried = sizes.length - whole.length;
             assert(whole.length <= 1, 'a picture is drawn once in a frame');
@@ -377,7 +395,7 @@ function answer(query: string, { media, still }: Device): MediaQueryList {
     assert(typeof still === 'boolean', 'things may move or they may not');
 
     const wishes = still ? ['(prefers-reduced-motion: reduce)'] : [];
-    const matches = query.split(', ').some((part) => [...media, ...wishes].includes(part));
+    const matches = answer_media(query, [...media, ...wishes]);
 
     return Object.assign(new EventTarget(), { matches }) as MediaQueryList;
 }
@@ -630,8 +648,9 @@ describe('the first picture that anybody sees', () => {
     test.each<[string, Device, boolean]>([
         ['a phone that is fast', { ...PHONE, price: 5 }, true],
         ['a phone with an unknown chip', { ...PHONE, mobile: false }, true],
-        ['a phone with a pen', { ...COMPUTER, media: MEDIA_PEN }, true],
-        ['a phone that hovers', { ...COMPUTER, media: MEDIA_HOVERING }, true],
+        ['a phone with a pen', { ...COMPUTER, media: DEVICES.tablet_pen }, true],
+        ['a phone that hovers', { ...COMPUTER, media: DEVICES.phone_hovering }, true],
+        ['a computer without a mouse', { ...COMPUTER, media: DEVICES.computer_bare }, false],
         ['a laptop with the chip of a phone', { ...COMPUTER, mobile: true }, true],
         ['a phone while nobody looks', { ...PHONE, hidden: true, price: 100 }, true],
         ['a computer, which draws nothing only to try it', { ...COMPUTER, price: 100 }, false],
@@ -652,8 +671,8 @@ describe('a picture that is slow while the curtain rises', () => {
     afterEach(close_browser);
 
     test.each<[string, Device]>([
-        ['a computer', COMPUTER],
-        ['a phone', PHONE],
+        ['a computer', { ...COMPUTER, price: SLOW_MS }],
+        ['a phone', { ...PHONE, price: SLOW_MS }],
     ])('loses detail at once on %s', async (_, device) => {
         const window = new FakeWindow([PAGE], device);
         window.weight = SLOW_MS;
@@ -666,6 +685,54 @@ describe('a picture that is slow while the curtain rises', () => {
         window.stage.dispose();
 
         expect(width).toBeLessThan(LAYOUT.width);
+        expect(window.canvas.width).toBeLessThan(LAYOUT.width);
+    });
+
+    test.each<[string, Device]>([
+        ['a computer', { ...COMPUTER, price: 1 }],
+        ['a phone', { ...PHONE, price: 1 }],
+    ])('keeps every pixel on %s that something else holds up', async (_, device) => {
+        const window = new FakeWindow([PAGE], device);
+        window.stage.show(find_source(PAGE), 0);
+        await window.draw(REST_FRAMES);
+        window.weight = SLOW_MS;
+        await window.draw(4 * REST_FRAMES);
+        window.stage.dispose();
+
+        expect(window.timed).toBeGreaterThan(0);
+        expect(window.timed).toBeLessThan(0.2 * REST_FRAMES);
+        expect(window.canvas.width).toBe(LAYOUT.width);
+    });
+
+    test('has one size on a computer without a graphics chip and is never timed', async () => {
+        const device = { ...COMPUTER, price: 10 * SLOW_MS, software: true };
+        const window = new FakeWindow([PAGE], device);
+        window.weight = 10 * SLOW_MS;
+        window.stage.show(find_source(PAGE), 0);
+        await window.draw(REST_FRAMES);
+        const { width } = window.canvas;
+        await window.draw(4 * REST_FRAMES);
+        window.stage.dispose();
+
+        expect(window.timed).toBe(0);
+        expect(window.canvas.width).toBe(width);
+        expect(width).toBe(Math.round(SOFTWARE_SHARE * LAYOUT.width));
+    });
+
+    test('is as soon in time in a window that grew', async () => {
+        const window = new FakeWindow([PAGE], { ...COMPUTER, price: SLOW_MS });
+        window.stage.show(find_source(PAGE), 0);
+        window.resize(SMALL);
+        await window.draw(REST_FRAMES);
+        window.weight = 20 * SLOW_MS;
+        await window.draw(REST_FRAMES);
+        const { width } = window.canvas;
+        window.weight = SLOW_MS;
+        window.resize([LAYOUT.width, LAYOUT.height]);
+        await window.draw(REST_FRAMES);
+        window.stage.dispose();
+
+        expect(width).toBe(SMALL[0]);
         expect(window.canvas.width).toBeLessThan(LAYOUT.width);
     });
 });

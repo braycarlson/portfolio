@@ -35,7 +35,6 @@ const EXCESS_MAX = 1.1;
 const FADE_CURVE = 2.2;
 const FADE_FRAMES_MAX = 600;
 const FADE_SECONDS = 0.6;
-const FRAME_SECONDS = 1 / 60;
 const FRAME_SECONDS_MAX = 0.05;
 const FRAMES_MAX = 2 ** 40;
 const GROWTH_MAX = 2.5;
@@ -73,11 +72,12 @@ export class Night {
     private readonly handheld = is_handheld();
     private readonly library: Library;
     private readonly limiter = new FrameLimiter(this.handheld);
-    private readonly pace = new Pace(1, this.handheld);
+    private readonly pace = new Pace(1, this.handheld, () => this.time_again());
     private readonly stage: Stage;
     private base_ms = 0;
     private casts: readonly Cast[] = [];
     private check_at = CHECK_SECONDS;
+    private drawn: Picture | null = null;
     private fade = 0;
     private growth = 1;
     private last = 0;
@@ -91,9 +91,11 @@ export class Night {
     private share = 1;
     private shown = '';
     private since = 0;
+    private sized = 1;
     private started = 0;
     private step = 0;
     private trip_ms = Infinity;
+    private whole = 1;
 
     constructor(canvas: HTMLCanvasElement, library: Library, stage: Stage, still: boolean) {
         assert(canvas.isConnected, 'the canvas is not on the page');
@@ -183,6 +185,7 @@ export class Night {
 
     public fit(): void {
         this.share = this.scene && this.load_ms > 0 ? this.find_share(this.scene.peak) : 1;
+        this.sized = devicePixelRatio * this.pace.detail;
         this.resize(this.share * this.pace.detail);
 
         if (this.still) this.redraw();
@@ -313,6 +316,7 @@ export class Night {
 
         this.casts = [];
         this.check_at = CHECK_SECONDS;
+        this.drawn = null;
         this.scene = scene;
         this.shown = this.place.id;
         this.since = 0;
@@ -479,8 +483,11 @@ export class Night {
         const [wide, tall] = this.full;
         const least = this.handheld ? SHARE_HANDHELD_MIN : SHARE_MIN;
         const scale = Math.max(least, share);
-        this.canvas.width = Math.round(wide * scale);
-        this.canvas.height = Math.round(tall * scale);
+        const [height, width] = [Math.round(tall * scale), Math.round(wide * scale)];
+        this.whole = wide * tall;
+
+        if (this.canvas.width !== width) this.canvas.width = width;
+        if (this.canvas.height !== height) this.canvas.height = height;
     }
 
     private async settle(): Promise<void> {
@@ -550,6 +557,7 @@ export class Night {
         const picture = this.advance(spent);
         this.check(picture);
         this.stage.draw(picture, this.shine);
+        this.drawn = picture;
         this.tell(picture, leaving);
     }
 
@@ -585,6 +593,14 @@ export class Night {
         return Math.max(MEASURE_MS_MIN, (least - this.trip_ms) / together);
     }
 
+    private time_again(): number {
+        if (this.drawn === null) return 0;
+
+        this.fit();
+
+        return this.time(this.drawn, 1);
+    }
+
     private time_trip(): void {
         const from = performance.now();
         this.stage.finish();
@@ -615,13 +631,12 @@ export class Night {
         assert(stall >= 0, 'time ran backwards');
         assert(this.playing, 'a still picture has no pace');
 
-        const { detail } = this.pace;
-        const least = this.handheld ? 0 : 1000 * FRAME_SECONDS;
+        this.pace.resize(this.whole);
 
         if (this.library.take_work()) this.pace.skip();
-        else this.pace.note(Math.max(stall, least));
+        else this.pace.note(stall);
 
-        if (this.pace.detail !== detail) this.fit();
+        if (devicePixelRatio * this.pace.detail !== this.sized) this.fit();
     }
 }
 

@@ -182,7 +182,6 @@ describe('the switch', () => {
         expect(at(fading, 3)).toBeLessThan(at(fading, 0) * 0.05);
         expect(speaker.on.value).toBe(false);
         expect(speaker.wanted.value).toBe(false);
-        expect(speaker.read_glow()).toBe(0);
         expect(list_names(booth).at(-1)).toBe('lift');
 
         const fades = await ring(booth);
@@ -225,6 +224,21 @@ describe('the switch', () => {
         expect(speaker.on.value).toBe(true);
         expect(at(contexts, 0).sung.length).toBeGreaterThan(length);
         expect(list_names(booth).filter((name) => name === 'air').length).toBe(rooms);
+    });
+
+    test('turns the sound off with one press, and on again with the next one', async () => {
+        const booth = create_booth();
+        const { speaker } = booth;
+        await speaker.start(true);
+        speaker.toggle();
+        await ring(booth);
+        expect(speaker.on.value).toBe(false);
+        expect(speaker.wanted.value).toBe(false);
+
+        speaker.toggle();
+        await ring(booth);
+        expect(speaker.on.value).toBe(true);
+        expect(speaker.wanted.value).toBe(true);
     });
 
     test('sets one needle down, however fast it is pressed', async () => {
@@ -393,7 +407,6 @@ describe('the picture', () => {
         speaker.close();
 
         expect(contexts).toEqual([]);
-        expect(speaker.read_glow()).toBe(0);
     });
 });
 

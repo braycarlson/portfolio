@@ -4,6 +4,7 @@
 
         <section
             v-for="(note, index) in page.steps"
+            :id="`step-${index}`"
             :key="note.name"
             class="note"
             :aria-hidden="index !== step"

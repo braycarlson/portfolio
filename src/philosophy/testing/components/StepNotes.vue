@@ -5,6 +5,7 @@
 
         <section
             v-for="({ heading, height, text }, index) in fitted"
+            :id="`step-${index}`"
             :key="index"
             class="note"
             :aria-hidden="index !== step"

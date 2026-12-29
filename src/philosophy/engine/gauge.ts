@@ -1,5 +1,4 @@
 import { assert } from '@/assert';
-import type { Price } from './pace';
 
 export const CLOCK_RESERVE = 1.3;
 
@@ -8,10 +7,16 @@ const DETAIL_SMALL = 0.3;
 const EASY_MS = 8;
 const ENOUGH_MS = 36;
 const PICTURES_MOST = 4;
+const PICTURES_COARSE_MOST = 8;
 const TURNS_MOST = 3;
 const WARM_MS = 300;
 const WARM_PICTURES_MOST = 16;
 const WARM_TURNS_MOST = 12;
+
+export interface Price {
+    readonly fixed: number;
+    readonly whole: number;
+}
 
 export interface Bench {
     readonly draw: (detail: number) => void;
@@ -42,6 +47,29 @@ export async function find_price(bench: Bench): Promise<Price> {
     const whole = Math.max(0, large - small) / (DETAIL_LARGE ** 2 - DETAIL_SMALL ** 2);
 
     return { fixed: Math.max(0, small - whole * DETAIL_SMALL ** 2), whole };
+}
+
+export function time_drawing(draw: () => void, finish: () => void): number {
+    assert(typeof draw === 'function', 'there is nothing to draw');
+    assert(typeof finish === 'function', 'nobody knows when a picture is done');
+
+    finish();
+    const begun = performance.now();
+    let count = 0;
+    let spent = 0;
+
+    while (count < PICTURES_COARSE_MOST) {
+        draw();
+        finish();
+        count += 1;
+        spent = performance.now() - begun;
+
+        if (spent > 0) break;
+    }
+
+    assert(spent >= 0, 'the clock ran backwards');
+
+    return spent / count;
 }
 
 async function time_picture(bench: Bench, detail: number): Promise<number> {
