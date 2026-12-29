@@ -16,8 +16,7 @@
 
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { usePreferredReducedMotion, useRafFn } from '@vueuse/core';
-import { ease } from '@/philosophy/engine/easing';
+import { use_glow } from '@/philosophy/composables/use_glow';
 
 const { on, read_glow } = defineProps<{
     failure: string;
@@ -27,17 +26,13 @@ const { on, read_glow } = defineProps<{
 }>();
 defineEmits<{ start: []; stop: [] }>();
 const ember = useTemplateRef<HTMLSpanElement>('ember');
-const motion = usePreferredReducedMotion();
-let glow = 0;
 
-useRafFn(({ delta }) => {
-    const goal = motion.value === 'reduce' ? 0.5 : read_glow();
-    const next = on ? ease(glow, goal, goal > glow ? 18 : 5, delta / 1000) : 0;
-
-    if (Math.abs(next - glow) < 0.004) return;
-
-    glow = next;
-    ember.value?.style.setProperty('--glow', glow.toFixed(3));
+use_glow(ember, {
+    falls: 5,
+    is_lit: () => on,
+    read: () => read_glow(),
+    rises: 18,
+    steady: 0.5,
 });
 </script>
 
@@ -73,7 +68,7 @@ dialog[open] ~ .switch {
 }
 
 .switch[data-invites='true'] .ember {
-    animation: smolder 4.6s ease-in-out infinite;
+    animation: smolder 4.6s var(--steps-long, ease-in-out) infinite;
     background: var(--brass);
 }
 

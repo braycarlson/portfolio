@@ -5,11 +5,6 @@ uniform float u_damp;
 uniform int u_lit_count;
 uniform vec4 u_lit[stone_total];
 
-struct Light {
-    vec3 all;
-    float keyed;
-};
-
 vec3 lean_at(vec3 home) {
     return vec3(swell(home + 5.0), swell(home + 11.0), swell(home + 17.0)) - 0.5;
 }
@@ -48,11 +43,17 @@ vec3 stone_light(vec3 spot, vec3 normal) {
     return lit_light * total;
 }
 
-Skin skin_at(Hit hit, vec3 spot, float footprint) {
-    Skin skin = Skin(vec3(0.0), vec3(0.0), hit.normal, 0.0, 0.0);
+void take_skin(vec3 spot, float footprint) {
+    skin_base = vec3(0.0);
+    skin_glow = vec3(0.0);
+    skin_normal = hit_normal;
+    skin_sheen = 0.0;
+    skin_wet = 0.0;
 
-    if (hit.kind == wall) {
-        vec3 home = hit.local + vec3(float(hit.index) * 9.0, 0.0, 0.0);
+    if (hit_kind == nothing || hit_kind == water) return;
+
+    if (hit_kind == wall) {
+        vec3 home = hit_local + vec3(float(hit_index) * 9.0, 0.0, 0.0);
         float near = 1.0 - smoothstep(0.006, 0.030, footprint);
         float broad = swell(home * vec3(0.9, 0.55, 0.9));
         float cloud = swell(home * vec3(2.6, 1.5, 2.6) + 3.0);
@@ -67,7 +68,7 @@ Skin skin_at(Hit hit, vec3 spot, float footprint) {
             + 0.20 * (grit - 0.5)
             - 0.24 * pit;
 
-        float soaked = hit.index == plinth_index ? u_damp : wall_damp(hit.index);
+        float soaked = hit_index == plinth_index ? u_damp : wall_damp(hit_index);
 
         float run = smoothstep(
             0.0,
@@ -77,31 +78,31 @@ Skin skin_at(Hit hit, vec3 spot, float footprint) {
 
         float damp = max(1.0 - smoothstep(0.04, 0.26 + 0.40 * stain, spot.y), run);
 
-        skin.base = mix(vec3(0.190, 0.200, 0.210), vec3(0.222, 0.224, 0.222), cloud)
+        skin_base = mix(vec3(0.190, 0.200, 0.210), vec3(0.222, 0.224, 0.222), cloud)
             * mixed
             * mix(1.0, 0.40, damp);
 
-        skin.normal = normalize(hit.normal + lean_at(home * 34.0) * 0.085 * near);
-        skin.wet = 0.35 * damp + 0.45 * run;
+        skin_normal = normalize(hit_normal + lean_at(home * 34.0) * 0.085 * near);
+        skin_wet = 0.35 * damp + 0.45 * run;
 
-        if (hit.index == plinth_index && hit.normal.y > 0.9) {
-            float off = length(hit.local.xz);
+        if (hit_index == plinth_index && hit_normal.y > 0.9) {
+            float off = length(hit_local.xz);
 
-            skin.glow = warm_light
+            skin_glow = warm_light
                 * u_lamp
                 * 7.0
                 * (1.0 - smoothstep(0.30 - footprint, 0.31 + footprint, off));
         }
-    } else if (hit.kind == stone) {
-        float turn = float(hit.index) * 2.399;
+    } else if (hit_kind == stone) {
+        float turn = float(hit_index) * 2.399;
 
         vec3 home = vec3(
-            cos(turn) * hit.local.x - sin(turn) * hit.local.z,
-            hit.local.y,
-            sin(turn) * hit.local.x + cos(turn) * hit.local.z
+            cos(turn) * hit_local.x - sin(turn) * hit_local.z,
+            hit_local.y,
+            sin(turn) * hit_local.x + cos(turn) * hit_local.z
         );
 
-        home += vec3(float(hit.index) * 1.7 - 7.7, 3.0, 5.0);
+        home += vec3(float(hit_index) * 1.7 - 7.7, 3.0, 5.0);
         float cloud = swell(home * 2.1 + 5.0);
         float layer = dot(home, vec3(1.35, 0.9, 0.35)) + 0.85 * cloud + 0.28 * swell(home * 5.2);
         float band = smoothstep(0.24, 0.76, swell(vec3(layer * 3.1, 2.5, 7.5)));
@@ -109,7 +110,7 @@ Skin skin_at(Hit hit, vec3 spot, float footprint) {
         float strata = mix(0.5, swell(vec3(layer * 17.0, 1.5, 4.5)), close);
         float grain = mix(0.5, swell(home * 27.0), close);
         float seam = 1.0 - smoothstep(0.0, 0.035 + footprint, abs(fract(layer * 0.83) - 0.5));
-        float wear = stone_wear(hit, footprint);
+        float wear = stone_wear(footprint);
         float damp = 1.0 - smoothstep(0.0, 0.05, spot.y);
         vec3 rock = mix(
             vec3(0.098, 0.110, 0.126),
@@ -117,12 +118,12 @@ Skin skin_at(Hit hit, vec3 spot, float footprint) {
             0.65 * band + 0.35 * strata
         );
 
-        skin.base = rock * (0.84 + 0.32 * grain) * (1.0 - 0.95 * wear) * (1.0 - 0.35 * damp);
-        skin.wet = mix(0.5, 1.0, damp) * (1.0 - wear);
-        skin.normal = normalize(hit.normal + lean_at(home * 9.0) * 0.022);
+        skin_base = rock * (0.84 + 0.32 * grain) * (1.0 - 0.95 * wear) * (1.0 - 0.35 * damp);
+        skin_wet = mix(0.5, 1.0, damp) * (1.0 - wear);
+        skin_normal = normalize(hit_normal + lean_at(home * 9.0) * 0.022);
 
-        if (hit.look > 0.0) {
-            vec2 beside = abs(hit.local.xz) / stone_half;
+        if (hit_look > 0.0) {
+            vec2 beside = abs(hit_local.xz) / stone_half;
             float core = 0.42 + 1.05 * exp(-1.9 * dot(beside, beside));
 
             vec3 through = mix(
@@ -138,49 +139,47 @@ Skin skin_at(Hit hit, vec3 spot, float footprint) {
 
             vec3 side = vec3(1.0, 0.40, 0.11)
                 * (0.34 + 0.3 * strata)
-                * exp(5.0 * min(hit.local.y - stone_deep, 0.0));
+                * exp(5.0 * min(hit_local.y - stone_deep, 0.0));
 
-            float top = step(0.5, abs(hit.local.y) - stone_deep + 0.505);
-            skin.glow = hit.look * (1.0 - wear) * mix(side, 1.25 * through * core, top);
+            float top = step(0.5, abs(hit_local.y) - stone_deep + 0.505);
+            skin_glow = hit_look * (1.0 - wear) * mix(side, 1.25 * through * core, top);
         }
-    } else if (hit.kind == ball) {
-        vec3 home = turned_back(hit.normal, u_ball_turns[hit.index]);
-        vec3 center = u_balls[hit.index].xyz;
+    } else if (hit_kind == ball) {
+        vec3 home = turned_back(hit_normal, u_ball_turns[hit_index]);
+        vec3 center = u_balls[hit_index].xyz;
         float inside = 1.0 - smoothstep(0.05, 1.1, distance(center, glass_center));
-        skin.base = vec3(0.80, 0.79, 0.77) * marble_at(home);
+        skin_base = vec3(0.80, 0.79, 0.77) * marble_at(home);
 
-        skin.glow = warm_light
+        skin_glow = warm_light
             * u_lamp
             * inside
-            * (0.17 + 1.6 * exp(-1.9 * (spot.y - center.y + u_balls[hit.index].w)));
-    } else if (hit.kind == cube) {
-        skin.base = vec3(0.78, 0.77, 0.75) * (1.0 - 0.82 * hit.look) * marble_at(hit.local * 1.1);
-    } else if (hit.kind == broken) {
-        skin.normal = normalize(
-            hit.normal + lean_at(hit.local * 26.0) * 0.22 + lean_at(hit.local * 61.0) * 0.16
+            * (0.17 + 1.6 * exp(-1.9 * (spot.y - center.y + u_balls[hit_index].w)));
+    } else if (hit_kind == cube) {
+        skin_base = vec3(0.78, 0.77, 0.75) * (1.0 - 0.82 * hit_look) * marble_at(hit_local * 1.1);
+    } else if (hit_kind == broken) {
+        skin_normal = normalize(
+            hit_normal + lean_at(hit_local * 26.0) * 0.22 + lean_at(hit_local * 61.0) * 0.16
         );
 
-        skin.base = vec3(0.72, 0.71, 0.69) * (0.86 + 0.28 * swell(hit.local * 33.0)) * hit.look;
-    } else if (hit.kind == special) {
-        prop_skin(hit, footprint, skin);
+        skin_base = vec3(0.72, 0.71, 0.69) * (0.86 + 0.28 * swell(hit_local * 33.0)) * hit_look;
+    } else if (hit_kind == special) {
+        prop_skin(footprint);
     } else {
-        skin.base = vec3(0.034, 0.036, 0.040);
+        skin_base = vec3(0.034, 0.036, 0.040);
     }
-
-    return skin;
 }
 
-Light light_at(Hit hit, vec3 spot, vec3 normal) {
+vec3 light_at(vec3 spot, vec3 normal, out float keyed) {
     vec3 to_lamp = glass_center - spot;
     float lamp_far = length(to_lamp);
     to_lamp /= lamp_far;
-    float keyed = key_past(spot, hit.kind);
+    keyed = key_past(spot, hit_kind);
     float lamped = lamp_past(spot, glass_center, 0.6);
     float open = crowd_past(spot);
     vec3 bounced = vec3(0.0);
 
     for (int index = u_first; index < u_ball_count; index += 1) {
-        if (hit.kind == ball && hit.index == index) continue;
+        if (hit_kind == ball && hit_index == index) continue;
 
         vec3 way = u_balls[index].xyz - spot;
         float size = u_balls[index].w;
@@ -219,5 +218,5 @@ Light light_at(Hit hit, vec3 spot, vec3 normal) {
     vec3 all = cold_light * key_power * key + warm_light * u_lamp * lamp_power * lamp;
     all += sky_light(normal) * open + bounced + stone_light(spot, normal);
 
-    return Light(all, keyed);
+    return all;
 }

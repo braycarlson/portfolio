@@ -24,6 +24,8 @@ const PASSES_LEAST = 8;
 const SECONDS = 1.5;
 const SMOKE_PIXELS_MOST = 3840 * 2160;
 const SMOKE_SAMPLES_LEAST = 2;
+const SMOKE_SECONDS = 16;
+const SMOKE_THREADS = 8;
 const STIR = Object.freeze({ place: VECTOR_ZERO, strength: 0, way: VECTOR_ZERO });
 
 interface Levels {
@@ -42,6 +44,15 @@ interface Seen {
     floors: number;
     idle: number;
     resized: number;
+}
+
+interface Smoke {
+    readonly around: number;
+    readonly cells: number;
+    readonly seconds: number;
+    readonly threads: number;
+    readonly triangles: number;
+    readonly width: number;
 }
 
 type Values = ReturnType<FakeGraphics['read']>;
@@ -108,6 +119,77 @@ async function draw_levels(id: string, step: number, height: number): Promise<Le
     stage.draw(at(pictures, 0), 1);
 
     return levels;
+}
+
+async function draw_samples(handheld: boolean): Promise<ReadonlySet<string>> {
+    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+
+    const graphics = new FakeGraphics();
+    const gpu = graphics.open();
+    const stage = new Stage(gpu, await link_programs(gpu), handheld);
+    const scene = await load_scene('assertions', create_library(gpu));
+    Object.assign(graphics.canvas, { height: 90, width: 160 });
+
+    play_run(scene, { frame: FRAME, seconds: 3 * FRAME, started: 0, step: 0 }, (picture) => {
+        for (const cast of picture.casts) cast.settle(FRAME);
+
+        stage.draw(picture, 1);
+    });
+
+    return new Set(graphics.list_samples());
+}
+
+async function draw_threads(handheld: boolean): Promise<Smoke> {
+    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+
+    const graphics = new FakeGraphics();
+    const gpu = graphics.open();
+    const stage = new Stage(gpu, await link_programs(gpu), handheld);
+    const scene = await load_scene('opening', create_library(gpu));
+    const births: number[] = [];
+    const smokes: Smoke[] = [];
+    let clock = 0;
+    let newest = -1;
+
+    function note(): void {
+        const values = graphics.read();
+
+        if (!values.has('u_dense')) return;
+
+        const { corners_drawn: corners, instances_drawn: instances } = graphics;
+        const { height, width } = graphics.read_size(find_image(values, 'u_places'));
+        const row = at(values.get('u_row') as readonly number[], 0);
+        const share = at(values.get('u_sparse') as readonly number[], 0);
+
+        if (row !== newest) births.push(clock);
+
+        newest = row;
+        const born = births[births.length - 1 - corners / SMOKE_THREADS / 6] ?? 0;
+
+        smokes[0] = {
+            around: share * width,
+            cells: height * width,
+            seconds: clock - born,
+            threads: instances * SMOKE_THREADS,
+            triangles: corners * instances / 3,
+            width,
+        };
+    }
+
+    graphics.watch = note;
+
+    const run = { frame: 1 / 60, seconds: SMOKE_SECONDS, started: 0, step: 0 };
+
+    play_run(scene, run, (picture, since) => {
+        clock = since;
+
+        for (const cast of picture.casts) cast.settle(run.frame);
+
+        stage.advance(picture, STIR);
+        stage.draw(picture, 1);
+    });
+
+    return at(smokes, 0);
 }
 
 function find_image(values: Values, name: string): object {
@@ -197,10 +279,13 @@ function watch(graphics: FakeGraphics): Seen {
 afterAll(() => { mock.restore(); });
 
 describe.each(PAGES.map(({ id, steps }) => [id, steps.length] as const))('%s', (id, steps) => {
-    test('is drawn from what the same frame drew before, at any size', async () => {
+    test.each([
+        ['computer', false],
+        ['handheld device', true],
+    ] as const)('is drawn from what the same frame drew before on a %s', async (_, handheld) => {
         const graphics = new FakeGraphics();
         const gpu = graphics.open();
-        const stage = new Stage(gpu, await link_programs(gpu));
+        const stage = new Stage(gpu, await link_programs(gpu), handheld);
         const scene = await load_scene(id, create_library(gpu));
         const before = graphics.count;
         const seen = watch(graphics);
@@ -251,6 +336,17 @@ describe('the level of detail', () => {
     }, LONG);
 });
 
+describe('the edges', () => {
+    test.each([
+        [false, ['160x90 4', '80x45 4', '320x180 0']],
+        [true, ['160x90 4', '80x45 2', '320x180 0']],
+    ] as const)('are as smooth as they look (handheld: %p)', async (handheld, wanted) => {
+        const found = await draw_samples(handheld);
+
+        expect(found).toEqual(new Set(wanted));
+    });
+});
+
 describe('the smoke', () => {
     test.each([
         [492, 276],
@@ -263,5 +359,36 @@ describe('the smoke', () => {
 
         expect(pixels).toBeGreaterThan(width * height * SMOKE_SAMPLES_LEAST);
         expect(pixels).toBeLessThan(SMOKE_PIXELS_MOST * 1.01);
+    }, LONG);
+
+    test('lasts as long with a quarter of the triangles', async () => {
+        const [coarse, fine] = [await draw_threads(true), await draw_threads(false)];
+
+        for (const { threads, width } of [coarse, fine]) expect(threads).toBe(width);
+
+        expect(coarse.around).toBe(fine.around);
+        expect(coarse.cells / fine.cells).toBe(1 / 4);
+        expect(coarse.triangles / fine.triangles).toBeWithin(0.24, 0.26);
+        expect(coarse.seconds / fine.seconds).toBeWithin(0.97, 1.03);
+        expect(fine.seconds).toBeWithin(9.5, 10.5);
+    }, LONG);
+
+    test('moves on without a target that is still in use afterwards', async () => {
+        const graphics = new FakeGraphics();
+        const gpu = graphics.open();
+        const stage = new Stage(gpu, await link_programs(gpu));
+        const scene = await load_scene('explicit-limits', create_library(gpu));
+        const before = graphics.count;
+        const seen: boolean[] = [];
+
+        play_run(scene, { frame: FRAME, seconds: SECONDS, started: 0, step: 0 }, (picture) => {
+            for (const cast of picture.casts) cast.settle(FRAME);
+
+            stage.advance(picture, STIR);
+            seen.push(graphics.has_target);
+        });
+
+        expect(graphics.count - before).toBe(seen.length);
+        expect(new Set(seen)).toEqual(new Set([false]));
     }, LONG);
 });

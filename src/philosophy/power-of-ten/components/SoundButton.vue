@@ -54,7 +54,7 @@ svg {
     right: 0.75rem;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease-out;
+    transition: opacity 0.3s var(--steps-short, ease-out);
 }
 
 .sound:focus-visible {

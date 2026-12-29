@@ -1,21 +1,34 @@
-import { afterAll, beforeAll, describe, expect, test, vi } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test, vi } from 'bun:test';
 import { assert } from '@/assert';
 import { close_browser } from '@/composables/__tests__/browser';
+import { Pace } from '@/philosophy/engine/pace';
 import { at } from '@/philosophy/engine/vector';
 import { PAGES } from '../content';
 import { Loader } from '../engine/loader';
 import type { Moment } from '../engine/moment';
+import { Queue } from '../engine/queue';
 import { find_need, list_files, name_strip, type Need } from '../engine/strips';
 import { Watch, type Cover, type Now, type Order } from '../engine/watch';
 import { SCENES } from './all';
 import { draw_image, open_graphics, type FakeDevice } from './graphics';
 
 const FRAME = 16;
+const FRAMES_LATE = 5;
 const FRAMES_MOST = 2000;
+const REFRESH_FAST = 8;
+const REFRESH_LATE = 40;
+const REFRESHES = 80;
 const SIZE = Object.freeze({ height: 900, width: 1600 });
 
 const FIRST = at(PAGES, 0).id;
 const SECOND = at(PAGES, 1).id;
+
+interface Screen {
+    handheld: boolean;
+    late: number;
+    refresh: number;
+    refreshes: number;
+}
 
 interface Visit {
     readonly broken: Set<string>;
@@ -75,25 +88,32 @@ async function wait_for(is_done: () => boolean): Promise<void> {
     assert(is_done(), 'it never happened');
 }
 
-beforeAll(() => {
-    let now = 0;
-
-    vi.stubGlobal('devicePixelRatio', 1);
-    vi.stubGlobal('document', { hidden: false });
-
-    vi.stubGlobal('requestAnimationFrame', (run: (time: number) => void) => {
-        setTimeout(() => {
-            now += FRAME;
-            run(now);
-        });
-
-        return 1;
-    });
-});
-
-afterAll(close_browser);
-
 describe('the watch', () => {
+    const screen: Screen = { handheld: false, late: 0, refresh: FRAME, refreshes: 0 };
+
+    beforeAll(() => {
+        let now = 0;
+
+        vi.stubGlobal('matchMedia', () => ({ matches: screen.handheld }));
+        vi.stubGlobal('devicePixelRatio', 1);
+        vi.stubGlobal('document', { hidden: false });
+
+        vi.stubGlobal('requestAnimationFrame', (run: (time: number) => void) => {
+            setTimeout(() => {
+                now += screen.late > 0 ? REFRESH_LATE : screen.refresh;
+                screen.late = Math.max(0, screen.late - 1);
+                screen.refreshes += 1;
+                run(now);
+            });
+
+            return 1;
+        });
+    });
+
+    afterAll(close_browser);
+
+    afterEach(() => { Object.assign(screen, { handheld: false, late: 0, refresh: FRAME }); });
+
     test('shows the first scene, then plays it', async () => {
         const { device, read, watch } = await visit([]);
         await watch.show(create_order(FIRST));
@@ -191,6 +211,103 @@ describe('the watch', () => {
         expect(device.pictures).toBe(last);
         watch.dispose();
         await playing;
+    });
+
+    test.each([
+        ['every refresh of a fast screen on a computer', false, 1],
+        ['every second refresh of a fast screen on a phone', true, 2],
+    ])('draws for %s', async (_, handheld, every) => {
+        Object.assign(screen, { handheld, refresh: REFRESH_FAST });
+        const { device, watch } = await visit([]);
+        await watch.show(create_order(FIRST));
+        const before = device.pictures;
+        const playing = watch.play();
+        await wait_for(() => device.pictures > before + 1);
+        const [pictures, refreshes] = [device.pictures, screen.refreshes];
+        await wait_for(() => screen.refreshes >= refreshes + REFRESHES);
+        const drawn = device.pictures - pictures;
+        const share = (screen.refreshes - refreshes) / drawn;
+        watch.dispose();
+        await playing;
+
+        expect(share).toBeWithin(every - 0.2, every + 0.2);
+    });
+
+    async function find_least_width({ canvas }: FakeDevice, count: number): Promise<number> {
+        assert(canvas.width > 0, 'the picture has no width');
+        assert(count > 0, 'there is nothing to wait for');
+
+        const { refreshes } = screen;
+        let least = canvas.width;
+
+        await wait_for(() => {
+            least = Math.min(least, canvas.width);
+
+            return screen.refreshes >= refreshes + count;
+        });
+
+        assert(least > 0, 'the picture lost its width');
+
+        return least;
+    }
+
+    test.each([false, true])('stays as sharp in a new scene (handheld: %p)', async (handheld) => {
+        Object.assign(screen, { handheld, refresh: REFRESH_FAST });
+        const { device, watch } = await visit([]);
+        await watch.show(create_order(FIRST));
+        const { width } = device.canvas;
+        const playing = watch.play();
+        const widths: number[] = [];
+
+        for (const id of [SECOND, FIRST, SECOND]) {
+            await wait_for(() => device.shuts.at(-1) === 0);
+            await watch.show(create_order(id));
+            screen.late = FRAMES_LATE;
+            widths.push(await find_least_width(device, REFRESHES / 8));
+            await wait_for(() => device.shuts.at(-1) === 1);
+            screen.late = FRAMES_LATE;
+            widths.push(await find_least_width(device, 2 * REFRESHES));
+        }
+
+        watch.dispose();
+        await playing;
+        expect(Math.min(...widths)).toBeGreaterThanOrEqual(width);
+    });
+
+    test('judges each scene by itself and not each step', async () => {
+        const forget = spyOn(Pace.prototype, 'forget');
+        const { device, watch } = await visit([]);
+        const playing = watch.play();
+        const counts: number[] = [];
+
+        for (const [id, step] of [[FIRST, 0], [SECOND, 0], [SECOND, 1], [FIRST, 0]] as const) {
+            await watch.show(create_order(id, find_need(id), step));
+            const shown = device.pictures;
+            await wait_for(() => device.pictures > shown + 2 * REFRESHES);
+            counts.push(forget.mock.calls.length);
+        }
+
+        watch.dispose();
+        await playing;
+        forget.mockRestore();
+        expect(counts).toEqual([1, 2, 2, 3]);
+    });
+
+    test('gets softer only for frames that were not spent on loading', async () => {
+        Object.assign(screen, { handheld: true, refresh: REFRESH_LATE });
+        const { device, watch } = await visit([]);
+        await watch.show(create_order(FIRST));
+        const { width } = device.canvas;
+        const work = spyOn(Queue.prototype, 'take_work').mockReturnValue(true);
+        const playing = watch.play();
+        const loading = await find_least_width(device, REFRESHES);
+        work.mockRestore();
+        const late = await find_least_width(device, REFRESHES);
+        watch.dispose();
+        await playing;
+
+        expect(loading).toBe(width);
+        expect(late).toBeLessThan(width);
     });
 
     test('draws one picture for each step when nothing may move', async () => {

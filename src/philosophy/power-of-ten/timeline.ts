@@ -2,6 +2,8 @@ import { assert } from '@/assert';
 import { clamp } from '@/philosophy/engine/easing';
 import { at } from '@/philosophy/engine/vector';
 
+const ROUNDS_TO = 2000;
+const ROUNDS_TO_HANDHELD = 600;
 const START_REACH = 6;
 
 export interface Part {
@@ -53,4 +55,15 @@ export function find_spot(spans: readonly Span[], x: number): Spot {
     const share = x - left <= START_REACH ? 0 : clamp((x - left) / (right - left), 0, 1);
 
     return { share, step };
+}
+
+export function round_played(played: number, handheld: boolean): number {
+    assert(played >= 0, 'a page can not be played less than not at all');
+    assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
+
+    const rounds_to = handheld ? ROUNDS_TO_HANDHELD : ROUNDS_TO;
+    const rounded = Math.round(played * rounds_to) / rounds_to;
+    assert(rounded <= 1, 'a page can not be played beyond its end');
+
+    return rounded;
 }

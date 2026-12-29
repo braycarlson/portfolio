@@ -214,13 +214,13 @@ watch(plain, (now) => { if (now) speaker.close(); });
     height: 100%;
     inset: 0;
     position: fixed;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s var(--steps-short, ease);
     width: 100%;
 }
 
 .stage[data-busy='true'] {
     opacity: 0;
-    transition: opacity 0.2s 0.1s;
+    transition: opacity 0.2s var(--steps-short, ease) 0.1s;
 }
 
 .bar {
@@ -268,7 +268,7 @@ watch(plain, (now) => { if (now) speaker.close(); });
 }
 
 .words[data-late='true'] {
-    animation: arrive 1.4s ease 5.4s backwards;
+    animation: arrive 1.4s var(--steps-long, ease) 5.4s backwards;
 }
 
 .words:has(~ .bar dialog[open]) {

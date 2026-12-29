@@ -49,6 +49,10 @@ export class Library {
         return found;
     }
 
+    public take_work(): boolean {
+        return this.pace.take_work();
+    }
+
     private async open(layout: CastLayout, address: string): Promise<Cast> {
         assert(layout.bones.length > 0, 'a cast has at least one bone');
         assert(address.length > 0, 'a cast is loaded from an address');

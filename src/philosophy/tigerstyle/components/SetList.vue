@@ -133,7 +133,7 @@ function pick(page: number): void {
 
 .list[open] {
     align-content: start;
-    animation: arrive 0.3s ease;
+    animation: arrive 0.3s var(--steps-short, ease);
     display: grid;
     gap: 3rem clamp(2rem, 6vw, 8rem);
     grid-template-columns: repeat(3, auto);

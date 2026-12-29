@@ -15,8 +15,7 @@
 
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
-import { usePreferredReducedMotion, useRafFn } from '@vueuse/core';
-import { ease } from '@/philosophy/engine/easing';
+import { use_glow } from '@/philosophy/composables/use_glow';
 
 const { on, read_glow } = defineProps<{
     failure: string;
@@ -25,23 +24,18 @@ const { on, read_glow } = defineProps<{
 }>();
 defineEmits<{ start: []; stop: [] }>();
 
-const FAINT = 0.004;
 const FALLS = 3;
 const RISES = 9;
 const STEADY = 0.6;
 
 const lantern = useTemplateRef<HTMLSpanElement>('lantern');
-const motion = usePreferredReducedMotion();
-let glow = 0;
 
-useRafFn(({ delta }) => {
-    const goal = motion.value === 'reduce' ? STEADY : read_glow();
-    const next = on ? ease(glow, goal, goal > glow ? RISES : FALLS, delta / 1000) : 0;
-
-    if (Math.abs(next - glow) < FAINT) return;
-
-    glow = next;
-    lantern.value?.style.setProperty('--glow', glow.toFixed(3));
+use_glow(lantern, {
+    falls: FALLS,
+    is_lit: () => on,
+    read: () => read_glow(),
+    rises: RISES,
+    steady: STEADY,
 });
 </script>
 

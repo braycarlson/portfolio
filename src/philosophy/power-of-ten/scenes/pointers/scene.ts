@@ -21,6 +21,7 @@ import {
     turn_aside,
 } from './mirrors';
 import mirrors_props from './mirrors.glsl?raw';
+import { describe_shades } from './shades';
 import type { Bound } from '@/philosophy/engine/bounds';
 import type { Framing } from '@/philosophy/engine/framing';
 import type { Uniforms } from '@/philosophy/engine/gpu';
@@ -32,7 +33,8 @@ const WALL_X = 14.2;
 
 const BALL_PLACE = Object.freeze({ x: 9, z: 4.4 });
 const BALL_SPOT: Vector = Object.freeze([9, MEASURES.stone_top + BALL_SIZE, 4.4] as const);
-const OPENING = Object.freeze({ size: 0.29, spot: [WALL_X, LIGHT_HEIGHT, 0] as const });
+
+export const OPENING = Object.freeze({ size: 0.29, spot: [WALL_X, LIGHT_HEIGHT, 0] as const });
 
 const SPOTS: readonly Vector[] = Object.freeze([
     [4.4, LIGHT_HEIGHT, 0],
@@ -193,7 +195,13 @@ class PointersScene extends Scene {
     }
 
     public override get uniforms(): Uniforms {
-        return { ...describe_light(this.mirrors), ...describe_walls([this.wall]) };
+        const { mirrors, wall, world } = this;
+
+        return {
+            ...describe_light(mirrors),
+            ...describe_shades({ balls: world.balls_seen, mirrors, opening: OPENING, wall }),
+            ...describe_walls([wall]),
+        };
     }
 
     public override advance(paced: number, elapsed: number): void {

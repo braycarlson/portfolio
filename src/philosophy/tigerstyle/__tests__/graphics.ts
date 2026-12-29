@@ -123,6 +123,7 @@ export class FakeGraphics {
     public readonly living = new Set<object>();
     public corners_drawn = 0;
     public frame = 0;
+    public instances_drawn = 0;
     public watch: (() => void) | null = null;
     private readonly bound = new Map<string, object>();
     private readonly corners = new Map<object | null, object>();
@@ -134,6 +135,7 @@ export class FakeGraphics {
     private readonly open_parts = new Map([[COLOR, true], [DEPTH, true]]);
     private readonly programs = new Map<object, readonly string[]>();
     private readonly readers = new Map<number, object | null>();
+    private readonly samples = new Map<object, number>();
     private readonly sent = new Map<object, Map<string, readonly number[]>>();
     private readonly shaders = new Map<object, string>();
     private readonly sizes = new Map<object, number>();
@@ -152,6 +154,20 @@ export class FakeGraphics {
 
     public get count(): number {
         return this.draws;
+    }
+
+    public get has_target(): boolean {
+        return this.target !== null;
+    }
+
+    public list_samples(): readonly string[] {
+        assert(this.samples.size > 0, 'nothing has samples');
+
+        return [...this.samples].map(([layer, samples]) => {
+            const { height, width } = this.read_size(layer);
+
+            return `${width}x${height} ${samples}`;
+        });
     }
 
     public open(): Gpu {
@@ -402,8 +418,12 @@ export class FakeGraphics {
         this.watch?.();
     }
 
-    private draw_corners(kind: number, count: number, type: number, first: number): void {
+    private draw_corners(...values: readonly number[]): void {
+        assert(values.length > 3, 'nobody knows which corners are drawn');
+
+        const [kind = 0, count = 0, type = 0, first = 0, instances = 1] = values;
         assert(count > 0, 'nothing is drawn');
+        assert(instances > 0, 'a shape is drawn at least once');
         assert(kind > 0, 'a shape is made of triangles');
         assert([UNSIGNED_INT, UNSIGNED_SHORT].includes(type), 'corners are whole numbers');
 
@@ -417,6 +437,7 @@ export class FakeGraphics {
         assert(filled !== undefined, 'the corners were never filled');
         this.corners_drawn = count;
         this.corners_last = Array.from(filled.subarray(0, count));
+        this.instances_drawn = instances;
         this.draw(false);
     }
 
@@ -628,8 +649,9 @@ export class FakeGraphics {
         assert(values.length > 3, 'an image has a size');
         assert(this.layer !== null, 'no image is bound');
 
-        const [, , width, height] = values;
-        this.extents.set(this.layer, { height: height ?? 0, width: width ?? 0 });
+        const [samples = 0, , width = 0, height = 0] = values;
+        this.extents.set(this.layer, { height, width });
+        this.samples.set(this.layer, samples);
     }
 
     private store_texture(kind: number, ...values: readonly number[]): void {

@@ -36,6 +36,7 @@ import hunt_paint from '@/assets/images/hunt_paint.avif?no-inline';
 import power_of_ten from '@/assets/images/power_of_ten.avif';
 import tigerstyle from '@/assets/images/tigerstyle.avif';
 import { use_scroll_reveal } from '@/composables/use_scroll_reveal';
+import { prefetch_pages } from '@/prefetch';
 
 interface Philosophy {
     readonly art: string;
@@ -82,6 +83,7 @@ const { stop } = useIntersectionObserver(
 
         near.value = true;
         stop();
+        void Promise.allSettled([prefetch_pages(PHILOSOPHIES.map(({ href }) => href))]);
     },
     { rootMargin: ART_MARGIN },
 );

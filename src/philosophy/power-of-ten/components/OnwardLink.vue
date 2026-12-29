@@ -45,7 +45,7 @@ svg {
     opacity: 0;
     pointer-events: none;
     translate: 0.5rem;
-    transition: opacity 0.3s ease-out, translate 0.3s ease-out;
+    transition: opacity 0.3s var(--steps-short, ease-out), translate 0.3s ease-out;
 }
 
 .lit,

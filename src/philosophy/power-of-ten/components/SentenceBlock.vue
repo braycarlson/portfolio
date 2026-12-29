@@ -27,7 +27,7 @@ defineProps<{
     display: grid;
     align-items: end;
     min-height: min(7.65rem, 7.8vw);
-    animation: arrive 0.7s 0.15s ease-out backwards;
+    animation: arrive 0.7s 0.15s var(--steps-medium, ease-out) backwards;
 }
 
 .sentence {
@@ -40,13 +40,13 @@ defineProps<{
     text-wrap: balance;
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.35s ease-out, visibility 0s 0.35s;
+    transition: opacity 0.35s var(--steps-short, ease-out), visibility 0s 0.35s;
 }
 
 .shown {
     visibility: visible;
     opacity: 1;
-    transition: opacity 0.5s ease-out 0.2s, visibility 0s;
+    transition: opacity 0.5s var(--steps-medium, ease-out) 0.2s, visibility 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {

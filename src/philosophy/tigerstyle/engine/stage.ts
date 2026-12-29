@@ -31,10 +31,12 @@ const HAZE_PIXELS = 384 * 216;
 const HAZE_SHARE = 1 / 3;
 const MIST = Object.freeze({ depth: 96, height: 96, width: 96 });
 const SAMPLES = 4;
+const SAMPLES_UNDER_HANDHELD = 2;
 const SHADE_SIZE = 768;
 const SHRINK = 0.045;
 const SMOKE_PIXELS = 3840 * 2160;
 const SMOKE_SCALE = 2;
+const SMOKE_SPARSE_HANDHELD = 2;
 
 const PUFF = Object.freeze({ body: 0.044, dense: 1.5, ring: 0.07 });
 const THREAD = Object.freeze({ body: 0.0125, dense: 9, ring: 0.034 });
@@ -181,15 +183,17 @@ export class Stage {
     private readonly gpu: Gpu;
     private readonly grain: Texture;
     private readonly programs: Programs;
+    private readonly samples_under: number;
     private readonly shade: Shade;
     private readonly smokes: readonly Ribbon[];
     private fade = 0;
     private sources: readonly Source[] = [];
     private targets: Targets | null = null;
 
-    constructor(gpu: Gpu, programs: Programs) {
+    constructor(gpu: Gpu, programs: Programs, handheld = false) {
         assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
         assert(programs.paint.slots.length > 0, 'the paint program is missing');
+        assert(typeof handheld === 'boolean', 'the device is held in a hand or it is not');
 
         const { gl } = gpu;
         const drawn = { format: gl.RGBA16F, kind: gl.TEXTURE_3D };
@@ -197,14 +201,16 @@ export class Stage {
         const sliced = { format: gl.R8, kind: gl.TEXTURE_2D_ARRAY };
         const flow = create_air(gpu, programs.flow, { ...FLOW, ...packed });
         const noise = create_air(gpu, programs.mist, { ...MIST, ...drawn });
+        const sparse = handheld ? SMOKE_SPARSE_HANDHELD : 1;
         this.gpu = gpu;
         this.programs = programs;
+        this.samples_under = handheld ? SAMPLES_UNDER_HANDHELD : SAMPLES;
         this.fog = create_air(gpu, programs.fog, { ...FOG, ...sliced }, { u_noise: noise });
         this.gobo = gpu.create_target({ height: GOBO_SIZE, width: GOBO_SIZE }, 1, gl.R8);
         gl.deleteTexture(noise.handle);
 
         this.smokes = [THREAD, PUFF].map((look) => (
-            new Ribbon(gpu, programs.drift, flow, look)
+            new Ribbon(gpu, programs.drift, flow, look, sparse)
         ));
         this.grain = this.create_grain();
         this.shade = this.create_shade();
@@ -328,7 +334,7 @@ export class Stage {
             smoke: this.gpu.create_target_solid(fine, this.gpu.gl.RG16F),
             soft: this.gpu.create_target(small, 7),
             under: this.gpu.create_target(half, 7),
-            under_deep: this.gpu.create_target_deep(half, SAMPLES),
+            under_deep: this.gpu.create_target_deep(half, this.samples_under),
         };
     }
 

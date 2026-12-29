@@ -5,24 +5,30 @@ import { POND_MEASURES } from './pond';
 import air_fragment from './shaders/air.frag.glsl?raw';
 import bits from './shaders/bits.glsl?raw';
 import blur from './shaders/blur.glsl?raw';
+import bounce_fragment from './shaders/bounce.frag.glsl?raw';
 import crest_fragment from './shaders/crest.frag.glsl?raw';
 import drop_fragment from './shaders/drop.frag.glsl?raw';
 import drop_vertex from './shaders/drop.vert.glsl?raw';
 import dust_fragment from './shaders/dust.frag.glsl?raw';
 import dust_vertex from './shaders/dust.vert.glsl?raw';
+import face from './shaders/face.glsl?raw';
 import finish_fragment from './shaders/finish.frag.glsl?raw';
 import finish_vertex from './shaders/finish.vert.glsl?raw';
+import first_fragment from './shaders/first.frag.glsl?raw';
 import fog_fragment from './shaders/fog.frag.glsl?raw';
+import fxaa_fragment from './shaders/fxaa.frag.glsl?raw';
 import glass from './shaders/glass.glsl?raw';
 import glow_fragment from './shaders/glow.frag.glsl?raw';
 import grow_fragment from './shaders/grow.frag.glsl?raw';
 import haze from './shaders/haze.glsl?raw';
+import hits from './shaders/hits.glsl?raw';
 import crowd_past from './shaders/hooks/crowd_past.glsl?raw';
 import hit_props from './shaders/hooks/hit_props.glsl?raw';
 import key_past from './shaders/hooks/key_past.glsl?raw';
 import lamp_past from './shaders/hooks/lamp_past.glsl?raw';
 import prop_air from './shaders/hooks/prop_air.glsl?raw';
 import prop_beams from './shaders/hooks/prop_beams.glsl?raw';
+import prop_bounce from './shaders/hooks/prop_bounce.glsl?raw';
 import prop_glow from './shaders/hooks/prop_glow.glsl?raw';
 import prop_skin from './shaders/hooks/prop_skin.glsl?raw';
 import stone_wear from './shaders/hooks/stone_wear.glsl?raw';
@@ -34,6 +40,7 @@ import look from './shaders/look.glsl?raw';
 import lull_fragment from './shaders/lull.frag.glsl?raw';
 import mirror from './shaders/mirror.glsl?raw';
 import noise from './shaders/noise.glsl?raw';
+import noise_linear from './shaders/noise_linear.glsl?raw';
 import open_fragment from './shaders/open.frag.glsl?raw';
 import quad_vertex from './shaders/quad.vert.glsl?raw';
 import reach from './shaders/reach.glsl?raw';
@@ -46,10 +53,12 @@ import shard_vertex from './shaders/shard.vert.glsl?raw';
 import shell from './shaders/shell.glsl?raw';
 import shore from './shaders/shore.glsl?raw';
 import shrink_fragment from './shaders/shrink.frag.glsl?raw';
+import single from './shaders/single.glsl?raw';
 import sky from './shaders/sky.glsl?raw';
 import slabs from './shaders/slabs.glsl?raw';
 import sort_fragment from './shaders/sort.frag.glsl?raw';
 import sort_vertex from './shaders/sort.vert.glsl?raw';
+import supersample from './shaders/supersample.glsl?raw';
 import surface from './shaders/surface.glsl?raw';
 import tile_vertex from './shaders/tile.vert.glsl?raw';
 import tone from './shaders/tone.glsl?raw';
@@ -61,7 +70,7 @@ import wake_fragment from './shaders/wake.frag.glsl?raw';
 import wake_vertex from './shaders/wake.vert.glsl?raw';
 import water from './shaders/water.glsl?raw';
 import world_parts from './shaders/world.glsl?raw';
-import { TILE_MEASURES } from './tiles';
+import { TILE_KINDS, TILE_MEASURES } from './tiles';
 import { WAKE_MEASURES } from './wakes';
 import type { ProgramSource } from './gpu';
 
@@ -73,12 +82,15 @@ const HOOKS_PROPS = Object.freeze({
     hit_props,
     key_past,
     prop_beams,
+    prop_bounce,
     prop_skin,
     stone_wear,
     wall_damp,
 });
 
-export type Constants = Readonly<Record<string, number | readonly number[]>>;
+type Constant = boolean | number | readonly number[];
+
+export type Constants = Readonly<Record<string, Constant>>;
 
 export interface Kit {
     readonly air?: string;
@@ -95,6 +107,7 @@ export interface Sparks {
 }
 
 export interface KitSources {
+    readonly bounce: ProgramSource | null;
     readonly fog: ProgramSource;
     readonly glow: ProgramSource | null;
     readonly scene: ProgramSource;
@@ -102,9 +115,11 @@ export interface KitSources {
 
 export const KIT_PLAIN: Kit = Object.freeze({});
 
-function declare_constant([name, value]: readonly [string, number | readonly number[]]): string {
+function declare_constant([name, value]: readonly [string, Constant]): string {
     assert(name.length > 0, 'a constant has a name');
     assert(value !== undefined, 'a constant has a value');
+
+    if (typeof value === 'boolean') return `const bool ${name} = ${value};`;
 
     if (typeof value !== 'number') {
         const parts = value.map((part) => part.toFixed(4)).join(', ');
@@ -123,6 +138,15 @@ export function declare_constants(constants: Constants): string {
     return Object.entries(constants).map(declare_constant).join('\n');
 }
 
+function declare_kinds(): string {
+    const kinds = Object.entries(TILE_KINDS);
+    const values = new Set(kinds.map(([, value]) => value));
+    assert(kinds.length > 0, 'there are no kinds of tiles');
+    assert(values.size === kinds.length, 'two kinds of tiles share a number');
+
+    return kinds.map(([name, value]) => `const int kind_${name} = ${value};`).join('\n');
+}
+
 function fill_hooks(source: string, hooks: Readonly<Record<string, string>>): string {
     assert(!source.includes('#version'), 'a part of a shader does not carry a version');
     assert(Object.keys(hooks).length > 0, 'there are no hooks to fill');
@@ -138,8 +162,28 @@ function join_parts(...parts: readonly string[]): string {
     return parts.filter((part) => part.length > 0).join('\n');
 }
 
-export function create_kit_sources(kit: Kit): KitSources {
+function join_rays(common: string, pass: Constants): string {
+    assert(common.length > 0, 'the rays have no world to go through');
+    assert(Object.keys(pass).length > 0, 'the rays do not know which pass they are in');
+
+    return join_parts(
+        common,
+        declare_constants(pass),
+        bits,
+        slabs,
+        sky,
+        shell,
+        wake,
+        water,
+        trace,
+        glass,
+        reach,
+    );
+}
+
+export function create_kit_sources(kit: Kit, multipass: boolean): KitSources {
     assert(!kit.sparks || kit.sparks.total > 0, 'sparks without a single one draw nothing');
+    assert(typeof multipass === 'boolean', 'the rays share a program or have their own');
 
     const measures = declare_constants({ ...MEASURES, ...WAKE_MEASURES, ...kit.constants });
     const shadows = fill_hooks(kit.light ?? '', HOOKS_LIGHT);
@@ -149,44 +193,35 @@ export function create_kit_sources(kit: Kit): KitSources {
         measures,
         light,
         lens,
-        noise,
+        multipass ? noise_linear : noise,
         turn,
         world_parts,
         shadows,
         lamp,
     );
 
+    const kinds = declare_kinds();
     const tiles = declare_constants(TILE_MEASURES);
-    const vertex = join_parts(version, quad_vertex);
+    const quad = join_parts(version, quad_vertex);
+    const tile = join_parts(version, measures, tiles, bits, kinds, tile_vertex);
     const air_hooks = fill_hooks(kit.air ?? '', HOOKS_AIR);
     const scene_hooks = fill_hooks(kit.props ?? '', HOOKS_PROPS);
+    const solids = join_parts(mirror, scene_hooks, surface, hits);
+    const fog = join_parts(common, air_hooks, reach, fog_fragment);
+    const glow = join_parts(common, air_hooks, glow_fragment);
+    const rays_first = join_rays(common, { multipass, ray_second: false });
+    const rays_second = join_rays(common, { multipass, ray_second: true });
+    const bounce = join_parts(rays_second, solids, face, kinds, bounce_fragment);
+
+    const scene = multipass
+        ? join_parts(rays_first, blur, tone, look, single, solids, face, first_fragment)
+        : join_parts(rays_first, blur, tone, haze, look, supersample, solids, scene_fragment);
 
     return {
-        fog: { fragment: join_parts(common, air_hooks, reach, fog_fragment), vertex },
-        glow: kit.air ? { fragment: join_parts(common, air_hooks, glow_fragment), vertex } : null,
-        scene: {
-            fragment: join_parts(
-                common,
-                bits,
-                slabs,
-                sky,
-                shell,
-                wake,
-                water,
-                trace,
-                glass,
-                blur,
-                tone,
-                haze,
-                reach,
-                look,
-                mirror,
-                scene_hooks,
-                surface,
-                scene_fragment,
-            ),
-            vertex: join_parts(version, measures, tiles, bits, tile_vertex),
-        },
+        bounce: multipass ? { fragment: bounce, vertex: tile } : null,
+        fog: { fragment: fog, vertex: quad },
+        glow: kit.air ? { fragment: glow, vertex: quad } : null,
+        scene: { fragment: scene, vertex: tile },
     };
 }
 
@@ -203,16 +238,22 @@ export function create_sparks_source(sparks: Sparks, constants: Constants): Prog
     };
 }
 
-export function create_shared_sources() {
+export function create_shared_sources(multipass: boolean) {
+    assert(typeof multipass === 'boolean', 'the rays share a program or have their own');
+
     const quad = join_parts(version, quad_vertex);
     const measures = declare_constants({ ...MEASURES, ...WAKE_MEASURES });
     const tiles = declare_constants({ ...TILE_MEASURES, bound_total: BOUND_TOTAL });
+    const tile = join_parts(version, measures, tiles, bits, declare_kinds(), tile_vertex);
     const waves = declare_constants(POND_MEASURES);
-    const world = join_parts(measures, light, lens, noise, turn, world_parts);
+    const swell = multipass ? noise_linear : noise;
+    const world = join_parts(measures, light, lens, swell, turn, world_parts);
+    const samples = multipass ? join_parts(look, single) : join_parts(haze, look, supersample);
+    const fxaa = { fragment: join_parts(version, tone, fxaa_fragment), vertex: tile };
 
     return Object.freeze({
         air: { fragment: join_parts(version, haze, reach, air_fragment), vertex: quad },
-        crest: { fragment: join_parts(version, tiles, crest_fragment), vertex: quad },
+        crest: { fragment: join_parts(version, crest_fragment), vertex: quad },
         drop: {
             fragment: join_parts(version, measures, light, lens, sky, reach, drop_fragment),
             vertex: join_parts(version, lens, drop_vertex),
@@ -222,6 +263,7 @@ export function create_shared_sources() {
             fragment: join_parts(version, finish_fragment),
             vertex: join_parts(version, measures, tiles, bits, finish_vertex),
         },
+        fxaa: multipass ? fxaa : null,
         grow: { fragment: join_parts(version, grow_fragment), vertex: quad },
         lull: { fragment: join_parts(version, waves, shore, lull_fragment), vertex: quad },
         open: {
@@ -236,13 +278,12 @@ export function create_shared_sources() {
                 glass,
                 blur,
                 tone,
-                haze,
                 reach,
-                look,
+                samples,
                 mirror,
                 open_fragment,
             ),
-            vertex: join_parts(version, measures, tiles, bits, tile_vertex),
+            vertex: tile,
         },
         ring: {
             fragment: join_parts(version, waves, shore, ring_fragment),

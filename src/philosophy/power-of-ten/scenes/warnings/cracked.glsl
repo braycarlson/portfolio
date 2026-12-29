@@ -27,10 +27,10 @@ float dark_at(float away, float wide, float footprint) {
     return min(wide / (footprint * 0.35), 1.0) * (1.0 - smoothstep(wide - soft, wide + soft, away));
 }
 
-float stone_wear(Hit hit, float footprint) {
-    if (hit.index != int(u_crack.w) || u_crack.y <= 0.0) return 0.0;
+float stone_wear(float footprint) {
+    if (hit_index != int(u_crack.w) || u_crack.y <= 0.0) return 0.0;
 
-    vec2 spot = hit.local.xz;
+    vec2 spot = hit_local.xz;
     vec2 ragged = vec2(swell(vec3(spot * 19.0, 3.0)), swell(vec3(spot * 19.0, 9.0))) - 0.5;
     vec2 home = spot + ragged * 0.030;
     vec2 bend = crack_at(home.y);
@@ -72,11 +72,11 @@ float stone_wear(Hit hit, float footprint) {
     return dark;
 }
 
-void hit_half(vec3 from, vec3 ray, int index, inout Hit hit) {
+void hit_half(vec3 from, vec3 ray, int index) {
     vec4 turn = u_half_turns[index];
     vec3 apart = from - u_halves[index].xyz;
 
-    if (!meets(apart, ray, stone_half * 1.3, hit.far)) return;
+    if (!meets(apart, ray, stone_half * 1.3, hit_far)) return;
 
     float side = index == 0 ? -1.0 : 1.0;
     vec4 back = vec4(-turn.xyz, turn.w);
@@ -87,7 +87,7 @@ void hit_half(vec3 from, vec3 ray, int index, inout Hit hit) {
     float far;
     vec3 normal;
 
-    if (!enter_box(start, way, size, near, far, normal) || near <= 0.0 || near > hit.far) return;
+    if (!enter_box(start, way, size, near, far, normal) || near <= 0.0 || near > hit_far) return;
 
     vec3 spot = start + way * near;
     int kind = stone;
@@ -114,7 +114,7 @@ void hit_half(vec3 from, vec3 ray, int index, inout Hit hit) {
             }
         }
 
-        if (reach >= far || reach > hit.far) return;
+        if (reach >= far || reach > hit_far) return;
 
         near = reach;
         spot = start + way * near;
@@ -123,11 +123,11 @@ void hit_half(vec3 from, vec3 ray, int index, inout Hit hit) {
         normal = soften_box(normal, spot, size, 0.03);
     }
 
-    hit = Hit(near, int(u_crack.w), kind, spot, look, turned(normal, turn));
+    take_hit(near, int(u_crack.w), kind, spot, look, turned(normal, turn));
 }
 
-void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
+void hit_props(vec3 from, vec3 ray, uint seen) {
     for (int index = u_first; index < 2; index += 1) {
-        if (((seen >> index) & 1u) != 0u) hit_half(from, ray, index, hit);
+        if (((seen >> index) & 1u) != 0u) hit_half(from, ray, index);
     }
 }

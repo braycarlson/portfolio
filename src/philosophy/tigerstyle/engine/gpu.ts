@@ -1,9 +1,10 @@
 import { assert } from '@/assert';
+import { read_renderer } from '@/philosophy/engine/renderer';
+import { is_sent, list_uniforms } from '@/philosophy/engine/uniforms';
 import { at } from '@/philosophy/engine/vector';
 import type { Span } from './trail';
 
 const LEVELS_MOST = 32;
-const RENDERERS_SOFTWARE = Object.freeze(['basic render', 'llvmpipe', 'swiftshader']);
 const UNITS_MAX = 16;
 const UNIT_SPARE = UNITS_MAX;
 
@@ -59,19 +60,6 @@ interface Slot {
     sent: Float32Array;
 }
 
-export function is_sent(sent: Float32Array, values: ArrayLike<number>): boolean {
-    assert(values.length > 0, 'there is nothing to send');
-    assert(sent !== values, 'the numbers are compared with themselves');
-
-    if (sent.length !== values.length) return false;
-
-    for (let index = 0; index < sent.length; index += 1) {
-        if (sent[index] !== Math.fround(values[index] ?? 0)) return false;
-    }
-
-    return true;
-}
-
 function is_texture(value: UniformValue): value is Texture {
     assert(value !== null, 'a uniform needs a value');
 
@@ -113,13 +101,7 @@ export class Gpu {
     }
 
     public get software(): boolean {
-        const names = this.gl.getExtension('WEBGL_debug_renderer_info');
-
-        if (!names) return false;
-
-        const renderer = String(this.gl.getParameter(names.UNMASKED_RENDERER_WEBGL)).toLowerCase();
-
-        return RENDERERS_SOFTWARE.some((name) => renderer.includes(name));
+        return read_renderer(this.gl).software;
     }
 
     public bind_spare(kind: number, handle: WebGLTexture): void {
@@ -458,17 +440,9 @@ export class Gpu {
             gl.SAMPLER_3D,
         ];
 
-        const total = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number;
         let units = 0;
 
-        const slots = Array.from({ length: total }, (_, index) => {
-            const info = gl.getActiveUniform(handle, index);
-            assert(info !== null, 'the program lost one of its uniforms');
-
-            const place = gl.getUniformLocation(handle, info.name);
-            assert(place !== null, `the uniform ${info.name} has no place`);
-
-            const { name, type } = info;
+        const slots = list_uniforms(gl, handle).map(({ name, place, type }) => {
             const unit = kinds.includes(type) ? units : null;
 
             if (unit !== null) {
@@ -476,7 +450,7 @@ export class Gpu {
                 units += 1;
             }
 
-            return { name: name.replace('[0]', ''), place, sent: new Float32Array(), type, unit };
+            return { name, place, sent: new Float32Array(), type, unit };
         });
 
         assert(units <= UNITS_MAX, 'the shader reads too many textures');

@@ -1,13 +1,7 @@
 import { assert } from '@/assert';
+import { is_sent } from '@/philosophy/engine/uniforms';
 import { at } from '@/philosophy/engine/vector';
-import {
-    is_sent,
-    type Gpu,
-    type Program,
-    type TargetSize,
-    type Texture,
-    type Uniforms,
-} from './gpu';
+import type { Gpu, Program, TargetSize, Texture, Uniforms } from './gpu';
 import type { Span } from './trail';
 
 const COLUMNS = Object.freeze([1, 2, 3] as const);

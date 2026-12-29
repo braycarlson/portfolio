@@ -10,8 +10,13 @@ import { PAGES } from '../content';
 import { find_source } from '../scenes';
 import type { ProgramSource } from '@/philosophy/engine/gpu';
 
+const DECLARING = Object.freeze(['const int ', 'flat in ', 'flat out ', 'in ', 'out ', 'uniform ']);
 const KITS = Object.freeze([...new Set(PAGES.map((_, index) => find_source(index).kit))]);
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+const PREFIXES = Object.freeze(['kind_', 'u_', 'v_']);
 const STATEMENT_ENDS = Object.freeze([')', ';', '{', '}']);
+
+type Named = readonly [string, ProgramSource];
 
 function count_outputs({ fragment }: ProgramSource): number {
     assert(fragment.startsWith('#version'), 'the fragment shader has no version');
@@ -28,6 +33,33 @@ function find_ignored(source: string): readonly string[] {
     assert(source.startsWith('#version'), 'the shader has no version');
 
     return list_answering(source).filter((name) => is_ignored(source, name));
+}
+
+function find_undeclared(source: string): readonly string[] {
+    assert(source.startsWith('#version'), 'the shader has no version');
+
+    const heads = source.split('\n').filter((line) => (
+        DECLARING.some((start) => line.startsWith(start))
+    ));
+
+    assert(heads.length > 0, 'the shader declares nothing');
+
+    const declared = new Set(list_words(heads.join('\n')));
+
+    return list_words(source).filter((word) => !declared.has(word));
+}
+
+function find_unfed({ fragment, vertex }: ProgramSource): readonly string[] {
+    assert(fragment !== vertex, 'one shader can not do the work of both');
+
+    const given = new Set(vertex.split('\n'));
+
+    const taken = fragment.split('\n').flatMap((line) => {
+        if (line.startsWith('flat in ')) return [line.replace('flat in ', 'flat out ')];
+        return line.startsWith('in ') ? [line.replace('in ', 'out ')] : [];
+    });
+
+    return taken.filter((line) => !given.has(line));
 }
 
 function is_ignored(source: string, name: string): boolean {
@@ -57,44 +89,112 @@ function list_answering(source: string): readonly string[] {
     return [...new Set(names)];
 }
 
-function list_programs(): readonly (readonly [string, ProgramSource])[] {
-    const kits = KITS.flatMap((kit, index) => list_kit_programs(kit, index));
-    assert(kits.length > KITS.length, 'every kit has a scene and some fog');
-
-    return [...Object.entries(create_shared_sources()), ...kits];
-}
-
-function list_kit_programs(kit: Kit, index: number): readonly (readonly [string, ProgramSource])[] {
+function list_kit_programs(kit: Kit, index: number, multipass: boolean): readonly Named[] {
     assert(KITS.includes(kit), 'no page uses this kit');
     assert(index >= 0, 'the kits are counted from zero');
 
-    const { fog, glow, scene } = create_kit_sources(kit);
     const sparks = kit.sparks ? create_sparks_source(kit.sparks, kit.constants ?? {}) : null;
-    const programs = Object.entries({ fog, glow, scene, sparks });
+    const programs = Object.entries({ ...create_kit_sources(kit, multipass), sparks });
 
     return programs.flatMap(([name, source]) => (
         source ? [[`${name} ${index}`, source] as const] : []
     ));
 }
 
-describe('the programs that a browser on Windows hands to Direct3D', () => {
-    test('use whatever a function returns, because ignoring it crashed the compiler', () => {
-        const programs = list_programs();
+function list_programs(multipass: boolean): readonly Named[] {
+    const kits = KITS.flatMap((kit, index) => list_kit_programs(kit, index, multipass));
+    assert(kits.length > KITS.length, 'every kit has a scene and some fog');
 
+    const shared = Object.entries(create_shared_sources(multipass)).flatMap(([name, source]) => (
+        source ? [[name, source] as const] : []
+    ));
+
+    assert(shared.length > 0, 'the kits share nothing');
+
+    return [...shared, ...kits];
+}
+
+function list_words(source: string): readonly string[] {
+    assert(source.length > 0, 'the shader is empty');
+
+    const words = new Set<string>();
+    let word = '';
+
+    for (const letter of `${source}\n`) {
+        if (LETTERS.includes(letter)) {
+            word += letter;
+        } else {
+            words.add(word);
+            word = '';
+        }
+    }
+
+    assert(word === '', 'the last word is left out');
+
+    return [...words].filter((name) => PREFIXES.some((prefix) => name.startsWith(prefix)));
+}
+
+describe.each<[string, boolean, readonly string[]]>([
+    ['a computer', false, ['scene']],
+    ['a phone', true, ['bounce', 'scene']],
+])('the programs for %s', (_, multipass, rays) => {
+    const programs = list_programs(multipass);
+
+    test('use whatever a function returns, because ignoring it crashed the compiler', () => {
         const ignored = programs.flatMap(([name, { fragment, vertex }]) => (
             [fragment, vertex].flatMap(find_ignored).map((found) => `${found} in ${name}`)
         ));
 
-        const scenes = programs.filter(([name]) => name.startsWith('scene '));
+        const scenes = programs.filter(([name]) => rays.some((ray) => name.startsWith(`${ray} `)));
 
-        expect(scenes.length).toBe(KITS.length);
+        expect(scenes.length).toBe(KITS.length * rays.length);
         expect(scenes.every(([, { fragment }]) => list_answering(fragment).length > 9)).toBeTrue();
         expect(ignored).toEqual([]);
     });
 
     test('have one output, because a second one is compiled again in the first frame', () => {
-        const several = list_programs().filter(([, source]) => count_outputs(source) > 1);
+        const several = programs.filter(([, source]) => count_outputs(source) > 1);
 
         expect(several.map(([name]) => name)).toEqual(['sort']);
+    });
+
+    test('declare whatever they use', () => {
+        const undeclared = programs.flatMap(([name, { fragment, vertex }]) => (
+            [fragment, vertex].flatMap(find_undeclared).map((found) => `${found} in ${name}`)
+        ));
+
+        const used = programs.flatMap(([, { fragment }]) => list_words(fragment));
+
+        expect(new Set(used).size).toBeGreaterThan(50);
+        expect(undeclared).toEqual([]);
+    });
+
+    test('take in what their vertex shader gives out', () => {
+        const unfed = programs.flatMap(([name, source]) => (
+            find_unfed(source).map((found) => `${found} in ${name}`)
+        ));
+
+        expect(unfed).toEqual([]);
+    });
+
+    test('know their version, and whether they follow the first rays or the second ones', () => {
+        const tracing = programs.filter(([, { fragment }]) => fragment.includes('void trace('));
+
+        const wrong = tracing.filter(([name, { fragment }]) => {
+            const second = name.startsWith('bounce ');
+            const pass = `const bool multipass = ${multipass};\nconst bool ray_second = ${second};`;
+
+            return !fragment.includes(pass);
+        });
+
+        expect(tracing.length).toBe(KITS.length * rays.length);
+        expect(wrong.map(([name]) => name)).toEqual([]);
+    });
+
+    test('take several samples of a pixel only where no filter smooths the edges', () => {
+        const several = programs.filter(([, { fragment }]) => fragment.includes(' u_samples;'));
+
+        expect(several.length > 0).toBe(!multipass);
+        expect(programs.some(([name]) => name === 'fxaa')).toBe(multipass);
     });
 });

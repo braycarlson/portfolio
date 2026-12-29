@@ -17,6 +17,12 @@ describe('a distance and how wet it is there, kept in one number', () => {
         expect(Number.isInteger(Math.log2(steps))).toBeTrue();
     });
 
+    test('never take a glossy stone for water', () => {
+        const driest = Math.round(read_constant(water, 'wet_least') * (steps - 1));
+
+        expect(driest).toBeGreaterThan(1);
+    });
+
     test('still tell the farthest things apart', () => {
         const far = read_constant(water, 'seen_far');
         const unit = steps / 2 ** FLOAT_BITS;

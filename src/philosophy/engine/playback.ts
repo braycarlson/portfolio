@@ -257,6 +257,10 @@ export class Playback implements Viewer {
         this.size = `${width} ${height}`;
     }
 
+    public stay(): void {
+        this.sought = null;
+    }
+
     public still(step: number): void {
         assert(step < this.scene.steps.length, 'the scene has no such step');
 

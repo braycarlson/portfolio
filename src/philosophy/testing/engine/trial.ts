@@ -1,5 +1,5 @@
 import { assert } from '@/assert';
-import type { Bench } from './gauge';
+import type { Bench } from '@/philosophy/engine/gauge';
 import type { Size } from './gpu';
 import type { Moment } from './moment';
 import { create_pictures, drop_pictures, type Pictures } from './pictures';

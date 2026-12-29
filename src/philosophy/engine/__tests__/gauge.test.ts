@@ -1,11 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { assert } from '@/assert';
-import type { Price } from '@/philosophy/engine/pace';
-import { find_price, type Bench } from '../engine/gauge';
+import { CLOCK_RESERVE, find_lasting_price, find_price, type Bench } from '../gauge';
+import type { Price } from '../pace';
 
 const DETAILS = Object.freeze([1, 0.85, 0.72, 0.61, 0.52, 0.44, 0.37]);
 const NEAR = 0.15;
+const NEAR_SLEEPY = 0.2;
 const PICTURES_MOST = 16;
+const SLEEP_MS = 120;
+const SLEEP_SPEED = 3;
+const WAKE_MS = 250;
+const WARM_MS_MOST = 920;
 
 const COMPUTERS: readonly Computer[] = Object.freeze([
     { fixed: 0.1, name: 'a fast computer', whole: 0.4 },
@@ -25,12 +30,14 @@ interface Computer {
 interface Habits {
     readonly first?: number;
     readonly idle?: number;
+    readonly sleepy?: boolean;
     readonly tick?: number;
 }
 
 class FakeComputer implements Bench {
     public pictures = 0;
     public spent = 0;
+    private awake = 0;
     private readonly habits: Habits;
     private readonly price: Price;
     private readonly seen = new Set<number>();
@@ -50,7 +57,11 @@ class FakeComputer implements Bench {
         const more = this.seen.has(detail) ? 0 : this.habits.first ?? 0;
         this.pictures += 1;
         this.seen.add(detail);
-        this.spent += find_cost(this.price, detail) + more;
+
+        const slow = this.habits.sleepy ? SLEEP_SPEED + (1 - SLEEP_SPEED) * this.awake : 1;
+        const cost = slow * find_cost(this.price, detail);
+        this.awake = Math.min(1, this.awake + cost / WAKE_MS);
+        this.spent += cost + more;
     }
 
     public read_clock(): number {
@@ -62,7 +73,9 @@ class FakeComputer implements Bench {
     }
 
     public async wait(): Promise<void> {
-        this.spent += this.habits.idle ?? 0;
+        const { idle = 0 } = this.habits;
+        this.awake = Math.max(0, this.awake - idle / SLEEP_MS);
+        this.spent += idle;
     }
 }
 
@@ -96,5 +109,29 @@ describe.each(COMPUTERS)('what a picture costs on $name', (computer) => {
         await find_price(bench);
         expect(bench.pictures).toBeLessThanOrEqual(PICTURES_MOST);
         expect(bench.spent).toBeLessThan(40 + PICTURES_MOST * find_cost(computer, 0.6));
+    });
+
+    test('is known on a phone whose clock sleeps between two pictures', async () => {
+        const habits = { idle: 4, sleepy: true };
+        const price = await find_lasting_price(new FakeComputer(computer, habits));
+
+        for (const detail of DETAILS) {
+            const cost = CLOCK_RESERVE * find_cost(computer, detail);
+            const miss = Math.abs(find_cost(price, detail) - cost);
+            expect(miss).toBeLessThan(Math.max(NEAR_SLEEPY * cost, 3));
+        }
+    });
+
+    test('is found out within a second of drawing without a rest', async () => {
+        const [lasting, plain] = [{ idle: 1 }, { idle: 1 }].map((habits) => (
+            new FakeComputer(computer, habits)
+        ));
+
+        assert(lasting !== undefined, 'nobody draws without a rest');
+        assert(plain !== undefined, 'nobody draws with a rest');
+        await find_lasting_price(lasting);
+        await find_price(plain);
+
+        expect(lasting.spent - plain.spent).toBeLessThan(WARM_MS_MOST);
     });
 });

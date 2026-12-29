@@ -12,8 +12,15 @@ const WAIT = 1 / 36;
 
 class Diary {
     private readonly births = [NEVER];
+    private readonly wait: number;
     private clock = 0;
     private waited = 0;
+
+    constructor(wait: number) {
+        assert(wait > 0, 'the rows follow each other');
+
+        this.wait = wait;
+    }
 
     public advance(step: number, breathes: boolean): boolean {
         assert(step > 0, 'smoke only moves forward');
@@ -21,7 +28,7 @@ class Diary {
 
         this.clock += step;
         this.waited += step;
-        const starts = this.waited >= WAIT;
+        const starts = this.waited >= this.wait;
 
         if (starts) {
             this.births.push(NEVER);
@@ -62,13 +69,14 @@ function list_rows(trail: Trail): readonly number[] {
 }
 
 describe.each([
-    ['short', 9, 4],
-    ['long', 90, 0.8],
-    ['even', 72, 2],
-] as const)('a %s trail', (_, rows, life) => {
+    ['short', 9, 4, WAIT],
+    ['long', 90, 0.8, WAIT],
+    ['even', 72, 2, WAIT],
+    ['sparse', 36, 2, 2 * WAIT],
+] as const)('a %s trail', (_, rows, life, wait) => {
     test('knows which of its rows still show smoke', () => {
         const random = create_random(rows);
-        const [diary, trail] = [new Diary(), new Trail(rows, life)];
+        const [diary, trail] = [new Diary(wait), new Trail(rows, life, wait)];
         let breathes = false;
         let shown = 0;
 
@@ -100,7 +108,7 @@ describe.each([
     });
 
     test('is empty once it is cleared', () => {
-        const trail = new Trail(rows, life);
+        const trail = new Trail(rows, life, wait);
         trail.advance(1, true);
 
         expect(trail.read_ages()).not.toBeNull();

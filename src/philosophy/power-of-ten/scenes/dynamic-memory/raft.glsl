@@ -8,7 +8,7 @@ vec2 seat_near(vec2 spot) {
         * vec2(clamp(round(spot.x / seat_stride), -1.0, 1.0), spot.y < 0.0 ? -0.5 : 0.5);
 }
 
-void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
+void hit_props(vec3 from, vec3 ray, uint seen) {
     if (u_raft.y < -2.0) return;
 
     vec3 start = (from - u_raft.xyz) * u_raft_basis;
@@ -17,7 +17,7 @@ void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
     float far;
     vec3 normal;
 
-    if (!enter_box(start, way, raft_half, near, far, normal) || near <= 0.0 || near > hit.far) return;
+    if (!enter_box(start, way, raft_half, near, far, normal) || near <= 0.0 || near > hit_far) return;
 
     vec3 spot = start + way * near;
     vec3 lean = soften_box(normal, spot, raft_half, 0.05);
@@ -34,7 +34,7 @@ void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
             spot += way * reach;
             near += reach;
 
-            if (spot.y < -raft_half.y || near > hit.far) return;
+            if (spot.y < -raft_half.y || near > hit_far) return;
 
             aside += way.xz * reach;
             lean = vec3(-aside.x, 0.0, -aside.y) / u_raft.w;
@@ -48,11 +48,11 @@ void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
         }
     }
 
-    hit = Hit(near, 0, special, spot, look, u_raft_basis * lean);
+    take_hit(near, 0, special, spot, look, u_raft_basis * lean);
 }
 
-void prop_skin(Hit hit, float footprint, inout Skin skin) {
-    vec3 spot = hit.local;
+void prop_skin(float footprint) {
+    vec3 spot = hit_local;
     float plank = floor((spot.z + raft_half.z) / plank_wide);
     float across = fract((spot.z + raft_half.z) / plank_wide) - 0.5;
     float seam = (0.5 - abs(across)) * plank_wide;
@@ -69,21 +69,21 @@ void prop_skin(Hit hit, float footprint, inout Skin skin) {
         - 0.28 * knot;
 
     float gap = smoothstep(0.010, 0.026 + footprint, seam);
-    float top = step(0.5, abs(dot(hit.normal, u_raft_basis[1])));
+    float top = step(0.5, abs(dot(hit_normal, u_raft_basis[1])));
     float height = dot(u_raft_basis * spot, vec3(0.0, 1.0, 0.0)) + u_raft.y;
     float damp = 1.0 - smoothstep(0.02, 0.16 + 0.12 * streak, height);
     float bevel = (1.0 - smoothstep(0.0, 0.07, seam)) * sign(across) * top;
-    skin.wet = 0.9 * damp;
+    skin_wet = 0.9 * damp;
 
-    skin.normal = normalize(
-        skin.normal + u_raft_basis[2] * (bevel * 0.45 + (grain - 0.5) * 0.10 * close)
+    skin_normal = normalize(
+        skin_normal + u_raft_basis[2] * (bevel * 0.45 + (grain - 0.5) * 0.10 * close)
     );
 
-    skin.base = vec3(0.215, 0.168, 0.124)
+    skin_base = vec3(0.215, 0.168, 0.124)
         * tone
         * mix(0.16, 1.0, gap)
         * mix(1.0, 0.45, damp)
-        * hit.look;
+        * hit_look;
 }
 
 float crowd_past(vec3 spot) {

@@ -22,12 +22,19 @@ import type { Uniforms } from '@/philosophy/engine/gpu';
 import type { Pond } from '@/philosophy/engine/pond';
 import type { Random } from '@/philosophy/engine/random';
 
+export const BEAM_LONG = 40;
+export const BEAM_SOFT = 0.015;
+export const BEAM_SOFTENS = 0.012;
+export const BEAM_TOTAL = 5;
+export const HOLE_NEAR = 0.96;
+export const HOLE_SOFTENS = 0.075;
 export const LIGHT_HEIGHT = MEASURES.glass_center[1];
+export const MIRROR_RIM = 0.075;
 export const MIRROR_SIZE = 1.2;
+export const MIRROR_TOTAL = 4;
+export const SHADE_SOFT = 0.02;
 
 const BEAM_EDGE = 0.05;
-const BEAM_LONG = 40;
-const BEAM_TOTAL = 5;
 const BEAM_WIDENS = 0.012;
 const DEPTH_DOWN = LIGHT_HEIGHT + MIRROR_SIZE + 0.4;
 const FACING_LEAST = 0.05;
@@ -41,13 +48,10 @@ const LEAN_RATE = 5.2;
 const LEAN_SHARE = 0.4;
 const MOVED_MIN = 0.002;
 const NEAR_SHARE = 0.4;
-const RIM = 0.075;
 const RISE_SECONDS = 2.2;
 const SETTLED_SECONDS = 9;
 const TURN_DRAG = 0.62;
 const TURN_RATE = 2.6;
-
-const MIRROR_TOTAL = 4;
 
 export interface Goal {
     readonly size: number;
@@ -74,14 +78,19 @@ export function measure_mirrors({ size, spot }: Opening, first: Vector) {
         beam_edge: BEAM_EDGE,
         beam_far: MEASURES.glass_center[0] - first[0],
         beam_long: BEAM_LONG,
+        beam_soft: BEAM_SOFT,
+        beam_softens: BEAM_SOFTENS,
         beam_total: BEAM_TOTAL,
         beam_widens: BEAM_WIDENS,
+        hole_near: HOLE_NEAR,
         hole_size: size,
+        hole_softens: HOLE_SOFTENS,
         hole_spot: spot,
         hole_widens: widen_from({ size, spot }),
-        mirror_rim: RIM,
+        mirror_rim: MIRROR_RIM,
         mirror_size: MIRROR_SIZE,
         mirror_total: MIRROR_TOTAL,
+        shade_soft: SHADE_SOFT,
         wall_total: 1,
     });
 }
@@ -225,7 +234,7 @@ export class Mirror {
         assert(index >= 0, 'a mirror has a bit of its own');
         assert(this.up, 'a mirror under the water is not looked for');
 
-        const wide = MIRROR_SIZE + RIM + 0.01;
+        const wide = MIRROR_SIZE + MIRROR_RIM + 0.01;
         const [x, y, z] = this.base;
         const tall = (y + wide + MEASURES.stone_deep) / 2;
         const { stand } = this;
@@ -331,7 +340,7 @@ export function trace_ways(mirrors: readonly Mirror[]): readonly Vector[] {
     return ways;
 }
 
-function pack_rows(rows: readonly (readonly number[])[], total: number): Float32Array {
+export function pack_rows(rows: readonly (readonly number[])[], total: number): Float32Array {
     assert(rows.length <= total, 'there are too many rows');
     assert(rows.every((row) => row.length === 4), 'a row has four values');
 

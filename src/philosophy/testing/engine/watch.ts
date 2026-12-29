@@ -1,10 +1,12 @@
 import { assert } from '@/assert';
 import { clamp } from '@/philosophy/engine/easing';
+import { wait_for_frame, wait_for_turn } from '@/philosophy/engine/frame';
+import { find_lasting_price, find_price } from '@/philosophy/engine/gauge';
+import { FrameLimiter } from '@/philosophy/engine/limiter';
 import { Pace } from '@/philosophy/engine/pace';
+import { is_handheld } from '@/philosophy/engine/renderer';
 import { at, type Pair } from '@/philosophy/engine/vector';
 import { Atlas, type Supply } from './atlas';
-import { wait_for_frame, wait_for_turn } from './frame';
-import { find_price } from './gauge';
 import { Gpu, type Size } from './gpu';
 import type { Loader } from './loader';
 import type { AreaName, Moment } from './moment';
@@ -16,13 +18,14 @@ import { Stage, type Seen } from './stage';
 import type { Need } from './strips';
 import { Trial } from './trial';
 
+export const GROUND_HIGH = 0.3;
+export const LEAN_MOST: Pair = Object.freeze([46, 18] as const);
+
 const DETAIL_SOFTWARE = 0.45;
 const FRAMES_MAX = 2 ** 40;
 const GAP = 0.02;
-const GROUND_HIGH = 0.3;
 const GROUND_LOW = -0.42;
 const GROUND_MORE = 0.15;
-const LEAN_MOST: Pair = Object.freeze([46, 18] as const);
 const LEAN_RATE = 3.5;
 const OPEN_SECONDS = 0.7;
 const PIXELS_MAX = 2560 * 1440;
@@ -83,9 +86,11 @@ export class Watch {
     private readonly canvas: HTMLCanvasElement;
     private clock = 0;
     private covered: Cover = { left: 0, low: 0 };
+    private readonly handheld = is_handheld();
     private last = 0;
     private lean: Pair = [0, 0];
     private lean_goal: Pair = [0, 0];
+    private readonly limiter = new FrameLimiter(this.handheld);
     private next: Place | null = null;
     private order: Order | null = null;
     private readonly pace: Pace;
@@ -109,7 +114,7 @@ export class Watch {
 
         this.atlas = atlas;
         this.canvas = canvas;
-        this.pace = new Pace(stage.gpu.software ? DETAIL_SOFTWARE : 1);
+        this.pace = new Pace(stage.gpu.software ? DETAIL_SOFTWARE : 1, this.handheld);
         this.queue = queue;
         this.scenery = scenery;
         this.stage = stage;
@@ -170,10 +175,10 @@ export class Watch {
 
         this.playing = true;
         this.queue.rushes = false;
-        this.last = await wait_for_frame();
+        this.last = await this.limiter.wait();
 
         for (let frame = 0; frame < FRAMES_MAX; frame += 1) {
-            const now = await wait_for_frame();
+            const now = await this.limiter.wait();
 
             if (!this.playing) break;
 
@@ -200,6 +205,7 @@ export class Watch {
 
         this.next = null;
         this.order = order;
+        this.pace.rest();
         const [scene] = await Promise.all([order.scene, this.prepare(order.need)]);
 
         if (this.order !== order) return;
@@ -257,7 +263,10 @@ export class Watch {
         this.next = null;
         this.place = place;
 
-        if (moved) this.time = 0;
+        if (!moved) return;
+
+        this.time = 0;
+        this.pace.forget();
     }
 
     private keep(place: Place): void {
@@ -299,7 +308,7 @@ export class Watch {
             size: this.choose_size(pace.detail),
         });
 
-        const price = await find_price(trial);
+        const price = await (this.handheld ? find_lasting_price(trial) : find_price(trial));
 
         if (stage.gpu.gl.isContextLost()) return;
 
@@ -348,7 +357,8 @@ export class Watch {
             this.lean[1] + (this.lean_goal[1] - this.lean[1]) * share,
         ];
 
-        this.pace.note(stall);
+        if (this.queue.take_work()) this.pace.skip();
+        else this.pace.note(stall);
 
         if (this.place !== null) this.shut = clamp(this.shut + change, 0, 1);
 

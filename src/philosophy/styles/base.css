@@ -1,3 +1,5 @@
+@import './fades.css';
+
 :root {
     color-scheme: dark;
     --ink: #05080c;

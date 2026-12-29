@@ -1,7 +1,7 @@
 import { assert } from '@/assert';
 import { at, is_vector, type Vector } from '@/philosophy/engine/vector';
-import { Trail } from './trail';
-import type { Gpu, Program, Texture, Uniforms } from './gpu';
+import { Trail, type Span } from './trail';
+import type { Gpu, Program, TargetSize, Texture, Uniforms } from './gpu';
 import type { Puff } from './smoke';
 
 const BANDS = 16;
@@ -11,6 +11,7 @@ const CORNERS = 6;
 const LIFE = 10;
 const PUFFS_MAX = 4;
 const ROWS = 400;
+const WAIT = 1 / 36;
 const WIDTH = COLUMNS / BANDS;
 
 export interface RibbonLook {
@@ -37,11 +38,14 @@ interface Sheet {
     readonly image: Texture;
 }
 
-export function create_band(): Uint16Array {
-    const corners = new Uint16Array(WIDTH * (ROWS - 3) * CORNERS);
+export function create_band(rows: number): Uint16Array {
+    assert(Number.isInteger(rows), 'the rows are counted');
+    assert(rows > 3, 'the band is too short to be drawn');
+
+    const corners = new Uint16Array(WIDTH * (rows - 3) * CORNERS);
     let next = 0;
 
-    for (let age = 0; age < ROWS - 3; age += 1) {
+    for (let age = 0; age < rows - 3; age += 1) {
         for (let column = 0; column < WIDTH; column += 1) {
             const a = age * (WIDTH + 1) + column;
             const b = a + WIDTH + 1;
@@ -73,28 +77,46 @@ export class Ribbon {
     private readonly flow: Texture;
     private readonly gpu: Gpu;
     private readonly look: RibbonLook;
-    private readonly trail = new Trail(ROWS, LIFE);
+    private readonly room: TargetSize;
+    private readonly sparse: number;
+    private readonly trail: Trail;
     private back: Sheet;
     private front: Sheet;
     private size = 1;
 
-    constructor(gpu: Gpu, drift: Program, flow: Texture, look: RibbonLook) {
+    constructor(gpu: Gpu, drift: Program, flow: Texture, look: RibbonLook, sparse: number) {
         assert(!gpu.gl.isContextLost(), 'the drawing context is lost');
         assert(drift.slots.length > 0, 'the smoke drifts');
         assert(flow.handle !== null, 'the smoke needs a wind');
         assert(look.dense > 0, 'the smoke is too thin to see');
+        assert(COLUMNS % (WIDTH * sparse) === 0, 'the threads do not fill their bands');
+        assert(ROWS % sparse === 0, 'the last row is not whole');
 
         this.drift = drift;
         this.flow = flow;
         this.gpu = gpu;
         this.look = look;
+        this.room = { height: ROWS / sparse, width: COLUMNS / sparse };
+        this.sparse = sparse;
+        this.trail = new Trail(this.room.height, LIFE, WAIT * sparse);
         this.back = this.create_sheet();
         this.front = this.create_sheet();
         this.array = this.create_array();
     }
 
+    private get band(): Span | null {
+        const ages = this.trail.read_ages();
+
+        if (!ages) return null;
+
+        const { count, first } = ages;
+        const drawn = Math.min(count - 1, this.room.height - 3 - first);
+
+        return drawn > 0 ? { count: drawn, first } : null;
+    }
+
     public get alive(): boolean {
-        return this.trail.read_ages() !== null;
+        return this.band !== null;
     }
 
     public advance(puffs: readonly Puff[], stir: Stir): void {
@@ -112,8 +134,9 @@ export class Ribbon {
         if (rows.length === 0) return;
 
         const { gl } = this.gpu;
+        const { height, width } = this.room;
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.back.buffer);
-        gl.viewport(0, 0, COLUMNS, ROWS);
+        gl.viewport(0, 0, width, height);
         gl.disable(gl.BLEND);
         gl.disable(gl.DEPTH_TEST);
 
@@ -136,11 +159,12 @@ export class Ribbon {
         gl.enable(gl.SCISSOR_TEST);
 
         for (const { count, first } of rows) {
-            gl.scissor(0, first, COLUMNS, count);
+            gl.scissor(0, first, width, count);
             this.gpu.draw_pane();
         }
 
         gl.disable(gl.SCISSOR_TEST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         [this.back, this.front] = [this.front, this.back];
     }
 
@@ -161,15 +185,12 @@ export class Ribbon {
         assert(program.slots.length > 0, 'a program has uniforms');
         assert('u_view' in values, 'smoke is drawn from a view');
 
-        const ages = this.trail.read_ages();
+        const { band } = this;
 
-        if (!ages) return;
+        if (!band) return;
 
         const { gl } = this.gpu;
         const row = WIDTH * CORNERS;
-        const count = Math.min(ages.count - 1, ROWS - 3 - ages.first) * row;
-
-        if (count <= 0) return;
 
         this.gpu.use(program, {
             ...values,
@@ -179,14 +200,15 @@ export class Ribbon {
             u_places: this.front.image,
             u_row: this.trail.newest,
             u_scale: this.size,
+            u_sparse: this.sparse,
         });
         gl.bindVertexArray(this.array);
         gl.drawElementsInstanced(
             gl.TRIANGLES,
-            count,
+            band.count * row,
             gl.UNSIGNED_SHORT,
-            ages.first * row * Uint16Array.BYTES_PER_ELEMENT,
-            BANDS,
+            band.first * row * Uint16Array.BYTES_PER_ELEMENT,
+            this.room.width / WIDTH,
         );
     }
 
@@ -211,7 +233,7 @@ export class Ribbon {
         const array = gl.createVertexArray();
         gl.bindVertexArray(array);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, create_band(), gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, create_band(this.room.height), gl.STATIC_DRAW);
         gl.bindVertexArray(null);
 
         return array;
@@ -219,7 +241,7 @@ export class Ribbon {
 
     private create_sheet(): Sheet {
         const { gl } = this.gpu;
-        const image = this.gpu.create_table({ height: ROWS, width: COLUMNS });
+        const image = this.gpu.create_table(this.room);
         const buffer = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
         gl.framebufferTexture2D(

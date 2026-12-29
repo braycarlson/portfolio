@@ -30,7 +30,7 @@ const note = computed(() => {
 <style scoped>
 .header {
     width: min(100%, 34rem);
-    animation: arrive 0.7s ease-out;
+    animation: arrive 0.7s var(--steps-medium, ease-out);
 }
 
 .opening,

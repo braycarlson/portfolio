@@ -1,5 +1,7 @@
 import { assert } from '@/assert';
-import type { Price } from '@/philosophy/engine/pace';
+import type { Price } from './pace';
+
+export const CLOCK_RESERVE = 1.3;
 
 const DETAIL_LARGE = 0.6;
 const DETAIL_SMALL = 0.3;
@@ -7,11 +9,24 @@ const EASY_MS = 8;
 const ENOUGH_MS = 36;
 const PICTURES_MOST = 4;
 const TURNS_MOST = 3;
+const WARM_MS = 300;
+const WARM_PICTURES_MOST = 16;
+const WARM_TURNS_MOST = 12;
 
 export interface Bench {
     readonly draw: (detail: number) => void;
     readonly read_clock: () => number;
     readonly wait: () => Promise<void>;
+}
+
+export async function find_lasting_price(bench: Bench): Promise<Price> {
+    assert(typeof bench.draw === 'function', 'there is nothing to draw');
+
+    await warm_up(bench);
+    const { fixed, whole } = await find_price(bench);
+    assert(fixed + whole >= 0, 'a picture was done before it was begun');
+
+    return { fixed: CLOCK_RESERVE * fixed, whole: CLOCK_RESERVE * whole };
 }
 
 export async function find_price(bench: Bench): Promise<Price> {
@@ -58,7 +73,7 @@ async function time_run(bench: Bench, detail: number, count: number): Promise<nu
     assert(typeof bench.wait === 'function', 'nobody knows when a picture is done');
     assert(detail > 0, 'the picture has no detail');
     assert(count >= 0, 'the pictures are counted');
-    assert(count <= PICTURES_MOST, 'there are too many pictures to try');
+    assert(count <= WARM_PICTURES_MOST, 'there are too many pictures to try');
 
     const begun = bench.read_clock();
 
@@ -70,4 +85,20 @@ async function time_run(bench: Bench, detail: number, count: number): Promise<nu
     assert(spent >= 0, 'the clock ran backwards');
 
     return spent;
+}
+
+async function warm_up(bench: Bench): Promise<void> {
+    assert(typeof bench.draw === 'function', 'there is nothing to draw');
+    assert(typeof bench.read_clock === 'function', 'nobody knows how long it took');
+
+    const begun = bench.read_clock();
+    let count = 2;
+
+    for (let turn = 0; turn < WARM_TURNS_MOST; turn += 1) {
+        await time_run(bench, DETAIL_SMALL, count);
+
+        if (bench.read_clock() - begun >= WARM_MS) return;
+
+        count = Math.min(WARM_PICTURES_MOST, 2 * count);
+    }
 }

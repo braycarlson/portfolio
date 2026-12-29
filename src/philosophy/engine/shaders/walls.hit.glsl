@@ -4,7 +4,7 @@ float wall_damp(int index) {
     return u_wall_damps[index];
 }
 
-void hit_wall(vec3 from, vec3 ray, int index, inout Hit hit) {
+void hit_wall(vec3 from, vec3 ray, int index) {
     vec4 place = u_wall_places[index];
     vec3 size = u_wall_sizes[index].zyx;
     float hole = u_wall_sizes[index].w;
@@ -17,7 +17,7 @@ void hit_wall(vec3 from, vec3 ray, int index, inout Hit hit) {
     float far;
     vec3 normal;
 
-    if (!enter_box(start, way, size, near, far, normal) || near > hit.far) return;
+    if (!enter_box(start, way, size, near, far, normal) || near > hit_far) return;
 
     vec3 spot = start + way * max(near, 0.0);
     bool in_hole = length(spot.yz) < hole && (near <= 0.0 || abs(normal.x) > 0.5);
@@ -32,12 +32,12 @@ void hit_wall(vec3 from, vec3 ray, int index, inout Hit hit) {
         float reach = (-b + sqrt(max(b * b - a * c, 0.0))) / a;
         spot = start + way * reach;
 
-        if (abs(spot.x) > size.x || reach > hit.far || reach < 0.0) return;
+        if (abs(spot.x) > size.x || reach > hit_far || reach < 0.0) return;
 
         vec3 inward = vec3(0.0, -spot.yz / hole);
         float lip = 1.0 - smoothstep(0.0, 0.035, size.x - abs(spot.x));
         inward = normalize(inward + vec3(sign(spot.x) * lip * 0.85, 0.0, 0.0));
-        hit = Hit(reach, index, wall, spot, 0.0, to_wall(inward, index));
+        take_hit(reach, index, wall, spot, 0.0, to_wall(inward, index));
     } else if (near > 0.0) {
         normal = soften_box(normal, spot, size, 0.035);
 
@@ -50,19 +50,19 @@ void hit_wall(vec3 from, vec3 ray, int index, inout Hit hit) {
             );
         }
 
-        hit = Hit(near, index, wall, spot, 0.0, to_wall(normal, index));
+        take_hit(near, index, wall, spot, 0.0, to_wall(normal, index));
     } else {
         return;
     }
 }
 
-void hit_walls(vec3 from, vec3 ray, uint seen, inout Hit hit) {
+void hit_walls(vec3 from, vec3 ray, uint seen) {
     seen &= (1u << uint(wall_total)) - 1u;
 
     for (int guard = u_first; guard < wall_total; guard += 1) {
         if (seen == 0u) break;
 
-        hit_wall(from, ray, lowest_of(seen), hit);
+        hit_wall(from, ray, lowest_of(seen));
         seen &= seen - 1u;
     }
 }

@@ -1,10 +1,10 @@
 import { assert } from '@/assert';
-import { wait_for_turn } from './frame';
+import { wait_for_turn } from '@/philosophy/engine/frame';
+import { read_renderer } from '@/philosophy/engine/renderer';
+import { is_sent, list_uniforms } from '@/philosophy/engine/uniforms';
 
 const LEVELS_MOST = 32;
 const NUMBERS = 4;
-const RENDERERS_SOFTWARE = Object.freeze(['basic render', 'llvmpipe', 'swiftshader']);
-const RENDERER_HIDDEN = 'webkit webgl';
 const UNITS_MAX = 16;
 const WAITS_MOST = 1000;
 
@@ -114,21 +114,8 @@ export class Gpu {
         return full || half ? new Gpu(gl) : null;
     }
 
-    public get renderer(): string {
-        const { gl } = this;
-        const shown = String(gl.getParameter(gl.RENDERER)).toLowerCase();
-
-        if (shown !== RENDERER_HIDDEN) return shown;
-
-        const names = gl.getExtension('WEBGL_debug_renderer_info');
-
-        return names ? String(gl.getParameter(names.UNMASKED_RENDERER_WEBGL)).toLowerCase() : shown;
-    }
-
     public get software(): boolean {
-        const { renderer } = this;
-
-        return RENDERERS_SOFTWARE.some((name) => renderer.includes(name));
+        return read_renderer(this.gl).software;
     }
 
     public create_copies(most: number, parts: number): Copies {
@@ -491,17 +478,9 @@ export class Gpu {
         assert(gl.isProgram(handle), 'there is no program to read');
 
         const kinds: readonly number[] = [gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY];
-        const total = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number;
         let units = 0;
 
-        const slots = Array.from({ length: total }, (_, index) => {
-            const info = gl.getActiveUniform(handle, index);
-            assert(info !== null, 'the program lost one of its uniforms');
-
-            const place = gl.getUniformLocation(handle, info.name);
-            assert(place !== null, `the uniform ${info.name} has no place`);
-
-            const { name, type } = info;
+        const slots = list_uniforms(gl, handle).map(({ name, place, type }) => {
             const unit = kinds.includes(type) ? units : null;
 
             if (unit !== null) {
@@ -509,7 +488,7 @@ export class Gpu {
                 units += 1;
             }
 
-            return { name: name.replace('[0]', ''), place, sent: new Float32Array(), type, unit };
+            return { name, place, sent: new Float32Array(), type, unit };
         });
 
         assert(units <= UNITS_MAX, 'the shader reads too many textures');
@@ -584,19 +563,6 @@ export class Gpu {
 
         gl.deleteFramebuffer(buffer);
     }
-}
-
-function is_sent(sent: Float32Array, values: ArrayLike<number>): boolean {
-    assert(sent !== values, 'the values are compared with themselves');
-    assert(values.length > 0, 'there is nothing to send');
-
-    if (sent.length !== values.length) return false;
-
-    for (let index = 0; index < sent.length; index += 1) {
-        if (sent[index] !== Math.fround(values[index] ?? 0)) return false;
-    }
-
-    return true;
 }
 
 function is_texture(value: UniformValue): value is Texture {

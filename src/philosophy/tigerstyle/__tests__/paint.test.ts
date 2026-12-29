@@ -170,10 +170,10 @@ describe('the triangles', () => {
         }
     });
 
-    test('of the smoke cover the whole band once', () => {
-        const corners = create_band();
+    test.each([200, 400])('of smoke with %i rows cover the whole band once', (count) => {
+        const corners = create_band(count);
         const random = create_random(304);
-        const [columns, rows] = [8, 397];
+        const [columns, rows] = [8, count - 3];
 
         for (let index = 0; index < SPOTS / 10; index += 1) {
             const spot: Pair = [random() * columns, random() * rows];

@@ -1,1 +1,1 @@
-void prop_skin(Hit hit, float footprint, inout Skin skin) {}
+void prop_skin(float footprint) {}

@@ -324,7 +324,7 @@ main {
     top: 50%;
     left: var(--side);
     color: var(--quiet);
-    animation: arrive 0.4s 1.5s backwards;
+    animation: arrive 0.4s var(--steps-short, ease) 1.5s backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

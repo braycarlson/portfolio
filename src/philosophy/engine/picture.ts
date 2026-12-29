@@ -1,5 +1,6 @@
 import { assert } from '@/assert';
 import { DROP_FLOATS, DROP_TOTAL } from './drops';
+import { LruCache } from './lru_cache';
 import { POND } from './measures';
 import { create_noise } from './noise';
 import { PIECE_FLOATS } from './pieces';
@@ -18,15 +19,18 @@ import type { World } from './world';
 const BLOOM_LEVELS = 5;
 const BLOOM_SHARE = 0.045;
 const BLUR_WIDEST = 3.5;
+const BOUNCE_KINDS = Object.freeze([TILE_KINDS.mirrored, TILE_KINDS.sunken, TILE_KINDS.glossy]);
 const DUST_SIZE = 2.2;
 const DUST_TOTAL = 700;
 const EDGE_SAMPLES = 4;
 const GRAIN_SIZE = 3;
+const SCREENS_MOST = 1;
+const SCREENS_MOST_MULTIPASS = 4;
 const SHARD_VERTICES = 96;
-
-export type SharedPrograms = Readonly<Record<SharedName, Program>>;
+const WAVE_SHARE_MULTIPASS = 0.5;
 
 export interface KitPrograms {
+    readonly bounce: Program | null;
     readonly fog: Program;
     readonly glow: Program | null;
     readonly scene: Program;
@@ -35,6 +39,7 @@ export interface KitPrograms {
 }
 
 export interface PictureFrame {
+    readonly fade: number;
     readonly grain: number;
     readonly kit: KitPrograms;
     readonly look: Look;
@@ -43,12 +48,18 @@ export interface PictureFrame {
     readonly world: World;
 }
 
+export interface SharedPrograms extends Readonly<Record<Exclude<SharedName, 'fxaa'>, Program>> {
+    readonly fxaa: Program | null;
+}
+
 interface Screen {
     readonly bloom: readonly Target[];
     readonly density: number;
     readonly fog: Target;
     readonly glow: Target;
     readonly haze: Target;
+    readonly light: Target | null;
+    readonly masks: Target;
     readonly paint: Target;
     readonly scene: Target;
 }
@@ -70,6 +81,7 @@ export class Picture {
     private readonly profiles: WebGLTexture;
     private readonly programs: SharedPrograms;
     private screen: Screen | null = null;
+    private readonly screens: LruCache<Screen>;
     private readonly shard_layout: WebGLVertexArrayObject;
     private readonly shard_places: WebGLBuffer;
     private readonly table: WebGLTexture;
@@ -90,13 +102,17 @@ export class Picture {
         this.plain = gl.createVertexArray();
         this.profiles = this.create_profiles();
         this.programs = programs;
+
+        this.screens = new LruCache(
+            programs.fxaa ? SCREENS_MOST_MULTIPASS : SCREENS_MOST,
+            this.drop_screen.bind(this),
+        );
+
         this.shard_places = gl.createBuffer();
         this.shard_layout = this.create_shard_layout();
         this.table = create_ripple_texture(gl, table);
-        this.tiles = new Tiles(gpu, programs, this.plain);
-        this.wave = gpu.create_target(POND.cells[0], POND.cells[1], [
-            { format: gl.RGBA16F, smooth: true },
-        ]);
+        this.wave = this.create_wave(programs.fxaa ? WAVE_SHARE_MULTIPASS : 1);
+        this.tiles = new Tiles(gpu, programs, this.plain, this.wave);
     }
 
     private create_drop_layout(): WebGLVertexArrayObject {
@@ -128,6 +144,38 @@ export class Picture {
         return texture;
     }
 
+    private create_screen(width: number, height: number, density: number): Screen {
+        assert(Math.min(width, height) > 0, 'the picture has no size');
+        assert(density > 0, 'the picture has no pixels');
+
+        const { gpu, programs, tiles } = this;
+        const { DEPTH_COMPONENT32F, RGBA16F } = gpu.gl;
+        const multipass = programs.fxaa !== null;
+        const levels = Math.max(2, Math.round(BLOOM_LEVELS + Math.log2(density)));
+        const data = { format: RGBA16F, smooth: false };
+        const small = [Math.ceil(width / 4), Math.ceil(height / 4)] as const;
+        const reach = { format: DEPTH_COMPONENT32F, smooth: false };
+        const soft = { format: RGBA16F, smooth: true };
+        const scene = gpu.create_target(width, height, [multipass ? soft : data, reach]);
+
+        return {
+            bloom: Array.from({ length: levels }, (_, level) => {
+                const wide = Math.max(2, Math.ceil(width / 2 ** (level + 1)));
+                const tall = Math.max(2, Math.ceil(height / 2 ** (level + 1)));
+
+                return gpu.create_target(wide, tall, [{ format: gpu.light, smooth: true }]);
+            }),
+            density,
+            fog: gpu.create_target(...small, [data]),
+            glow: gpu.create_target(...small, [soft]),
+            haze: gpu.create_target(...small, [data]),
+            light: multipass ? gpu.create_view(scene, 0) : null,
+            masks: tiles.create_masks(width, height),
+            paint: gpu.create_target(width, height, [soft]),
+            scene,
+        };
+    }
+
     private create_shard_layout(): WebGLVertexArrayObject {
         const { gl } = this.gpu;
         const array = gl.createVertexArray();
@@ -142,6 +190,17 @@ export class Picture {
         }
 
         return array;
+    }
+
+    private create_wave(share: number): Target {
+        assert(share > 0, 'the water has no cells');
+        assert(share <= 1, 'the water has more cells than its waves need');
+
+        const { gpu } = this;
+        const [width, height] = POND.cells;
+        const layer = { format: gpu.gl.RGBA16F, smooth: true };
+
+        return gpu.create_target(width * share, height * share, [layer]);
     }
 
     private draw_bits(screen: Screen, frame: PictureFrame): void {
@@ -203,6 +262,25 @@ export class Picture {
         });
     }
 
+    private draw_bounces(screen: Screen, kit: KitPrograms, values: Uniforms): void {
+        assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
+        assert(kit.scene.slots.length > 0, 'the scene has no program');
+        assert(Object.keys(values).length > 0, 'the rays have no values');
+
+        const { gpu, tiles } = this;
+        const { bounce } = kit;
+        const { light } = screen;
+
+        if (!bounce) return;
+        if (!light) return;
+
+        gpu.blend(() => {
+            gpu.draw_into(light);
+
+            for (const kind of BOUNCE_KINDS) tiles.draw(bounce, { ...values, u_kind: kind });
+        });
+    }
+
     private draw_drops(screen: Screen, { look, world }: PictureFrame): void {
         assert(screen.scene.textures.length === 2, 'the scene needs a texture for its depth');
         assert(look.basis.length === 9, 'a basis has three axes');
@@ -224,6 +302,23 @@ export class Picture {
 
         gl.bindVertexArray(this.drop_layout);
         gl.drawArrays(gl.POINTS, 0, world.drops.count);
+    }
+
+    private draw_edges(screen: Screen, { scene }: KitPrograms, values: Uniforms): void {
+        assert(screen.paint.width === screen.scene.width, 'the edges lie over the whole picture');
+        assert(scene.slots.length > 0, 'the scene has no program');
+        assert(Object.keys(values).length > 0, 'the edges have no values');
+
+        const { gpu, programs, tiles } = this;
+        const { fxaa, open } = programs;
+        gpu.draw_into(screen.paint);
+
+        if (fxaa) {
+            gpu.blend(() => tiles.draw(fxaa, { ...values, u_kind: TILE_KINDS.edged }));
+        } else {
+            tiles.draw(open, { ...values, u_kind: TILE_KINDS.stirred });
+            tiles.draw(scene, { ...values, u_kind: TILE_KINDS.full });
+        }
     }
 
     private draw_fog({ fog, haze, paint, scene }: Screen): void {
@@ -287,7 +382,8 @@ export class Picture {
         const shared = { ...values, u_fog: haze, u_glow: at(screen.glow.textures, 0) };
         const fine = { ...shared, u_light: light, u_reach: reach, u_samples: EDGE_SAMPLES };
         const plain = { ...shared, u_light: haze, u_reach: haze, u_samples: 1 };
-        tiles.sort(this.wave, values);
+        const { bare, full, near, open } = TILE_KINDS;
+        tiles.sort(values);
 
         if (kit.glow) {
             gpu.draw_into(screen.glow);
@@ -297,17 +393,16 @@ export class Picture {
 
         gpu.write_depth(() => {
             gpu.draw_into(screen.scene);
-            tiles.draw(programs.open, { ...plain, u_kind: TILE_KINDS.open });
-            tiles.draw(kit.scene, { ...plain, u_kind: TILE_KINDS.full });
+            tiles.draw(programs.open, { ...plain, u_kind: kit.bounce ? bare : open });
+            tiles.draw(kit.scene, { ...plain, u_kind: kit.bounce ? near : full });
         });
 
+        this.draw_bounces(screen, kit, fine);
         gpu.draw_into(screen.fog);
         gpu.use(kit.fog, { ...values, u_reach: reach });
         this.draw_quad();
         this.draw_fog(screen);
-        gpu.draw_into(screen.paint);
-        tiles.draw(programs.open, { ...fine, u_kind: TILE_KINDS.stirred });
-        tiles.draw(kit.scene, { ...fine, u_kind: TILE_KINDS.full });
+        this.draw_edges(screen, kit, fine);
     }
 
     private draw_shards(screen: Screen, { look, world }: PictureFrame, flip: boolean): void {
@@ -407,6 +502,19 @@ export class Picture {
         this.draw_wakes(pond);
     }
 
+    private drop_screen(screen: Screen): void {
+        assert(screen.bloom.length > 1, 'the bloom has lost its levels');
+
+        const { gpu } = this;
+        const { bloom, fog, glow, haze, light, masks, paint, scene } = screen;
+
+        if (light) gpu.drop_view(light);
+
+        for (const target of [fog, glow, haze, masks, paint, scene, ...bloom]) {
+            gpu.drop_target(target);
+        }
+    }
+
     private wake_uniforms(pond: Pond): Uniforms {
         assert(pond.opened <= pond.wakes.length, 'there are more open falls than falls');
 
@@ -436,6 +544,7 @@ export class Picture {
             u_bloom: at(at(screen.bloom, 0).textures, 0),
             u_broken: frame.world.glass.whole ? 0 : 1,
             u_density: screen.density,
+            u_fade: frame.fade,
             u_own: 1 - BLOOM_SHARE * (screen.bloom.length - BLOOM_LEVELS),
             u_picture: at(screen.paint.textures, 0),
             u_pixel: [2 / screen.scene.width, 2 / screen.scene.height],
@@ -448,37 +557,11 @@ export class Picture {
         assert(Math.min(width, height) > 0, 'the picture has no size');
         assert(density > 0, 'the picture has no pixels');
 
-        const { gpu, screen } = this;
-        const { DEPTH_COMPONENT32F, RGBA16F } = gpu.gl;
+        this.screen = this.screens.take(
+            `${width} ${height} ${density}`,
+            () => this.create_screen(width, height, density),
+        );
 
-        if (screen) {
-            const { bloom, fog, glow, haze, paint, scene } = screen;
-            const targets = [fog, glow, haze, paint, scene, ...bloom];
-
-            for (const target of targets) gpu.drop_target(target);
-        }
-
-        const levels = Math.max(2, Math.round(BLOOM_LEVELS + Math.log2(density)));
-        const data = { format: RGBA16F, smooth: false };
-        const small = [Math.ceil(width / 4), Math.ceil(height / 4)] as const;
-        const reach = { format: DEPTH_COMPONENT32F, smooth: false };
-        const soft = { format: RGBA16F, smooth: true };
-
-        this.tiles.resize(width, height);
-
-        this.screen = {
-            bloom: Array.from({ length: levels }, (_, level) => {
-                const wide = Math.max(2, Math.ceil(width / 2 ** (level + 1)));
-                const tall = Math.max(2, Math.ceil(height / 2 ** (level + 1)));
-
-                return gpu.create_target(wide, tall, [{ format: gpu.light, smooth: true }]);
-            }),
-            density,
-            fog: gpu.create_target(...small, [data]),
-            glow: gpu.create_target(...small, [soft]),
-            haze: gpu.create_target(...small, [data]),
-            paint: gpu.create_target(width, height, [soft]),
-            scene: gpu.create_target(width, height, [data, reach]),
-        };
+        this.tiles.cover(this.screen.masks);
     }
 }

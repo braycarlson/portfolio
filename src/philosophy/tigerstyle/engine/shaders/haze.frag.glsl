@@ -21,13 +21,11 @@ const vec3 DRIFT = vec3(0.0021, -0.0025, 0.0010);
 const vec3 FINE = vec3(0.012, 0.026, 0.012);
 const vec3 MIRROR = vec3(1.0, -1.0, 1.0);
 
-struct Smoke {
-    float behind;
-    float front;
-    float left;
-};
+float smoke_behind = 0.0;
+float smoke_front = 0.0;
+float smoke_left = 1.0;
 
-void march(inout Smoke smoke, vec3 eye, vec3 way, float share, float first, float last) {
+void march(vec3 eye, vec3 way, float share, float first, float last) {
     vec3 path = eye - u_lamp;
     vec3 aimed_from = read_aim(path);
     vec3 aimed_by = read_aim(way);
@@ -46,12 +44,12 @@ void march(inout Smoke smoke, vec3 eye, vec3 way, float share, float first, floa
         float thick = u_least + textureLod(u_fog, vec3(fog.xy, fract(fog.z) * u_layers - 0.5), u_level).r;
         float light = read_direct(aimed_from + aimed_by * far, seen_from + seen_by * far);
         light = (light + u_fill) * read_phase(along, aside + along * along) * thick;
-        smoke.left *= 1.0 - thick * STRIDE * 0.0055;
-        light *= smoke.left * STRIDE * share;
+        smoke_left *= 1.0 - thick * STRIDE * 0.0055;
+        light *= smoke_left * STRIDE * share;
 
         float ahead = clamp((u_split - far) / STRIDE + 0.5, 0.0, 1.0);
-        smoke.front += light * ahead;
-        smoke.behind += light * (1.0 - ahead);
+        smoke_front += light * ahead;
+        smoke_behind += light * (1.0 - ahead);
     }
 }
 
@@ -61,10 +59,9 @@ void main() {
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float mirror = read_mirror(normalize(way)) * u_floor;
     float under = grain + clamp(floor((read_floor(way) - NEAR) / STRIDE - grain) + 1.0, 0.0, STEPS);
-    Smoke smoke = Smoke(0.0, 0.0, 1.0);
-    march(smoke, u_eye, way, 1.0, grain, under - 0.5);
+    march(u_eye, way, 1.0, grain, under - 0.5);
 
-    if (mirror > 0.0) march(smoke, u_eye * MIRROR, way * MIRROR, mirror, under, STEPS + grain - 0.5);
+    if (mirror > 0.0) march(u_eye * MIRROR, way * MIRROR, mirror, under, STEPS + grain - 0.5);
 
-    o_light = vec4(smoke.behind, smoke.front, 0.0, 1.0);
+    o_light = vec4(smoke_behind, smoke_front, 0.0, 1.0);
 }

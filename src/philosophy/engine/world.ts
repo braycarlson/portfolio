@@ -608,6 +608,13 @@ export class World {
         }
     }
 
+    public get balls_seen(): readonly Mover[] {
+        const seen = this.balls.filter(({ size }) => size > 0);
+        assert(seen.length <= MEASURES.ball_total, 'there are too many balls');
+
+        return seen;
+    }
+
     public get leaving(): number {
         const leaving = Math.max(...this.movers.map(({ remaining }) => remaining));
         assert(Number.isFinite(leaving), 'something never leaves');

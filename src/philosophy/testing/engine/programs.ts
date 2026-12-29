@@ -1,5 +1,5 @@
 import { assert } from '@/assert';
-import { wait_for_turn } from './frame';
+import { wait_for_turn } from '@/philosophy/engine/frame';
 import type { Gpu, Program } from './gpu';
 import type { Queue } from './queue';
 import band from './shaders/band.glsl?raw';

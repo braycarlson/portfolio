@@ -1,7 +1,6 @@
 import { assert } from '@/assert';
 
 const NEVER = -Infinity;
-const WAIT_LEAST = 1 / 36;
 
 export interface Span {
     readonly count: number;
@@ -11,16 +10,19 @@ export interface Span {
 export class Trail {
     private readonly births: Float64Array;
     private readonly life: number;
+    private readonly wait: number;
     private clock = 0;
     private row = 0;
     private waited = 0;
 
-    constructor(rows: number, life: number) {
+    constructor(rows: number, life: number, wait: number) {
         assert(rows > 0, 'a trail has at least one row');
         assert(life > 0, 'smoke lives for a while');
+        assert(wait > 0, 'the rows follow each other');
 
         this.births = new Float64Array(rows).fill(NEVER);
         this.life = life;
+        this.wait = wait;
     }
 
     public get newest(): number {
@@ -33,7 +35,7 @@ export class Trail {
 
         this.clock += step;
         this.waited += step;
-        const moves = this.waited >= WAIT_LEAST;
+        const moves = this.waited >= this.wait;
 
         if (moves) {
             this.row = (this.row + 1) % this.births.length;

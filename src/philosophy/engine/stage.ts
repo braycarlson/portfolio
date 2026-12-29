@@ -2,14 +2,20 @@ import { assert } from '@/assert';
 import { describe_bounds } from './bounds';
 import { Camera, find_water, project, type Look } from './camera';
 import { FrameClock } from './clock';
+import { ElementCurtain, PictureCurtain, type Curtain } from './curtain';
 import { clamp } from './easing';
+import { find_lasting_price } from './gauge';
 import { Gpu } from './gpu';
+import { FrameLimiter } from './limiter';
 import { MEASURES } from './measures';
 import { Pace } from './pace';
-import { Picture, type KitPrograms } from './picture';
+import { Picture, type KitPrograms, type PictureFrame } from './picture';
 import { Playback, type Moment } from './playback';
 import { Programs } from './programs';
 import { create_random } from './random';
+import { is_handheld } from './renderer';
+import { Rest } from './rest';
+import { Trial } from './trial';
 import { at, turn_vector, type Pair } from './vector';
 import { Warmup } from './warmup';
 import { World } from './world';
@@ -20,11 +26,6 @@ import type { Mover } from './mover';
 import type { SceneSource } from './scene';
 
 const CHASE_MILLISECONDS = 10;
-const CURTAIN_DOWN_SECONDS = 0.4;
-const CURTAIN_UP_SECONDS = 1.1;
-const DAWN_EASING = 'cubic-bezier(0.33, 1, 0.68, 1)';
-const DAWN_OPACITY = 0.65;
-const DAWN_SECONDS = 12;
 const DETAIL_SOFTWARE = 0.2;
 const HUSH_FRAMES = 4;
 const LIFT_FRAMES = 2;
@@ -77,20 +78,18 @@ function find_span({ size, turn }: Mover): Pair {
     return [size * tall, size * wide];
 }
 
-function wait_for_frame(): Promise<number> {
-    return new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
 export class Stage {
     private readonly calm: MediaQueryList;
     private readonly camera = new Camera();
-    private curtain: Animation | null = null;
+    private readonly curtain: Curtain;
     private drawn: WebGLSync | null = null;
     private ended = false;
     private falls = 0;
     private readonly gpu: Gpu;
+    private readonly handheld: boolean;
     private held = false;
     private lifting = 0;
+    private readonly limiter: FrameLimiter;
     private readonly listeners = new AbortController();
     private look: Look | null = null;
     private moment: Moment = { seconds: 0, step: 0 };
@@ -100,7 +99,10 @@ export class Stage {
     private picture: Picture | null = null;
     private readonly programs: Programs;
     private readonly random = create_random(5);
+    private rated: boolean;
+    private rating: Promise<void> | null = null;
     private request: Request | null = null;
+    private readonly rest = new Rest();
     private room: Pair;
     private showing: Showing | null = null;
     private stale = true;
@@ -114,30 +116,58 @@ export class Stage {
         assert(options.canvas.isConnected, 'the canvas is not on the page');
         assert(options.sources.length > 0, 'there is nothing to show');
 
+        const { canvas, sources } = options;
+        const multipass = gpu.mobile || is_handheld();
         this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+        this.curtain = multipass ? new PictureCurtain(canvas) : new ElementCurtain(canvas);
         this.gpu = gpu;
+        this.handheld = multipass;
+        this.limiter = new FrameLimiter(multipass);
         this.options = options;
-        this.pace = new Pace(gpu.software ? DETAIL_SOFTWARE : 1);
-        this.programs = new Programs(gpu, options.sources.map(({ kit }) => kit));
-        this.room = [options.canvas.clientWidth, options.canvas.clientHeight];
+        this.pace = new Pace(gpu.software ? DETAIL_SOFTWARE : 1, multipass);
+        this.programs = new Programs(gpu, sources.map(({ kit }) => kit), multipass);
+        this.rated = gpu.software || !multipass;
+        this.room = [canvas.clientWidth, canvas.clientHeight];
         this.world = new World();
         this.listen();
         this.run().catch((error: unknown) => this.fail(error));
     }
 
+    private get hidden(): boolean {
+        return this.request ? this.curtain.settled : false;
+    }
+
     private get idle(): boolean {
         if (this.request) return false;
         if (this.lifting > 0) return false;
+        if (this.rest.deep) return this.tired;
 
         return this.warmup ? this.still || this.warmup.free : false;
     }
 
     private get still(): boolean {
-        return [this.held, this.paused, this.calm.matches].includes(true);
+        return [this.calm.matches, this.held, this.paused, this.rest.deep].includes(true);
+    }
+
+    private get tired(): boolean {
+        const { ended, handheld, programs, request, warmup } = this;
+
+        if (!handheld) return false;
+        if (!ended) return false;
+        if (request) return false;
+
+        return warmup?.free ? false : programs.left > 0;
+    }
+
+    private get unrated(): boolean {
+        if (this.calm.matches) return false;
+
+        return this.rated ? false : this.lifting > 0;
     }
 
     private get waits(): boolean {
         if (this.calm.matches) return false;
+        if (this.handheld) return false;
 
         return this.warmup ? !this.warmup.over : false;
     }
@@ -170,6 +200,7 @@ export class Stage {
         if (!this.showing) this.programs.request(source.kit);
 
         this.request = { moment, source };
+        this.showing?.playback.stay();
         this.stale = true;
         this.options.on_played(0);
         this.options.on_wait(true);
@@ -202,26 +233,29 @@ export class Stage {
         assert(typeof source.scene === 'function', 'there is no scene to change to');
         assert(moment.step >= 0, 'the steps are counted from zero');
 
-        this.falls += 1;
+        const fades = this.handheld ? !this.curtain.settled : false;
+        this.falls += fades ? 0 : 1;
 
         if (this.falls < HUSH_FRAMES) return;
 
         this.programs.request(source.kit);
         const kit = this.programs.find_kit(source.kit);
 
-        if (this.curtain?.playState !== 'finished') return;
+        if (!this.curtain.settled) return;
         if (!kit) return;
 
         this.warmup ??= new Warmup(this.programs.left, this.gpu.busy);
         this.held = this.waits;
-        const { camera, options, world } = this;
-        const { measure } = options;
+        const { calm, camera, curtain, options, programs, world } = this;
+        const { measure, sources } = options;
+        curtain.prepare(calm.matches);
+        programs.look_from(sources.indexOf(source));
         const playback = new Playback({ camera, measure, scene: source.scene, world });
         this.showing = { kit, playback, source };
         this.request = null;
         this.drawn = null;
         this.lifting = LIFT_FRAMES;
-        this.pace.rest();
+        this.pace.change();
         this.begin(moment, true);
     }
 
@@ -237,14 +271,15 @@ export class Stage {
         this.stale = true;
     }
 
-    private draw({ kit, playback }: Showing, look: Look): void {
+    private compose({ kit, playback }: Showing, look: Look): PictureFrame {
         assert(kit.scene.slots.length > 0, 'the scene has no program');
         assert(playback.step >= 0, 'the steps are counted from zero');
         assert(look.basis.length === 9, 'a basis has three axes');
 
         const { focus, scene } = playback;
 
-        this.picture?.draw({
+        return {
+            fade: this.curtain.light,
             grain: this.calm.matches ? 0 : this.world.time,
             kit,
             look,
@@ -256,8 +291,16 @@ export class Stage {
                 u_focus: focus,
             },
             world: this.world,
-        });
+        };
+    }
 
+    private draw(showing: Showing, look: Look): void {
+        assert(showing.playback.step >= 0, 'the steps are counted from zero');
+        assert(look.basis.length === 9, 'a basis has three axes');
+
+        this.picture?.draw(this.compose(showing, look));
+
+        const { scene } = showing.playback;
         const [wide, tall] = this.room;
 
         const spots = scene.anchors.map(({ edge, middle }) => {
@@ -274,27 +317,13 @@ export class Stage {
         assert(this.request === null, 'the curtain is already falling');
 
         this.falls = this.showing ? 0 : HUSH_FRAMES;
-        this.fade(0, CURTAIN_DOWN_SECONDS);
-    }
-
-    private fade(goal: number, seconds: number): void {
-        assert(goal >= 0, 'the picture can not be darker than dark');
-        assert(goal <= 1, 'the picture can not be more than fully shown');
-        assert(seconds > 0, 'a fade takes time');
-
-        const { canvas } = this.options;
-        const opacity = Number(getComputedStyle(canvas).opacity);
-        const sudden = this.showing ? this.calm.matches : true;
-        const duration = sudden ? 0 : 1000 * seconds * Math.abs(goal - opacity);
-        const easing = goal === DAWN_OPACITY ? DAWN_EASING : 'linear';
-        const fill = goal < 1 ? 'forwards' : 'none';
-
-        this.curtain?.cancel();
-        this.curtain = canvas.animate({ opacity: [opacity, goal] }, { duration, easing, fill });
+        this.curtain.close(this.calm.matches);
     }
 
     private fail(error: unknown): void {
         assert(error !== undefined, 'something went wrong without a reason');
+
+        if (this.gpu.gl.isContextLost()) return;
 
         this.listeners.abort();
         this.options.on_fail(error);
@@ -319,8 +348,7 @@ export class Stage {
     }
 
     private gather(): Uniforms {
-        const { balls, cube, stones } = this.world;
-        const seen = balls.filter(({ size }) => size > 0);
+        const { balls_seen: seen, cube, stones } = this.world;
         assert(seen.length <= MEASURES.ball_total, 'there are too many balls');
 
         const packed = new Float32Array(MEASURES.ball_total * 4);
@@ -417,10 +445,29 @@ export class Stage {
         assert(this.lifting === 0, 'the picture is not drawn yet');
 
         if (this.held) {
-            this.fade(DAWN_OPACITY, DAWN_SECONDS);
+            this.curtain.dawn();
         } else {
-            this.fade(1, CURTAIN_UP_SECONDS);
+            this.curtain.open(this.calm.matches);
         }
+    }
+
+    private async rate(picture: Picture, frame: PictureFrame): Promise<void> {
+        assert(!this.rated, 'the picture has its price already');
+        assert(this.lifting > 0, 'the pictures to try would be seen');
+        assert(this.picture === picture, 'another picture is on the screen');
+        assert(frame.kit.scene.slots.length > 0, 'the scene has no program');
+
+        const { gpu, options, pace, room } = this;
+        const { height, width } = options.canvas;
+        const trial = new Trial(gpu, picture, { density: height / room[1], frame, height, width });
+        const price = await find_lasting_price(trial);
+
+        if (gpu.gl.isContextLost()) return;
+
+        trial.restore();
+        this.rated = true;
+
+        if (!document.hidden) pace.expect(price);
     }
 
     private restart(): void {
@@ -430,15 +477,21 @@ export class Stage {
     }
 
     private async run(): Promise<void> {
-        const { signal } = this.listeners;
-        let last = await wait_for_frame();
+        const { limiter, listeners: { signal } } = this;
+        let last = await limiter.wait();
         const clock = new FrameClock(last);
         assert(!signal.aborted, 'the stage closed before it opened');
 
         while (!signal.aborted) {
-            const now = await wait_for_frame();
+            const now = await limiter.wait();
             this.show_frame(Math.max(0, now - last), clock.advance(now));
             last = now;
+
+            if (this.rating) {
+                await this.rating;
+                this.rating = null;
+                last = await limiter.wait();
+            }
         }
     }
 
@@ -448,6 +501,7 @@ export class Stage {
 
         if (this.listeners.signal.aborted) return;
 
+        this.programs.advance(false);
         this.programs.advance(this.idle);
 
         if (!this.picture) {
@@ -472,10 +526,14 @@ export class Stage {
         } else {
             if (!this.still) this.pace.note(stall);
 
+            this.watch(stall / 1000);
             this.lift();
         }
 
-        if (this.showing) this.show_picture(this.showing, clamp(even / 1000, 0, 0.1));
+        if (!this.showing) return;
+        if (this.hidden) return;
+
+        this.show_picture(this.showing, clamp(even / 1000, 0, 0.1));
     }
 
     private show_picture(showing: Showing, elapsed: number): void {
@@ -496,12 +554,20 @@ export class Stage {
 
             if (playback.seeking) return;
         } else {
-            this.advance(playback, elapsed);
+            this.advance(playback, this.rest.advance(elapsed, this.tired));
         }
 
+        if (this.curtain.advance(elapsed)) this.stale = true;
         if (!this.stale) return;
 
         this.look = playback.look;
+
+        if (this.unrated) {
+            this.rating = this.rate(this.picture, this.compose(showing, this.look));
+
+            return;
+        }
+
         this.stale = false;
         this.hear(playback, this.look);
         this.draw(showing, this.look);
@@ -541,6 +607,15 @@ export class Stage {
 
         this.stroke = 0;
         pond.cues.add('stir', [spot[0], 0, spot[1]], clamp(speed / STROKE_FASTEST, 0.25, 1));
+    }
+
+    private watch(seconds: number): void {
+        assert(seconds >= 0, 'time ran backwards');
+
+        if (!this.handheld) return;
+        if (!this.programs.building) return;
+
+        this.warmup?.note(seconds, this.programs.left);
     }
 
     public dispose(): void {

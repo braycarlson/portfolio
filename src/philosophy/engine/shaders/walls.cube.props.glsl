@@ -1,7 +1,7 @@
-void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
-    hit_walls(from, ray, seen, hit);
+void hit_props(vec3 from, vec3 ray, uint seen) {
+    hit_walls(from, ray, seen);
 
-    if (seen >> uint(wall_total) != 0u) hit_cube(from, ray, hit);
+    if (seen >> uint(wall_total) != 0u) hit_cube(from, ray);
 }
 
 float key_past(vec3 spot, int kind) {

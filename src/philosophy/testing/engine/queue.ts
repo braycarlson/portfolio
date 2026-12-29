@@ -17,6 +17,7 @@ export class Queue {
     private busy = false;
     private readonly jobs: Job[] = [];
     private readonly rhythm: Rhythm;
+    private worked = false;
 
     constructor(rhythm: Rhythm) {
         assert(typeof rhythm.read_clock === 'function', 'there is no clock');
@@ -44,6 +45,13 @@ export class Queue {
         return made;
     }
 
+    public take_work(): boolean {
+        const { worked } = this;
+        this.worked = false;
+
+        return worked;
+    }
+
     private async run(): Promise<void> {
         assert(!this.busy, 'the work is already being done');
         assert(this.jobs.length > 0, 'there is nothing to do');
@@ -68,6 +76,8 @@ export class Queue {
         const { rhythm } = this;
         const until = rhythm.read_clock() + (this.rushes ? BUDGET_RUSH_MS : BUDGET_MS);
         assert(Number.isFinite(until), 'the clock has stopped');
+
+        this.worked = true;
 
         for (let done = 0; done < JOBS_MAX; done += 1) {
             this.jobs.shift()?.();

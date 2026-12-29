@@ -27,12 +27,12 @@ defineProps<{ page: Page; step: number }>();
 }
 
 .notes::before {
-    animation: clear 2.6s ease 3.4s forwards;
+    animation: clear 2.6s var(--steps-long, ease) 3.4s forwards;
     background: radial-gradient(closest-side, rgb(4 5 11 / 92%) 62%, transparent);
     content: '';
     inset: -5rem -8rem -8rem -10rem;
     position: absolute;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.6s var(--steps-medium, ease);
     z-index: -1;
 }
 
@@ -53,14 +53,14 @@ defineProps<{ page: Page; step: number }>();
     align-self: end;
     grid-area: 1 / 1;
     opacity: 0;
-    transition: opacity 0.35s ease, visibility 0s 0.35s;
+    transition: opacity 0.35s var(--steps-short, ease), visibility 0s 0.35s;
     visibility: hidden;
 }
 
 .note[data-shown='true'] {
-    animation: arrive 0.9s ease 0.35s backwards;
+    animation: arrive 0.9s var(--steps-medium, ease) 0.35s backwards;
     opacity: 1;
-    transition: opacity 0.9s ease 0.35s;
+    transition: opacity 0.9s var(--steps-medium, ease) 0.35s;
     visibility: visible;
 }
 

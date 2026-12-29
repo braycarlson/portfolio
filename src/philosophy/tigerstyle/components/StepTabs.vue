@@ -52,7 +52,7 @@ button {
     font-weight: 560;
     opacity: 0.72;
     padding: 0.35rem 0;
-    transition: border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease;
+    transition: border-color 0.3s ease, color 0.3s ease, opacity 0.3s var(--steps-short, ease);
 }
 
 button:hover {

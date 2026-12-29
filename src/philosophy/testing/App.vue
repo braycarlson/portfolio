@@ -85,6 +85,7 @@ import { assert } from '@/assert';
 import { use_press } from '@/philosophy/composables/use_gestures';
 import { use_scroll_container } from '@/philosophy/composables/use_scroll_container';
 import { clamp } from '@/philosophy/engine/easing';
+import { wait_for_paint } from '@/philosophy/engine/frame';
 import { at } from '@/philosophy/engine/vector';
 import Narrator from './components/Narrator.vue';
 import PlainPage from './components/PlainPage.vue';
@@ -96,7 +97,6 @@ import { use_sound } from './composables/use_sound';
 import { use_speech } from './composables/use_speech';
 import { use_walk } from './composables/use_walk';
 import { fetch_image } from './engine/fetch';
-import { wait_for_paint } from './engine/frame';
 import { Loader } from './engine/loader';
 import { find_need, list_files } from './engine/strips';
 import { Watch, type Cover, type Order } from './engine/watch';
@@ -312,13 +312,13 @@ watch(plain, (now) => { if (now) speaker.close(); });
     height: 100%;
     inset: 0;
     position: fixed;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s var(--steps-short, ease);
     width: 100%;
 }
 
 .stage[data-busy='true'] {
     opacity: 0;
-    transition: opacity 0.2s 0.1s;
+    transition: opacity 0.2s var(--steps-short, ease) 0.1s;
 }
 
 .bar {

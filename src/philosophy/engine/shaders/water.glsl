@@ -10,6 +10,7 @@ const vec4 breeze[breeze_total] = vec4[breeze_total](
 );
 const float glare_soft = 0.09;
 const float seen_far = 400.0;
+const float sunken_far = 3.0;
 const float surge_room = 0.3;
 const float surge_share = 0.5;
 const float surge_steep = 1.6;
@@ -17,6 +18,7 @@ const int surge_steps = 48;
 const float surge_stride = 0.025;
 const vec3 water_body = vec3(0.0014, 0.0030, 0.0038);
 const vec3 water_dark = vec3(3.9, 3.1, 2.8);
+const float wet_least = 0.02;
 
 uniform int u_open_count;
 uniform vec4 u_pond;
@@ -124,6 +126,16 @@ vec3 rippled_at(vec2 spot, vec2 steep, vec3 ray, float footprint, float blurred)
     vec2 slope = steep + breeze_at(spot, footprint, smear);
 
     return normalize(vec3(-slope.x, 1.0, -slope.y));
+}
+
+vec3 bounced_by_water(vec3 ray, vec3 normal) {
+    vec3 bounced = reflect(ray, normal);
+
+    return normalize(vec3(bounced.x, abs(bounced.y), bounced.z));
+}
+
+float wet_share(vec3 ray, vec3 normal) {
+    return wet_least + (1.0 - wet_least) * pow(1.0 - clamp(dot(-ray, normal), 0.0, 1.0), 5.0);
 }
 
 vec3 water_at(vec3 spot) {

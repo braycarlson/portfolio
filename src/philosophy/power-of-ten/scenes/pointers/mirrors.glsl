@@ -6,7 +6,7 @@ const float post_size = 0.055;
 
 uniform vec4 u_mirror_stands[mirror_total];
 
-void hit_head(vec3 from, vec3 ray, vec3 facing, inout Hit hit) {
+void hit_head(vec3 from, vec3 ray, vec3 facing) {
     vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), facing));
     mat3 axes = mat3(side, cross(facing, side), facing);
     vec3 start = from * axes;
@@ -15,13 +15,13 @@ void hit_head(vec3 from, vec3 ray, vec3 facing, inout Hit hit) {
     vec3 spot = start + way * cap;
     float off = length(spot.xy);
 
-    if (way.z < 0.0 && cap > 0.0 && cap < hit.far && off < mirror_outer) {
+    if (way.z < 0.0 && cap > 0.0 && cap < hit_far && off < mirror_outer) {
         if (off < mirror_size) {
-            hit = Hit(cap, 0, mirrored, spot, 1.0, axes * normalize(vec3(-spot.xy * 0.012, 1.0)));
+            take_hit(cap, 0, mirrored, spot, 1.0, axes * normalize(vec3(-spot.xy * 0.012, 1.0)));
         } else {
             float round = (off - mirror_size) / mirror_rim * 2.0 - 1.0;
 
-            hit = Hit(
+            take_hit(
                 cap,
                 0,
                 special,
@@ -40,8 +40,8 @@ void hit_head(vec3 from, vec3 ray, vec3 facing, inout Hit hit) {
         float reach = (-b - sqrt(inner)) / a;
         spot = start + way * reach;
 
-        if (reach > 0.0 && reach < hit.far && abs(spot.z) < mirror_thick) {
-            hit = Hit(
+        if (reach > 0.0 && reach < hit_far && abs(spot.z) < mirror_thick) {
+            take_hit(
                 reach,
                 0,
                 special,
@@ -60,13 +60,13 @@ void hit_head(vec3 from, vec3 ray, vec3 facing, inout Hit hit) {
         float reach = -b - sqrt(inner);
         spot = start + way * reach;
 
-        if (reach > 0.0 && reach < hit.far && spot.z < -mirror_thick) {
-            hit = Hit(reach, 0, special, spot, 0.0, axes * ((middle + way * reach) / dome_size));
+        if (reach > 0.0 && reach < hit_far && spot.z < -mirror_thick) {
+            take_hit(reach, 0, special, spot, 0.0, axes * ((middle + way * reach) / dome_size));
         }
     }
 }
 
-void hit_post(vec3 from, vec3 ray, inout Hit hit) {
+void hit_post(vec3 from, vec3 ray) {
     vec3 start = from - vec3(0.0, glass_center.y - mirror_size - 0.13, 0.0);
     float a = dot(ray.xz, ray.xz);
     float b = dot(start.xz, ray.xz);
@@ -78,8 +78,8 @@ void hit_post(vec3 from, vec3 ray, inout Hit hit) {
         float reach = -b / a - sqrt((post_size * post_size - aside) / a);
         vec3 spot = start + ray * reach;
 
-        if (reach > 0.0 && reach < hit.far && spot.y < 0.0) {
-            hit = Hit(reach, 0, special, spot, 1.0, vec3(spot.x, 0.0, spot.z) / post_size);
+        if (reach > 0.0 && reach < hit_far && spot.y < 0.0) {
+            take_hit(reach, 0, special, spot, 1.0, vec3(spot.x, 0.0, spot.z) / post_size);
         }
     }
 
@@ -93,15 +93,15 @@ void hit_post(vec3 from, vec3 ray, inout Hit hit) {
     if (inner > 0.0) {
         float reach = (-b - sqrt(inner)) / a;
 
-        if (reach > 0.0 && reach < hit.far) {
+        if (reach > 0.0 && reach < hit_far) {
             vec3 spot = start + way * reach;
-            hit = Hit(reach, 0, special, spot, 1.0, normalize(spot * squash));
+            take_hit(reach, 0, special, spot, 1.0, normalize(spot * squash));
         }
     }
 }
 
-void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
-    hit_walls(from, ray, seen, hit);
+void hit_props(vec3 from, vec3 ray, uint seen) {
+    hit_walls(from, ray, seen);
     seen = (seen >> uint(wall_total)) & ((1u << uint(mirror_total)) - 1u);
 
     for (int guard = u_first; guard < mirror_total; guard += 1) {
@@ -113,41 +113,31 @@ void hit_props(vec3 from, vec3 ray, uint seen, inout Hit hit) {
         vec3 start = from - u_mirrors[index].xyz + turned(vec3(0.0, glass_center.y, 0.0), turn);
 
         if (u_mirrors[index].w < 0.5) continue;
-        if (!meets(start - vec3(0.0, 1.62, 0.0), ray, 1.82, hit.far)) continue;
+        if (!meets(start - vec3(0.0, 1.62, 0.0), ray, 1.82, hit_far)) continue;
 
         vec3 own = turned_back(start, turn);
         vec3 way = turned_back(ray, turn);
         vec3 seat = own - vec3(0.0, stone_top - stone_deep, 0.0);
         vec3 size = vec3(stone_half, stone_deep, stone_half);
-        Hit found = hit;
+        float nearest = hit_far;
         float near;
         float far;
         vec3 normal;
 
-        if (enter_box(seat, way, size, near, far, normal) && near > 0.0 && near < found.far) {
+        if (enter_box(seat, way, size, near, far, normal) && near > 0.0 && near < hit_far) {
             vec3 spot = seat + way * near;
-            found = Hit(near, 20 + index, stone, spot, 0.0, soften_box(normal, spot, size, 0.03));
+            take_hit(near, 20 + index, stone, spot, 0.0, soften_box(normal, spot, size, 0.03));
         }
 
-        hit_post(own, way, found);
+        hit_post(own, way);
 
         hit_head(
             own - vec3(0.0, glass_center.y, 0.0),
             way,
-            turned_back(u_mirror_faces[index].xyz, turn),
-            found
+            turned_back(u_mirror_faces[index].xyz, turn)
         );
 
-        if (found.far < hit.far) {
-            hit = Hit(
-                found.far,
-                found.index,
-                found.kind,
-                found.local,
-                found.look,
-                turned(found.normal, turn)
-            );
-        }
+        if (hit_far < nearest) hit_normal = turned(hit_normal, turn);
     }
 }
 
@@ -159,22 +149,22 @@ float crowd_past(vec3 spot) {
     return crowd_past_walls(spot);
 }
 
-void prop_skin(Hit hit, float footprint, inout Skin skin) {
-    float off = length(hit.local.xy);
+void prop_skin(float footprint) {
+    float off = length(hit_local.xy);
     float brush = swell(vec3(off * 60.0, 3.0, 8.0));
-    skin.base = vec3(0.240, 0.226, 0.206);
-    skin.sheen = 0.30;
-    skin.wet = 1.0;
+    skin_base = vec3(0.240, 0.226, 0.206);
+    skin_sheen = 0.30;
+    skin_wet = 1.0;
 
-    if (hit.look < 0.5) {
+    if (hit_look < 0.5) {
         vec2 groove = (off - vec2(0.55, 1.12)) / 0.012;
         float ring = exp(-groove.x * groove.x) + exp(-groove.y * groove.y);
 
-        skin.base = vec3(0.078, 0.074, 0.070)
+        skin_base = vec3(0.078, 0.074, 0.070)
             * mix(0.86, 1.14, brush)
             * (1.0 - 0.5 * min(ring, 1.0));
 
-        skin.sheen = 0.10 * mix(0.8, 1.2, brush);
+        skin_sheen = 0.10 * mix(0.8, 1.2, brush);
     }
 }
 
@@ -183,14 +173,14 @@ vec2 prop_beams(vec3 from, vec3 ray, float limit, vec3 spot, vec3 normal) {
 
     for (int index = u_first; index < u_beam_count; index += 1) {
         float facing = -dot(normal, u_beam_ways[index].xyz);
-        float near;
-        float far;
-        bool crossed = beam_span(from, ray, limit, index, near, far);
+        float near = 0.0;
+        float far = 0.0;
+        bool crossed = limit > 0.0 && beam_span(from, ray, limit, index, near, far);
         float stride = (far - near) / 3.0 * beam_ahead(ray, index);
+        int first = facing > 0.0 && in_beam(spot, index) ? 0 : 1;
+        int last = crossed ? 4 : 1;
 
-        for (int step = u_first; step < 4; step += 1) {
-            if (step == 0 ? facing <= 0.0 : !crossed) continue;
-
+        for (int step = first; step < last; step += 1) {
             float along = mix(near, far, (float(step) - 0.5) / 3.0);
             float open = beam_at(step == 0 ? spot : from + ray * along, index);
             total += open * (step == 0 ? vec2(facing, 0.0) : vec2(0.0, stride));

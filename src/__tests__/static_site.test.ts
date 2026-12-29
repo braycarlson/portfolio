@@ -10,6 +10,8 @@ import { static_site } from '../../static_site';
 const MARKUP = "<h1>Costs $& and $' and $1</h1>";
 const ROOT_EMPTY = '<div id="app"></div>';
 const RULE = 'h1{content:"$&"}';
+const RULE_SHARED = 'p{color:red}';
+const RULE_STORY = 'h2{color:navy}';
 
 const SOURCES = Object.freeze({
     'index.html': [
@@ -18,12 +20,34 @@ const SOURCES = Object.freeze({
         `<body>${ROOT_EMPTY}<script type="module" src="/src/main.js"></script></body></html>`,
     ],
     'package.json': ['{ "type": "module" }'],
+    'poem/index.html': [
+        '<!DOCTYPE html>',
+        '<html><head><title>Poem</title></head>',
+        `<body>${ROOT_EMPTY}<script type="module" src="/src/poem.js"></script></body></html>`,
+    ],
     'src/main.css': [RULE],
     'src/main.js': ["import './main.css';", "console.log('ready');"],
+    'src/poem.js': ["import { speak } from './shared.js';", "speak('poem');"],
     'src/render.ts': [
         'export async function render(path: string): Promise<string> {',
         `    return path === '/' ? ${JSON.stringify(MARKUP)} : '';`,
         '}',
+    ],
+    'src/shared.css': [RULE_SHARED],
+    'src/shared.js': [
+        "import './shared.css';",
+        'export function speak(words) { console.log(words); }',
+    ],
+    'src/story.css': [RULE_STORY],
+    'src/story.js': [
+        "import { speak } from './shared.js';",
+        "import './story.css';",
+        "speak('story');",
+    ],
+    'story/index.html': [
+        '<!DOCTYPE html>',
+        '<html><head><title>Story</title></head>',
+        `<body>${ROOT_EMPTY}<script type="module" src="/src/story.js"></script></body></html>`,
     ],
 });
 
@@ -32,13 +56,17 @@ const project = await build_project();
 async function build_project(): Promise<string> {
     const root = await mkdtemp(path.join(tmpdir(), 'static-site-'));
 
-    await mkdir(path.join(root, 'src'));
-
     for (const [name, lines] of Object.entries(SOURCES)) {
-        await writeFile(path.join(root, name), lines.join('\n'));
+        const file = path.join(root, name);
+
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, lines.join('\n'));
     }
 
+    const pages = Object.keys(SOURCES).filter((name) => name.endsWith('.html'));
+
     await build({
+        build: { 'rolldownOptions': { input: pages.map((name) => path.join(root, name)) } },
         'cacheDir': path.join(root, 'cache'),
         'configFile': false,
         'logLevel': 'silent',
@@ -77,6 +105,20 @@ describe('static_site', () => {
             .join(link);
 
         expect(emptied).toBe(shell);
+    });
+
+    test.each([
+        ['poem/index.html', [RULE_SHARED]],
+        ['story/index.html', [RULE_SHARED, RULE_STORY]],
+    ])('the page %s has its styles before its script can run', async (name, rules) => {
+        const page = String(await read(name));
+        const [head] = page.split('</head>');
+
+        expect(page).toContain(ROOT_EMPTY);
+        expect(page).not.toContain('rel="stylesheet"');
+        expect(page.split('<style>').length - 1).toBe(rules.length);
+
+        for (const rule of rules) expect(head).toContain(`<style>${rule}</style>`);
     });
 
     test('the shell is left without markup', async () => {

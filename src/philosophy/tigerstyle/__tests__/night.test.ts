@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { assert } from '@/assert';
+import { CLOCK_RESERVE } from '@/philosophy/engine/gauge';
 import { at } from '@/philosophy/engine/vector';
 import { PAGES } from '../content';
+import { Gpu } from '../engine/gpu';
 import { Night } from '../engine/night';
 import { load_scene } from '../scenes';
-import { create_library } from './fakes';
+import { Library } from '../engine/library';
+import { create_library, open_files } from './fakes';
+import { FakeGraphics } from './graphics';
 import { skip } from './stage';
 import type { Pair } from '@/philosophy/engine/vector';
 import type { Load, Picture, Scene } from '../engine/scene';
@@ -20,12 +24,18 @@ const FRAMES_MAX = 100_000;
 const LIGHT_CURVE = 2.2;
 const LIGHT_STEP_FIRST = 0.01;
 const LIGHT_STEP_MOST = 0.05;
+const LEVEL_STEP = 1.38;
+const MICROTASKS = 10;
 const PREPARE_MS = 25;
 const REFRESH_MS = 1000 / 60;
+const ROOM_MS_PHONE = 0.9 * REFRESH_MS / CLOCK_RESERVE;
+const SLEEP_SHARE = 0.03;
+const SLEEP_SPEED = 3;
 const SCENES = Object.freeze(PAGES.map(({ id }) => id));
 const TALL = 810;
 const UNIT = 800 * 450;
 const VISIT_SECONDS_MAX = 100;
+const WAKE_MS = 250;
 const WIDE = 1440;
 
 const FULL: number = TALL * WIDE;
@@ -48,9 +58,13 @@ interface Speed {
     readonly busy: number;
     readonly cap: number;
     readonly grain?: number;
+    readonly handheld?: boolean;
     readonly heaviest: number;
     readonly hiccup?: number;
     readonly late?: number;
+    readonly overlaps?: boolean;
+    readonly refresh?: number;
+    readonly sleepy?: boolean;
     readonly spared?: number;
     readonly trip?: number;
 }
@@ -81,7 +95,17 @@ function weigh({ fixed, pixels }: Load, count: number): number {
     return fixed + pixels * count / UNIT;
 }
 
+class BrokenWorker extends EventTarget {
+    public readonly terminate = skip;
+
+    public break(): void {
+        this.dispatchEvent(new Event('error'));
+    }
+}
+
 class FakeComputer {
+    private awake = 0;
+    private debt = 0;
     private drawn = '';
     private fade = 0;
     private readonly frames: Frame[] = [];
@@ -112,12 +136,18 @@ class FakeComputer {
 
     constructor(speed: Speed) {
         assert(speed.busy >= 0, 'other work takes some time or none');
-        assert(speed.cap >= REFRESH_MS, 'no browser is quicker than its screen');
         assert(speed.heaviest > 0, 'drawing takes time');
+
+        const { cap, refresh = REFRESH_MS } = speed;
+        assert(cap >= refresh, 'no browser is quicker than its screen');
 
         this.speed = speed;
         spyOn(performance, 'now').mockImplementation(() => this.read_clock());
         spyOn(globalThis, 'devicePixelRatio').mockReturnValue(1 as never);
+
+        spyOn(globalThis, 'matchMedia').mockReturnValue(
+            (() => ({ matches: this.speed.handheld ?? false })) as never,
+        );
 
         spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(
             ((frame: Frame) => this.frames.push(frame)) as never,
@@ -159,6 +189,16 @@ class FakeComputer {
         const load = heaviest / weigh(OPENING.peak, FULL);
         const spent = base + load * weigh({ fixed, pixels }, count - spared * large);
         assert(spent > 0, 'drawing takes time');
+
+        return spent;
+    }
+
+    private work(): number {
+        const slow = this.speed.sleepy ? SLEEP_SPEED + (1 - SLEEP_SPEED) * this.awake : 1;
+        const spent = slow * this.frame_ms;
+        assert(spent > 0, 'drawing takes time');
+
+        this.awake = Math.min(1, this.awake + spent / WAKE_MS);
 
         return spent;
     }
@@ -211,7 +251,7 @@ class FakeComputer {
         const { clock, shot, time } = picture;
         this.drawn = this.canvas.width + 'x' + this.canvas.height;
         this.fade = fade;
-        this.queued += this.frame_ms;
+        this.queued += this.work();
 
         this.pictures.push({
             light: fade ** (1 / LIGHT_CURVE),
@@ -228,6 +268,7 @@ class FakeComputer {
 
         const disturbed = this.trips >= first && this.trips < last;
         const drawn = this.queued > 0;
+        this.awake = Math.max(0, this.awake - SLEEP_SHARE);
         this.now += trip + (disturbed ? BURST_MS : 0) + (this.trips % 3 === 1 ? 0 : late);
         this.now += drawn ? this.queued : hiccup;
         this.queued = 0;
@@ -238,7 +279,7 @@ class FakeComputer {
     public async run(seconds: number): Promise<number> {
         assert(seconds > 0, 'a run takes time');
 
-        const { busy, cap } = this.speed;
+        const { busy, cap, overlaps = false, refresh = REFRESH_MS } = this.speed;
         const began = this.now;
         let count = 0;
 
@@ -247,15 +288,19 @@ class FakeComputer {
             assert(this.frames.length > 0, 'the picture stopped moving');
             assert(this.frames.length <= this.waiting, 'the picture is drawn twice');
 
-            const spent = this.frame_ms + this.spend(busy);
-            const refreshes = Math.ceil(spent / REFRESH_MS - 1e-6);
-            this.now += Math.max(cap, refreshes * REFRESH_MS);
+            const spent = this.debt + this.frame_ms + this.spend(busy);
+            const refreshes = spent / refresh;
+            const shown = overlaps ? Math.floor(refreshes) : Math.ceil(refreshes - 1e-6);
+            const stall = Math.max(cap, shown * refresh);
+            this.debt = overlaps ? Math.max(0, spent - stall) : 0;
+            this.now += stall;
             this.queued = Math.min(this.queued, this.frame_ms);
             count += 1;
 
             for (const frame of this.frames.splice(0)) frame(this.now);
 
-            await Promise.resolve();
+            for (let turn = 0; turn < MICROTASKS; turn += 1) await Promise.resolve();
+
             this.look();
         }
 
@@ -284,6 +329,7 @@ class FakeComputer {
         assert(this.frames.length > 0, 'the picture does not move');
 
         this.night.dispose();
+        this.now += REFRESH_MS;
 
         for (const frame of this.frames.splice(0)) frame(this.now);
 
@@ -313,6 +359,49 @@ class FakeComputer {
         assert(arrived, 'the scene never opened');
         this.waiting = 1;
     }
+}
+
+async function count_cells(handheld: boolean): Promise<readonly number[]> {
+    assert(typeof handheld === 'boolean', 'a device is held in a hand or it is not');
+
+    const graphics = new FakeGraphics();
+    const cells = new Set<number>();
+    const worker = new BrokenWorker();
+
+    const canvas = Object.assign(graphics.canvas, {
+        'clientHeight': TALL,
+        'clientWidth': WIDE,
+        'isConnected': true,
+    });
+
+    function note(): void {
+        const places = graphics.read().get('u_places');
+
+        if (places === undefined) return;
+
+        const { height, width } = graphics.read_size(places);
+        cells.add(height * width);
+    }
+
+    open_files();
+    Object.assign(worker, { 'postMessage': worker.break.bind(worker) });
+    spyOn(Gpu, 'open').mockReturnValue(graphics.open());
+    spyOn(globalThis, 'Worker').mockReturnValue(worker as unknown as Worker);
+    spyOn(globalThis, 'devicePixelRatio').mockReturnValue(1 as never);
+    spyOn(globalThis, 'matchMedia').mockReturnValue((() => ({ matches: handheld })) as never);
+
+    spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(
+        ((frame: Frame) => setTimeout(() => { frame(performance.now()); })) as never,
+    );
+
+    graphics.watch = note;
+
+    const night = await Night.open(canvas as unknown as HTMLCanvasElement, true, 'opening');
+    assert(night !== null, 'the night did not open');
+    await night.show({ id: 'opening', step: 0 });
+    night.dispose();
+
+    return [...cells];
 }
 
 async function film(
@@ -434,6 +523,16 @@ describe('a change of scene', () => {
     });
 });
 
+describe('the smoke', () => {
+    test('has a quarter of its cells on a handheld device', async () => {
+        const computer = await count_cells(false);
+        const phone = await count_cells(true);
+
+        expect(computer).toEqual([128 * 400]);
+        expect(phone).toEqual([64 * 200]);
+    });
+});
+
 describe('the picture', () => {
     test('stays sharp on a computer that keeps up', async () => {
         const computer = new FakeComputer({ busy: 0, cap: REFRESH_MS, heaviest: 12.6 });
@@ -462,6 +561,104 @@ describe('the picture', () => {
 
         expect(computer.share).toBeLessThan(1);
         expect(computer.heaviest_ms).toBeWithin(BUDGET_MS * 0.99, BUDGET_MS * 1.01);
+    });
+
+    test.each([20, 28, 40])('fits on a phone whose clock sleeps, at %d ms', async (heaviest) => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest, sleepy: true };
+        const computer = new FakeComputer(speed);
+        const began = performance.now();
+        await computer.start();
+
+        const least = ROOM_MS_PHONE / LEVEL_STEP;
+        expect(computer.heaviest_ms).toBeWithin(least * 0.95, ROOM_MS_PHONE * 1.05);
+        expect(performance.now() - began).toBeLessThan(1500);
+    });
+
+    test('gets sharper on a phone that was timed too slow', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 40 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        const { share } = computer;
+        computer.speed = { ...speed, heaviest: 20 };
+        await computer.run(20);
+        const spent = await computer.run(10);
+
+        expect(computer.share).toBeGreaterThan(share * 1.3);
+        expect(spent).toBeLessThan(REFRESH_MS * 1.03);
+    });
+
+    test('gets softer on a phone that was timed too fast', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 20 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        const { share } = computer;
+        computer.speed = { ...speed, heaviest: 44 };
+        await computer.run(20);
+        const spent = await computer.run(10);
+
+        expect(computer.share).toBeLessThan(share);
+        expect(spent).toBeLessThan(REFRESH_MS * 1.03);
+    });
+
+    test.each([140, 170, 200])('is small enough on a slow phone, at %d ms', async (heaviest) => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        await computer.run(20);
+        const spent = await computer.run(10);
+
+        expect(computer.share).toBeLessThan(0.36);
+        expect(spent).toBeLessThan(REFRESH_MS * 1.03);
+    });
+
+    test.each([
+        [false, 0.36],
+        [true, 0.21],
+    ])('is never too small to be read (handheld: %p)', async (handheld, least) => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld, heaviest: 3000 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        await computer.run(20);
+
+        expect(computer.share).toBeCloseTo(least, 2);
+    });
+
+    test('keeps its size on a phone while the next scene is loaded', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 28 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        const { share } = computer;
+        const work = spyOn(Library.prototype, 'take_work').mockReturnValue(true);
+        computer.speed = { ...speed, heaviest: 80 };
+        await computer.run(1);
+        const loading = computer.share;
+        work.mockReturnValue(false);
+        await computer.run(1);
+
+        expect(loading).toBe(share);
+        expect(computer.share).toBeLessThan(share);
+    });
+
+    test.each([20, 28])('is no softer than a 90 Hz phone needs, at %d ms', async (heaviest) => {
+        const refresh = 1000 / 90;
+        const speed = { busy: 0, cap: refresh, handheld: true, heaviest, overlaps: true, refresh };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        await computer.run(30);
+        const spent = await computer.run(20);
+
+        expect(spent).toBeGreaterThan(refresh * 1.15);
+        expect(spent).toBeLessThan(REFRESH_MS);
+    });
+
+    test('is timed never while it plays on a phone', async () => {
+        const speed = { busy: 0, cap: REFRESH_MS, handheld: true, heaviest: 40 };
+        const computer = new FakeComputer(speed);
+        await computer.start();
+        const { timings } = computer;
+        await computer.run(40);
+
+        expect(computer.timings).toBe(timings);
     });
 
     test('is not made tiny for work that its size cannot change', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { assert } from '@/assert';
 import { create_random, type Random } from '@/philosophy/engine/random';
 import { at } from '@/philosophy/engine/vector';
-import { find_parts, find_played, find_spot, type Span } from '../timeline';
+import { find_parts, find_played, find_spot, round_played, type Span } from '../timeline';
 
 const CASES = Object.freeze(Array.from({ length: 60 }, (_, index) => index + 1));
 const GAP = 6;
@@ -100,5 +100,29 @@ describe('the timeline', () => {
 
         expect(find_spot(spans, -5000)).toEqual({ share: 0, step: 0 });
         expect(find_spot(spans, 5000)).toEqual({ share: 1, step: 2 });
+    });
+});
+
+describe('the ball on the timeline', () => {
+    const FRAMES = 60;
+    const SECONDS = 34;
+
+    test.each([
+        { apart: 1.7, changes: 20, handheld: true, pixels: 1000 },
+        { apart: 0.5, changes: FRAMES, handheld: false, pixels: 408 },
+    ])('moves by less than can be seen (handheld: $handheld)', (screen) => {
+        const { apart, changes, handheld, pixels } = screen;
+        const total = FRAMES * SECONDS;
+        const played = Array.from({ length: total + 1 }, (_, frame) => frame / total);
+        const spots = played.map((share) => round_played(share, handheld));
+        const errors = spots.map((spot, frame) => Math.abs(spot - at(played, frame)));
+        const steps = spots.slice(1).map((spot, index) => spot - at(spots, index));
+
+        expect(Math.max(...errors) * pixels).toBeLessThan(apart / 2);
+        expect(at(spots, 0)).toBe(0);
+        expect(at(spots, total)).toBe(1);
+        expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...steps) * pixels).toBeLessThan(apart);
+        expect(new Set(spots).size / SECONDS).toBeLessThan(changes);
     });
 });

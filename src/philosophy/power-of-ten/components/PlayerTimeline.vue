@@ -36,8 +36,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { assert } from '@/assert';
+import { is_handheld } from '@/philosophy/engine/renderer';
 import { at } from '@/philosophy/engine/vector';
-import { find_parts, find_played, find_spot, type Span } from '../timeline';
+import { find_parts, find_played, find_spot, round_played, type Span } from '../timeline';
 import type { PageStep } from '../content';
 
 const props = defineProps<{
@@ -53,8 +54,7 @@ const emit = defineEmits<{
     seek: [step: number, share: number];
 }>();
 
-const ROUNDS_TO = 2000;
-
+const handheld = is_handheld();
 const list = useTemplateRef<HTMLOListElement>('list');
 const track = useTemplateRef<HTMLDivElement>('track');
 const held = ref(false);
@@ -117,7 +117,7 @@ function show(step: number, share: number): void {
     assert(step >= 0, 'the steps are counted from zero');
     assert(share >= 0, 'a step can not be played less than not at all');
 
-    const next = Math.round(find_played(parts.value, { share, step }) * ROUNDS_TO) / ROUNDS_TO;
+    const next = round_played(find_played(parts.value, { share, step }), handheld);
 
     if (next === played) return;
 
@@ -189,7 +189,7 @@ button::after {
     left: 0;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease-out;
+    transition: opacity 0.3s var(--steps-short, ease-out);
 }
 
 li:last-child .label {

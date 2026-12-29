@@ -3,8 +3,9 @@ import { assert } from '@/assert';
 import { at, type Pair, type Vector } from '@/philosophy/engine/vector';
 import type { Moment, Sprite } from '../engine/moment';
 import { find_film, find_thing, SHEETS, type SheetName } from '../engine/sheets';
+import { FIELD } from '../engine/stage';
 import { create_view } from '../engine/view';
-import type { Now, Scene } from '../engine/watch';
+import { GROUND_HIGH, LEAN_MOST, type Now, type Scene } from '../engine/watch';
 import { SCENE as integration } from '../scenes/integration';
 import { SCENES } from './all';
 import { is_drawn, read_pages } from './pages';
@@ -19,6 +20,7 @@ const PARTY = Object.freeze(['angela', 'ellie', 'mamas'] as const);
 const PAGES = await read_pages([...PARTY, 'bridge', 'props', 'town']);
 const PIERS = Object.freeze(['pier-left', 'pier-right'].map((name) => find_thing('props', name)));
 const ROWS = Object.freeze(Object.entries(SCENES).map(([id, scene]) => ({ id, scene })));
+const SHAPES = Object.freeze([0.4, 0.46, 0.55, 0.75, 1, 1.6, 2.4]);
 const SOLE = 2;
 const TICK = 0.2;
 const WATCHED = 24;
@@ -76,6 +78,15 @@ function find_daring(moment: Moment): string[] {
             .filter(([x]) => Math.abs(x - middle) < half && raised.includes(Math.sign(x - middle)))
             .map((foot) => `${figure.sheet} at ${foot.map(Math.round).join(', ')}`)
     ));
+}
+
+function find_edge(matrix: Float32Array): number {
+    assert(matrix.length === 16, 'a view is a matrix of four by four');
+
+    const edge = -(at(matrix, 13) + at(matrix, 15)) / (at(matrix, 9) + at(matrix, 11));
+    assert(Number.isFinite(edge), 'the lower edge of the picture shows no ground');
+
+    return edge;
 }
 
 function find_feet(figure: Sprite): Vector[] {
@@ -222,6 +233,18 @@ describe('a half of the bridge that is up', () => {
 });
 
 describe.each(ROWS)('the scene $id', ({ scene }) => {
+    test('has ground down to the lower edge of a picture of any shape', () => {
+        for (const aspect of SHAPES) {
+            const seat = { aspect, center: [0, GROUND_HIGH], lean: [0, -LEAN_MOST[1]] } as const;
+
+            const edges = Array.from(watch(scene, { aspect, left: 0 }), ({ camera }) => (
+                find_edge(create_view(camera, seat).matrix)
+            ));
+
+            expect(Math.max(...edges)).toBeLessThan(FIELD[3]);
+        }
+    });
+
     test('has something under everybody who is not on the ground', () => {
         for (const seat of SEATS) {
             for (const moment of watch(scene, seat)) {

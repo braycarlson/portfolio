@@ -1,0 +1,9 @@
+@supports (-moz-appearance: none) {
+    @media (hover: none), (pointer: coarse) {
+        :root {
+            --steps-long: steps(16);
+            --steps-medium: steps(7);
+            --steps-short: steps(4);
+        }
+    }
+}

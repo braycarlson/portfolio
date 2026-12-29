@@ -2,14 +2,16 @@ const float beam_haze = 0.0175;
 const float beam_power = 2.6;
 
 uniform int u_beam_count;
+uniform vec4 u_beam_shades[2 * beam_total];
+uniform int u_beam_turns;
 uniform vec4 u_beam_ways[beam_total];
 uniform vec4 u_mirror_faces[mirror_total];
 uniform vec4 u_mirrors[mirror_total];
 
-float past_mirrors(vec3 from, vec3 to, int spared, float source) {
+float past_mirrors(vec3 from, vec3 to, ivec2 span, int spared, float source) {
     float open = 1.0;
 
-    for (int index = u_first; index < mirror_total; index += 1) {
+    for (int index = span.x; index < span.y; index += 1) {
         if (index == spared || u_mirrors[index].w < 0.5) continue;
 
         vec3 facing = u_mirror_faces[index].xyz;
@@ -31,7 +33,23 @@ float past_mirrors(vec3 from, vec3 to, int spared, float source) {
 }
 
 float lamp_past(vec3 spot, vec3 to, float source) {
-    return through_walls(spot, to, source) * past_mirrors(spot, to, -1, source);
+    ivec2 span = ivec2(u_first, mirror_total);
+
+    return through_walls(spot, to, source) * past_mirrors(spot, to, span, -1, source);
+}
+
+float past_shades(vec3 from, vec3 to, vec4 shades, int spared, float open) {
+    ivec3 ends = ivec3(shades.xyz);
+
+    for (int index = u_first; index < ends.x; index += 1) {
+        open *= past_ball(from, to, u_balls[index], shade_soft);
+    }
+
+    float past = past_mirrors(from, to, ends.yz, spared, shade_soft);
+
+    if (shades.w > 0.0) past *= through_walls(from, to, shade_soft);
+
+    return open * past;
 }
 
 float beam_at(vec3 spot, int index) {
@@ -52,7 +70,7 @@ float beam_at(vec3 spot, int index) {
             if (far <= 0.0) return 0.0;
 
             met = spot - way * far;
-            soft = 0.015 + 0.012 * far;
+            soft = beam_soft + beam_softens * far;
             walked += far;
             open *= 1.0 - smoothstep(mirror_size - soft, mirror_size + soft, distance(met, center));
             open *= smoothstep(-0.02, 0.04, met.y);
@@ -62,19 +80,17 @@ float beam_at(vec3 spot, int index) {
             if (share <= 0.0 || share >= 1.0) return 0.0;
 
             met = mix(spot, glass_center, share);
-            soft = 0.015 + 0.075 * share;
+            soft = beam_soft + hole_softens * share;
             open *= 1.0 - smoothstep(hole_size - soft, hole_size + soft, distance(met, hole_spot));
             walked += distance(spot, met);
-            met = mix(spot, met, 0.96);
+            met = mix(spot, met, hole_near);
         }
 
         if (open < 0.002) return 0.0;
 
-        for (int other = u_first; other < u_ball_count; other += 1) {
-            open *= past_ball(spot, met, u_balls[other], 0.02);
+        if (turn < u_beam_turns) {
+            open = past_shades(spot, met, u_beam_shades[2 * leg + min(turn, 1)], leg - 1, open);
         }
-
-        open *= past_mirrors(spot, met, leg - 1, 0.02) * through_walls(spot, met, 0.02);
 
         if (leg <= 0) break;
 
@@ -86,20 +102,39 @@ float beam_at(vec3 spot, int index) {
     return open * apart * apart * exp(-0.018 * walked);
 }
 
-bool beam_span(vec3 from, vec3 ray, float limit, int index, out float near, out float far) {
+vec2 beam_shape(int index) {
+    return index == 0
+        ? vec2(hole_size + beam_edge, hole_widens)
+        : vec2(mirror_size + beam_edge, beam_widens);
+}
+
+vec3 beam_start(int index) {
+    return index == 0 ? hole_spot : u_mirrors[index - 1].xyz;
+}
+
+bool in_beam(vec3 spot, int index) {
+    vec2 shape = beam_shape(index);
     vec3 way = u_beam_ways[index].xyz;
-    vec3 start = index == 0 ? hole_spot : u_mirrors[index - 1].xyz;
+    vec3 apart = spot - beam_start(index);
+    float along = dot(apart, way);
+    vec3 off = apart - way * along;
+    float wide = shape.x + shape.y * along;
+
+    return dot(off, off) < wide * wide;
+}
+
+bool beam_span(vec3 from, vec3 ray, float limit, int index, out float near, out float far) {
+    vec2 shape = beam_shape(index);
+    vec3 way = u_beam_ways[index].xyz;
     vec3 facing = index == 0 ? way : u_mirror_faces[index - 1].xyz;
-    float size = (index == 0 ? hole_size : mirror_size) + beam_edge;
-    float widen = index == 0 ? hole_widens : beam_widens;
-    vec3 apart = from - start;
+    vec3 apart = from - beam_start(index);
     float along = dot(apart, way);
     float pace = dot(ray, way);
     vec3 off = apart - way * along;
     vec3 drift = ray - way * pace;
-    float wide = size + widen * along;
-    float a = dot(drift, drift) - widen * widen * pace * pace;
-    float b = dot(off, drift) - widen * pace * wide;
+    float wide = shape.x + shape.y * along;
+    float a = dot(drift, drift) - shape.y * shape.y * pace * pace;
+    float b = dot(off, drift) - shape.y * pace * wide;
     float inner = b * b - a * (dot(off, off) - wide * wide);
     near = 0.0;
     far = 0.0;

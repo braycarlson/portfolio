@@ -67,6 +67,7 @@ button[aria-current='step'] {
 .after {
     color: var(--gold);
     margin-left: auto;
+    min-width: 0;
 }
 
 .names {

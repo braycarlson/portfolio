@@ -28,6 +28,8 @@ import type { Scenery } from './scenery';
 import { create_view, DISTANCE, FAR, NEAR, PITCH, type Camera, type View } from './view';
 import { PERIOD } from './wrap';
 
+export const FIELD = Object.freeze([-2400, -1500, 2400, 1200] as const);
+
 const BAND_BACK = 110;
 const BAND_FRONT: Pair = Object.freeze([90, 150] as const);
 const BAND_WET: Pair = Object.freeze([420, 620] as const);
@@ -40,7 +42,6 @@ const DISC = Object.freeze({ far: 0.017, fore: 0.013 });
 const DRY = Object.freeze<Water>({ clear: 0, deep: [0, 0, 0], shine: 0, waves: 0 });
 const DRY_FAR = 1e6;
 const DRY_CANAL: Pair = Object.freeze([0, -DRY_FAR] as const);
-const FIELD = Object.freeze([-2400, -1500, 2400, 900] as const);
 const FORE_QUIET = Object.freeze([0.8, 0.62] as const);
 const GROUND_SLANT = Math.sin(PITCH);
 const HALOS_MOST = 64;

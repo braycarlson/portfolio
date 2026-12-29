@@ -1,4 +1,4 @@
-void hit_cube(vec3 from, vec3 ray, inout Hit hit) {
+void hit_cube(vec3 from, vec3 ray) {
     if (u_cube.w <= 0.0) return;
 
     float near;
@@ -7,10 +7,10 @@ void hit_cube(vec3 from, vec3 ray, inout Hit hit) {
     vec3 own = turned_back(from - u_cube.xyz, u_cube_turn);
     vec3 way = turned_back(ray, u_cube_turn);
 
-    if (enter_box(own, way, vec3(u_cube.w), near, far, normal) && near > 0.0 && near < hit.far) {
+    if (enter_box(own, way, vec3(u_cube.w), near, far, normal) && near > 0.0 && near < hit_far) {
         vec3 spot = own + way * near;
 
-        hit = Hit(
+        take_hit(
             near,
             0,
             cube,

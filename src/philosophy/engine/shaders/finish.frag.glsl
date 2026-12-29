@@ -1,6 +1,7 @@
 flat in int v_rough;
 out vec4 color;
 
+const vec3 ink = vec3(5.0, 8.0, 12.0) / 255.0;
 const mat2 golden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 const mat3 film_in = mat3(
@@ -29,6 +30,7 @@ const mat3 film_out = mat3(
 
 uniform sampler2D u_bloom;
 uniform float u_density;
+uniform float u_fade;
 uniform float u_own;
 uniform sampler2D u_picture;
 uniform vec2 u_pixel;
@@ -98,6 +100,8 @@ void main() {
     vec3 light = focused(place) * u_own + textureLod(u_bloom, place, 0.0).rgb * 0.045;
     vec3 shown = film(light * (1.0 - 0.45 * smoothstep(0.25, 1.1, dot(beside, beside))) * 1.5);
     shown += (speck(cell) + speck(cell + 31.7) - 1.0) * 0.00575 * u_density;
+
+    if (u_fade < 1.0) shown = mix(ink, shown, u_fade);
 
     color = vec4(shown, 1.0);
 }

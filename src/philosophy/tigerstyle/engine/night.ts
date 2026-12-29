@@ -1,6 +1,9 @@
 import { assert } from '@/assert';
 import { clamp, smooth } from '@/philosophy/engine/easing';
+import { CLOCK_RESERVE } from '@/philosophy/engine/gauge';
+import { FrameLimiter } from '@/philosophy/engine/limiter';
 import { Pace } from '@/philosophy/engine/pace';
+import { is_handheld } from '@/philosophy/engine/renderer';
 import {
     add,
     at,
@@ -35,19 +38,25 @@ const FADE_SECONDS = 0.6;
 const FRAME_SECONDS = 1 / 60;
 const FRAME_SECONDS_MAX = 0.05;
 const FRAMES_MAX = 2 ** 40;
+const GROWTH_MAX = 2.5;
 const MEASURES = 8;
 const MEASURES_ROUGH = 3;
 const MEASURES_TURNS = 3;
+const MEASURES_TOGETHER = 4;
 const MEASURE_MS_MAX = 100;
 const MEASURE_MS_MIN = 0.1;
 const PIXELS_MAX = 2560 * 1440;
 const PIXELS_SHARE_MIN = 0.4;
 const PIXELS_UNIT = 800 * 450;
 const SETTLE_SLICE_MS = 30;
+const SHARE_HANDHELD_MIN = 0.21;
 const SHARE_MIN = 0.36;
 const SMOKE_DEPTH = 2.6;
 const SPEED_MAX = 16;
 const STIR_STRENGTH = 0.34;
+const WARM_MS = 300;
+const WARM_PICTURES = 8;
+const WARM_TURNS_MOST = 12;
 
 export interface NightPlace {
     readonly id: string;
@@ -61,13 +70,16 @@ const PLACE_NONE: NightPlace = Object.freeze({ id: '', step: 0 });
 export class Night {
     public readonly still: boolean;
     private readonly canvas: HTMLCanvasElement;
+    private readonly handheld = is_handheld();
     private readonly library: Library;
-    private readonly pace = new Pace(1);
+    private readonly limiter = new FrameLimiter(this.handheld);
+    private readonly pace = new Pace(1, this.handheld);
     private readonly stage: Stage;
     private base_ms = 0;
     private casts: readonly Cast[] = [];
     private check_at = CHECK_SECONDS;
     private fade = 0;
+    private growth = 1;
     private last = 0;
     private lean: Pair = [0, 0];
     private listener: Listener | null = null;
@@ -94,6 +106,15 @@ export class Night {
         this.stage = stage;
         this.still = still;
         this.fit();
+    }
+
+    private get budget(): number {
+        if (!this.handheld) return DRAW_BUDGET_MS;
+
+        const budget = this.growth * DRAW_BUDGET_MS / CLOCK_RESERVE;
+        assert(budget > 0, 'there is no time to draw');
+
+        return budget;
     }
 
     private get full(): Pair {
@@ -144,7 +165,7 @@ export class Night {
         void Promise.allSettled([load_scene(id, library)]);
 
         try {
-            const stage = new Stage(gpu, await link_programs(gpu));
+            const stage = new Stage(gpu, await link_programs(gpu), is_handheld());
 
             return new Night(canvas, library, stage, still || gpu.software);
         } catch (error) {
@@ -180,10 +201,10 @@ export class Night {
         if (this.still) return;
 
         this.playing = true;
-        this.last = await wait_for_frame();
+        this.last = await this.limiter.wait();
 
         for (let frame = 0; frame < FRAMES_MAX; frame += 1) {
-            const now = await wait_for_frame();
+            const now = await this.limiter.wait();
 
             if (!this.playing) break;
 
@@ -264,6 +285,7 @@ export class Night {
         assert(picture.casts.length > 0, 'there is nobody to draw');
         assert(this.share <= 1, 'the picture is sharper than the screen');
 
+        if (this.handheld) return;
         if (this.started < this.check_at) return;
 
         this.check_at *= CHECK_LATER;
@@ -296,7 +318,7 @@ export class Night {
         this.since = 0;
         this.started = 0;
         this.step = this.place.step;
-        this.pace.rest();
+        this.pace.change();
         this.stage.clear();
 
         if (this.still) return;
@@ -305,6 +327,8 @@ export class Night {
             this.fit();
         } else {
             this.measure({ ...this.read(0), haze: 1 }, scene);
+
+            if (this.handheld) this.foresee(scene);
         }
     }
 
@@ -322,12 +346,31 @@ export class Night {
         assert(fixed >= 0, 'work of a fixed size takes some time or none');
         assert(pixels > 0, 'a scene without pixels is not drawn');
 
+        const { budget } = this;
         const [wide, tall] = this.full;
-        const left = DRAW_BUDGET_MS - this.base_ms - this.load_ms * fixed;
-        const room = Math.max(DRAW_BUDGET_MS * PIXELS_SHARE_MIN, left);
+        const left = budget - this.base_ms - this.load_ms * fixed;
+        const room = Math.max(budget * PIXELS_SHARE_MIN, left);
         const count = room / (this.load_ms * pixels) * PIXELS_UNIT;
 
         return clamp(Math.sqrt(count / (wide * tall)), SHARE_MIN, 1);
+    }
+
+    private foresee({ peak }: Scene): void {
+        assert(this.handheld, 'a computer draws what it was timed to draw');
+        assert(this.growth === 1, 'the pace knows the price already');
+        assert(peak.pixels > 0, 'a scene without pixels is not drawn');
+
+        if (this.load_ms === 0) return;
+
+        this.growth = GROWTH_MAX;
+        this.fit();
+
+        const [wide, tall] = this.full;
+        const count = wide * tall * this.share ** 2;
+        const fixed = this.base_ms + this.load_ms * peak.fixed;
+        const whole = this.load_ms * peak.pixels * count / PIXELS_UNIT;
+        this.pace.expect({ fixed: CLOCK_RESERVE * fixed, whole: CLOCK_RESERVE * whole });
+        this.fit();
     }
 
     private async load(id: string): Promise<Scene> {
@@ -347,17 +390,20 @@ export class Night {
         assert(start.pixels > 0, 'a scene without pixels is not drawn');
         assert(this.guess === 0, 'the computer was timed before');
 
+        if (this.handheld) this.warm_up(picture);
+
         this.estimate(this.time(picture, MEASURES_ROUGH));
 
         if (this.share === 1) return;
 
-        const slow = this.time(picture, MEASURES);
+        const together = this.handheld ? MEASURES_TOGETHER : 1;
+        const slow = this.time(picture, MEASURES, together);
         const more = weigh(start, this.pixels);
         this.resize(SHARE_MIN);
         const less = weigh(start, this.pixels);
 
         if (less < more) {
-            const quick = this.time(picture, MEASURES);
+            const quick = this.time(picture, MEASURES, together);
             this.load_ms = Math.max(0, slow - quick) / (more - less);
             this.base_ms = Math.max(0, quick - this.load_ms * less);
         }
@@ -365,7 +411,7 @@ export class Night {
         this.fit();
 
         for (let turn = 0; turn < MEASURES_TURNS; turn += 1) {
-            const spent = this.time(picture, MEASURES);
+            const spent = this.time(picture, MEASURES, together);
             const excess = spent / this.guess;
 
             if (Math.max(excess, 1 / excess) < EXCESS_MAX) {
@@ -431,7 +477,8 @@ export class Night {
         assert(share <= 1, 'the picture is not larger than the screen');
 
         const [wide, tall] = this.full;
-        const scale = Math.max(SHARE_MIN, share);
+        const least = this.handheld ? SHARE_HANDHELD_MIN : SHARE_MIN;
+        const scale = Math.max(least, share);
         this.canvas.width = Math.round(wide * scale);
         this.canvas.height = Math.round(tall * scale);
     }
@@ -506,9 +553,10 @@ export class Night {
         this.tell(picture, leaving);
     }
 
-    private time(picture: Picture, rounds: number): number {
+    private time(picture: Picture, rounds: number, together = 1): number {
         assert(picture.casts.length > 0, 'there is nobody to draw');
         assert(rounds > 0, 'nothing is measured');
+        assert(together > 0, 'nothing is drawn');
 
         let began = Infinity;
         let least = Infinity;
@@ -520,7 +568,10 @@ export class Night {
 
             if (from - began > MEASURE_MS_MAX) break;
 
-            this.stage.draw(picture, this.shine);
+            for (let drawn = 0; drawn < together; drawn += 1) {
+                this.stage.draw(picture, this.shine);
+            }
+
             this.stage.finish();
 
             const until = performance.now();
@@ -531,7 +582,7 @@ export class Night {
 
         assert(least < Infinity, 'nothing was measured');
 
-        return Math.max(MEASURE_MS_MIN, least - this.trip_ms);
+        return Math.max(MEASURE_MS_MIN, (least - this.trip_ms) / together);
     }
 
     private time_trip(): void {
@@ -540,12 +591,35 @@ export class Night {
         this.trip_ms = Math.min(this.trip_ms, performance.now() - from);
     }
 
+    private warm_up(picture: Picture): void {
+        assert(picture.casts.length > 0, 'there is nobody to draw');
+        assert(this.load_ms === 0, 'the computer was timed before');
+
+        const from = performance.now();
+        this.resize(SHARE_MIN);
+
+        for (let turn = 0; turn < WARM_TURNS_MOST; turn += 1) {
+            if (performance.now() - from >= WARM_MS) break;
+
+            for (let count = 0; count < WARM_PICTURES; count += 1) {
+                this.stage.draw(picture, this.shine);
+            }
+
+            this.stage.finish();
+        }
+
+        this.fit();
+    }
+
     private watch_pace(stall: number): void {
         assert(stall >= 0, 'time ran backwards');
         assert(this.playing, 'a still picture has no pace');
 
         const { detail } = this.pace;
-        this.pace.note(Math.max(stall, 1000 * FRAME_SECONDS));
+        const least = this.handheld ? 0 : 1000 * FRAME_SECONDS;
+
+        if (this.library.take_work()) this.pace.skip();
+        else this.pace.note(Math.max(stall, least));
 
         if (this.pace.detail !== detail) this.fit();
     }

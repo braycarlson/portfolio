@@ -100,4 +100,16 @@ describe('the work between the pictures', () => {
         expect(done).toEqual([true, false, true]);
         expect(later).toBe(4);
     });
+
+    test.each([true, false])('is reported once, after it began (rushes: %p)', async (rushes) => {
+        const { queue } = new Desk(rushes);
+        const idle = queue.take_work();
+        const made = queue.add(() => 1);
+        const asked = queue.take_work();
+        await made;
+
+        expect([idle, asked]).toEqual([false, false]);
+        expect(queue.take_work()).toBeTrue();
+        expect(queue.take_work()).toBeFalse();
+    });
 });
